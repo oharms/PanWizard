@@ -53,5 +53,12 @@ const [major, minor] = process.versions.node.split('.').map(Number);
 const cap = Number(process.env.PAN_TEST_CONCURRENCY);
 const concurrency = cap > 0 && (major > 20 || (major === 20 && minor >= 10)) ? [`--test-concurrency=${cap}`] : [];
 const nodeArgs = watch ? ['--test', '--watch', ...concurrency, ...files] : ['--test', ...concurrency, ...files];
-const result = spawnSync(process.execPath, nodeArgs, { stdio: 'inherit' });
+// Git exports GIT_DIR and friends to the hooks it runs. Inherited by the suite, every
+// `git init`/`git config`/`git push` a test runs in its temp directory would act on the
+// repository the hook belongs to instead: run from the pre-push hook, the suite once
+// rewrote this checkout's config and branches and pushed a test history to origin/main.
+const GIT_REPO_ENV = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_QUARANTINE_PATH', 'GIT_NAMESPACE'];
+const env = { ...process.env };
+for (const k of GIT_REPO_ENV) delete env[k];
+const result = spawnSync(process.execPath, nodeArgs, { stdio: 'inherit', env });
 process.exit(result.status ?? 1);

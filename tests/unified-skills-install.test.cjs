@@ -328,7 +328,9 @@ describe('unified skills: Agent Skills spec conformance of the emitted tree', ()
     try {
       execFileSync(process.execPath, [INSTALLER, '--claude', '--global', '--unified-skills'], {
         cwd: proj, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...process.env, HOME: home, USERPROFILE: home },
+        // CLAUDE_CONFIG_DIR too: a developer shell that sets it would otherwise
+        // send this --claude --global install into their real config dir.
+        env: { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: path.join(home, '.claude') },
       });
       const skillPath = path.join(home, '.agents', 'skills', 'pan-exec-phase', 'SKILL.md');
       assert.ok(fs.existsSync(skillPath), 'global unified install should emit skills under ~/.agents/skills');

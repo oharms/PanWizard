@@ -23,5 +23,8 @@ if [ "${SKIP_PREPUSH:-}" = "1" ]; then
 fi
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
+# Git exported GIT_DIR and friends for this hook. The tests local-ci runs must not
+# inherit them, or their git commands act on this repository (local-ci drops them too).
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_QUARANTINE_PATH GIT_NAMESPACE
 echo "[pre-push] local CI, fast subset (SKIP_PREPUSH=1 to bypass)…" >&2
 exec node "$REPO_ROOT/scripts/local-ci.cjs" --fast

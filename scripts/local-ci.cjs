@@ -384,13 +384,27 @@ function summary(report, out = '.ci-local') {
   return lines.join('\n');
 }
 
+/**
+ * Git exports GIT_DIR and friends to a hook it runs (the pre-push hook runs this
+ * script). Left in, every git command a gate's tests run in their own temp repositories
+ * acts on this checkout instead: the suite rewrote its config and branches and pushed a
+ * test history to origin/main. The gates start without them; this script's own git
+ * calls pass cwd, which finds the checkout without help.
+ */
+const GIT_REPO_ENV = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_QUARANTINE_PATH', 'GIT_NAMESPACE'];
+function scrubGitEnv(env) {
+  const out = { ...env };
+  for (const k of GIT_REPO_ENV) delete out[k];
+  return out;
+}
+
 async function main(argv, env = process.env) {
   let o;
   try { o = parseArgs(argv); } catch (e) { console.error(`local-ci: ${e.message}`); return 2; }
   if (o.help) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^#!.*\n\/\*\*?/, '').replace(/^ \* ?/gm, '')); return 0; }
   // Run from inside a node --test process, a gate's own `node --test` would see the parent's
   // context and report to it instead of running its files: the gates start from a clean slate.
-  env = { ...env };
+  env = scrubGitEnv(env);
   delete env.NODE_TEST_CONTEXT;
 
   const outDir = o.out || path.join(o.root, '.ci-local');
@@ -496,6 +510,6 @@ function recordVerdict(root, report, env) {
   return file;
 }
 
-module.exports = { parseArgs, planGates, which, findCodeql, judgeSarif, treeState, lastSignal, verdictFile, main };
+module.exports = { parseArgs, planGates, which, findCodeql, judgeSarif, treeState, lastSignal, verdictFile, scrubGitEnv, GIT_REPO_ENV, main };
 
 if (require.main === module) main(process.argv.slice(2)).then(code => process.exit(code));

@@ -2075,7 +2075,14 @@ function unignoreLocalPatchesDir(projectRoot, dirName) {
     if (!fs.existsSync(file)) return false;
     const next = lib.removeGitignoreEntry(fs.readFileSync(file, 'utf8'), `${dirName}/${PATCHES_DIR_NAME}/`);
     if (next === null) return false;
-    fs.writeFileSync(file, next);
+    // Nothing left but PAN's block, and git does not track the file: the install
+    // created it (a project with no .gitignore gets one), so remove it rather than
+    // leave an empty file behind.
+    if (next.trim() === '' && gitTrackedFiles(projectRoot, ['.gitignore']).size === 0) {
+      fs.rmSync(file, { force: true });
+    } else {
+      fs.writeFileSync(file, next);
+    }
     return true;
   } catch { return false; }
 }
@@ -3547,6 +3554,11 @@ if (args.includes('--dry-run')) {
   process.exit(1);
 } else if (explicitConfigDir && hasLocal) {
   console.error(`  ${yellow}Cannot use --config-dir with --local${reset}`);
+  process.exit(1);
+} else if (explicitConfigDir && selectedRuntimes.length > 1) {
+  // Every runtime would resolve to the same directory and overwrite the others'
+  // core, manifest and settings there.
+  console.error(`  ${yellow}--config-dir names one runtime's directory: pass a single runtime flag (got ${selectedRuntimes.join(', ')})${reset}`);
   process.exit(1);
 } else if (hasUninstall) {
   if (!hasGlobal && !hasLocal) {

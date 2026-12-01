@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`--config-dir` with more than one runtime is refused.** `--claude --codex --global --config-dir <path>` (or `--all`) installed every runtime into the same directory, each overwriting the others' core, manifest and settings, with no warning. The installer now exits with an error and writes nothing; install each runtime with its own `--config-dir`.
+- **Uninstall removes the `.gitignore` the install created.** A git repository with no `.gitignore` gets one holding PAN's patch-backup line; uninstalling left that file behind empty. It is now deleted when nothing else is in it and git does not track it.
+- **The pre-push hook no longer lets the suite act on the repository it guards.** Git exports `GIT_DIR` and related variables to a hook, and the tests the hook ran inherited them, so their `git init`, `git config` and `git push` in temp directories acted on the checkout itself. One push rewrote its config and branches and pushed a test history to `origin/main`. The hook, `scripts/local-ci.cjs` and `scripts/run-tests.cjs` now drop those variables before running anything.
+- **A test no longer installs into the developer's real Claude config.** The unified-skills global install test sandboxed `HOME` but inherited `CLAUDE_CONFIG_DIR`, so on a machine that sets it, `npm test` installed PAN globally there.
+
 ## [3.45.0] - 2026-11-14
 
 **Your own machine writes the code.** PAN can now hand the typing to a model on your own hardware (Qwen, Llama or any model served by Ollama, LM Studio, llama.cpp, vLLM or a LiteLLM gateway) while Claude, or whichever host model you run, stays the engineer: it writes the spec, reviews the diff, re-runs the tests itself and commits. Run `/pan:local` once to turn it on. It is off by default, and nothing changes for a project that never turns it on.

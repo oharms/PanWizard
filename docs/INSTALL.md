@@ -88,7 +88,7 @@ If Claude Code in the container reads its config from somewhere other than the i
 CLAUDE_CONFIG_DIR=/home/youruser/.claude npx pan-wizard --global
 ```
 
-PAN then installs into that directory and writes its absolute path into the installed commands, agents and hook commands. A global install writes absolute paths whether or not the variable is set.
+PAN then installs into that directory and writes its absolute path into the installed commands, agents and hook commands. A global install writes absolute paths whether or not the variable is set. `--config-dir` names one runtime's directory, so the installer refuses it alongside more than one runtime flag (or `--all`): install each runtime with its own `--config-dir`.
 
 ## Optional: a coding model on your own machine
 

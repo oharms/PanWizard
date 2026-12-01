@@ -183,4 +183,31 @@ describe('a local install in a git repository (DD-14, DD-15)', () => {
       assert.equal(fs.readFileSync(path.join(fresh, '.gitignore'), 'utf8'), `# PAN Wizard: machine-local backups of locally edited PAN files\n${LINE}\n`);
     } finally { cleanup(fresh); }
   });
+
+  test('uninstall deletes the .gitignore the install created, once nothing else is in it', () => {
+    const fresh = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-git-created-'));
+    try {
+      execFileSync('git', ['init', '-q'], { cwd: fresh });
+      assert.ok(installInto(fresh, ['--claude', '--codex', '--local']).success);
+      assert.ok(fs.existsSync(path.join(fresh, '.gitignore')), 'positive control: the install created it');
+      assert.ok(installInto(fresh, ['--claude', '--codex', '--local', '--uninstall']).success);
+      assert.equal(fs.existsSync(path.join(fresh, '.gitignore')), false);
+    } finally { cleanup(fresh); }
+  });
+
+  test('uninstall keeps an emptied .gitignore that git tracks', () => {
+    const fresh = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-git-tracked-'));
+    const git = (...a) => execFileSync('git', a, { cwd: fresh, stdio: ['ignore', 'pipe', 'pipe'] });
+    try {
+      git('init', '-q');
+      git('config', 'user.email', 't@example.com');
+      git('config', 'user.name', 't');
+      git('config', 'commit.gpgsign', 'false');
+      assert.ok(installInto(fresh, ['--claude', '--local']).success);
+      git('add', '.gitignore');
+      git('commit', '-qm', 'ignore');
+      assert.ok(installInto(fresh, ['--claude', '--local', '--uninstall']).success);
+      assert.equal(fs.readFileSync(path.join(fresh, '.gitignore'), 'utf8'), '');
+    } finally { cleanup(fresh); }
+  });
 });

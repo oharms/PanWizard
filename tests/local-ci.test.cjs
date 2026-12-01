@@ -13,7 +13,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'local-ci.cjs');
-const { parseArgs, planGates, which, findCodeql, judgeSarif, lastSignal, verdictFile } = require(SCRIPT);
+const { parseArgs, planGates, which, findCodeql, judgeSarif, lastSignal, verdictFile, scrubGitEnv, GIT_REPO_ENV } = require(SCRIPT);
 
 function git(cwd, ...args) {
   const r = spawnSync('git', ['-c', 'user.email=t@local', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' });
@@ -36,6 +36,44 @@ function mkRepo(prefix) {
   fs.writeFileSync(path.join(dir, '.gitignore'), '.ci-local/\n');
   return dir;
 }
+
+// Git exports GIT_DIR and friends to a hook. Run from the pre-push hook, the suite's own
+// temp-repo git commands acted on the checkout: they rewrote its config and branches and
+// pushed a test history to origin/main.
+describe('git hook environment does not reach the tests', () => {
+  test('scrubGitEnv drops every repository-locating variable and keeps the rest', () => {
+    const env = { PATH: 'p', GIT_EXEC_PATH: 'x', GIT_TERMINAL_PROMPT: '0' };
+    for (const k of GIT_REPO_ENV) env[k] = 'set';
+    assert.deepEqual(scrubGitEnv(env), { PATH: 'p', GIT_EXEC_PATH: 'x', GIT_TERMINAL_PROMPT: '0' });
+    assert.ok(GIT_REPO_ENV.includes('GIT_DIR') && GIT_REPO_ENV.includes('GIT_WORK_TREE') && GIT_REPO_ENV.includes('GIT_INDEX_FILE'));
+  });
+
+  test('run-tests.cjs: git in a test acts on the test\'s own repository, not the one GIT_DIR names', () => {
+    const sentinel = mkRepo('pan-gitenv-sentinel-');
+    const testsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-gitenv-tests-'));
+    try {
+      fs.writeFileSync(path.join(testsDir, 'leak.test.cjs'), `const { execFileSync } = require('child_process');
+const fs = require('fs'), os = require('os'), path = require('path');
+require('node:test')('git in a temp repo', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-gitenv-own-'));
+  execFileSync('git', ['init', '-q'], { cwd: dir });
+  execFileSync('git', ['config', 'user.name', 'Leaked'], { cwd: dir });
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+`);
+      const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'run-tests.cjs'), testsDir], {
+        encoding: 'utf8', timeout: 120000,
+        env: { ...process.env, GIT_DIR: path.join(sentinel, '.git'), GIT_WORK_TREE: sentinel },
+      });
+      assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
+      const cfg = fs.readFileSync(path.join(sentinel, '.git', 'config'), 'utf8');
+      assert.doesNotMatch(cfg, /Leaked/, 'the test wrote to the repository named by GIT_DIR');
+    } finally {
+      fs.rmSync(sentinel, { recursive: true, force: true });
+      fs.rmSync(testsDir, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('local-ci: options and planning', () => {
   test('parses the flags it documents and rejects the rest', () => {

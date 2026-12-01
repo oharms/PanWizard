@@ -68,6 +68,32 @@ function rmTmp(dir) {
   }
 }
 
+// ── --config-dir names one runtime's directory ────────────────────────────────
+
+describe('--config-dir with more than one runtime is refused', () => {
+  for (const flags of ['--claude --codex', '--all']) {
+    for (const mode of ['', ' --uninstall']) {
+      test(`${flags} --global --config-dir${mode} exits 1 and writes nothing`, () => {
+        const workDir = mkTmp('pan-global-cfg-multi-');
+        const configDir = path.join(workDir, 'global-config');
+        try {
+          let status = 0;
+          let stderr = '';
+          try {
+            runInstaller(`${flags} --global --config-dir "${configDir}"${mode} --skip-warnings`, workDir, { CLAUDE_CONFIG_DIR: '' });
+          } catch (err) {
+            status = err.status;
+            stderr = String(err.stderr || '');
+          }
+          assert.equal(status, 1);
+          assert.match(stderr, /--config-dir names one runtime's directory/);
+          assert.equal(fs.existsSync(configDir), false, 'nothing may be written to the shared directory');
+        } finally { rmTmp(workDir); }
+      });
+    }
+  }
+});
+
 // ── M57: --config-dir global install lays down a working installation ─────────
 
 describe('M57: global install into an explicit --config-dir', () => {
