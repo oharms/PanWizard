@@ -112,7 +112,7 @@ must_haves: []
 
 ### Plan checker enters infinite rejection loop
 
-**Symptom:** The planner generates a plan, the checker rejects it, the planner regenerates, the checker rejects again -- repeating up to the maximum number of checks (2 on the sized ceremony, one revision; 3 under `quality`, `workflow.ceremony: full` or `--quality`, two revisions).
+**Symptom:** The planner generates a plan, the checker rejects it, the planner regenerates, the checker rejects again -- repeating up to the maximum number of checks (2 on the sized ceremony, one revision; 3 under `quality`, `workflow.ceremony: full`, `--quality` or `--full`, two revisions).
 
 **Root cause:** The planner and checker have conflicting expectations. Common triggers:
 
@@ -185,7 +185,7 @@ The limit is per task: three auto-fix attempts in all, whichever of Rules 1-3 th
 
 1. Open the summary.md for the plan and read the "Deferred Issues" section
 2. Check `deferred-items.md` in the phase directory for accumulated items
-3. Review the executor's commit history for the task to see what fixes were attempted: `git log --oneline -10`
+3. Check `git status` and `git diff` for the task's uncommitted changes: fix attempts are not committed. Under the default `group` test cadence the other tasks of its group are uncommitted too, since no task is committed while a check of its group fails; `git log --oneline -10` shows only the tasks that passed
 4. Look at the test output or build output that was failing
 
 **Recovery:**

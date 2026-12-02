@@ -54,7 +54,7 @@ Use `--global` (`-g`) to install into your home config directory; `--local` (`-l
 - for Gemini CLI, `AGENTS.md` added to `context.fileName` in `.gemini/settings.json` so Gemini loads it;
 - for Claude Code, a marker-fenced block in `CLAUDE.md` (the `@AGENTS.md` import, and compact instructions that keep PAN's position through compaction) and a `pan` MCP server in `.mcp.json`;
 - for Codex or `--unified-skills`, the shared `.agents/` tree (skills, plus a shared core under `--unified-skills`);
-- a `<runtime dir>/pan-local-patches/` line in `.gitignore` under a `# PAN Wizard` comment, so the update backups are never committed (a missing `.gitignore` is created only in a git repository).
+- a `<runtime dir>/pan-local-patches/` line in `.gitignore` under a `# PAN Wizard` comment, so the update backups are never committed (a missing `.gitignore` is created only in a git repository; uninstall deletes it again when PAN's line was all it held and git does not track it).
 
 An update rewrites those blocks only while they hold PAN's own text: once your project edits one, PAN keeps your version and says so. `--uninstall` removes them (the `AGENTS.md` and `CLAUDE.md` blocks and the `.agents/` tree stay while another PAN runtime in the project still uses them).
 
@@ -78,7 +78,7 @@ npx pan-wizard --all --local --dry-run --json
 npx pan-wizard --claude --local --uninstall --dry-run
 ```
 
-The installer runs the real install in a temporary copy of the paths it can touch (the runtime directories, `.agents/`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md`, `.gitignore` and `.planning/config.json`) and compares the result with your project, so the list is what a real run writes. On a reinstall, `pan-file-manifest.json` shows as changed because it records when it was written. `--json` prints `added`, `changed`, `deleted`, `outside_project` and `exit_code`. A dry run of a `--global` or `--config-dir` install is refused.
+The installer runs the real install in a temporary copy of the paths it can touch (the runtime directories, `.agents/`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md`, `.gitignore` and `.planning/config.json`) and compares the result with your project, so the list matches a real run, except for `.gitignore`: the copy holds no `.git`, so a `.gitignore` the install would create in a git repository is not listed, and an uninstall that empties a tracked `.gitignore` lists it as deleted although a real run keeps it. On a reinstall, `pan-file-manifest.json` shows as changed because it records when it was written. `--json` prints `added`, `changed`, `deleted`, `outside_project` and `exit_code`. A dry run of a `--global` or `--config-dir` install is refused.
 
 ### Docker and containers
 
@@ -99,7 +99,7 @@ PAN can hand the writing of each task's code to a model served on your own hardw
 Run `/pan:update`. It reads from the install's own path whether it is local or global and which runtime it belongs to, and reinstalls that runtime. For an install made with `--config-dir` or `--unified-skills`, which it cannot tell from the path, re-run the installer yourself with the flags you installed with (add `--global` for a global install, since the installer defaults to the current project):
 
 ```bash
-npx pan-wizard@latest
+npx pan-wizard@latest --claude --global --config-dir <path>   # the runtime and flags you installed with
 ```
 
 ## Permissions

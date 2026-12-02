@@ -98,7 +98,7 @@ The installer adds `SubagentStop` entries for `pan-cost-logger.js` and `pan-trac
 }
 ```
 
-The hook is non-blocking and is registered on Claude Code, Codex and Copilot CLI; Gemini CLI (no subagent-completion event) and OpenCode (no command hooks; its plugin only adds compaction context) get no cost logger. Today's installer also writes the trace-logger and stop-guard entries described above, a `SessionStart` entry with the `compact` matcher for `pan-state-reinject.js`, and a `PreToolUse` entry for `pan-guard.js`; nothing else in settings.json changes.
+The hook is non-blocking and is registered on Claude Code, Codex and Copilot CLI; Gemini CLI (no subagent-completion event) and OpenCode (no command hooks; its plugin only adds compaction context) get no cost logger. Today's installer also writes the trace-logger and stop-guard entries described above, a `SessionStart` entry with the `compact` matcher for `pan-state-reinject.js`, and a `PreToolUse` entry for `pan-guard.js`, alongside the status line, `pan-check-update.js` and `pan-context-monitor.js` entries it already wrote.
 
 ### Shipped hooks
 
@@ -160,7 +160,7 @@ node <PanWizard-repo>/bin/install.js --claude --local
 The installer:
 - Removes the old `pan-wizard-core/` and re-copies the updated core modules, agents, commands, and hooks
 - Updates `pan-file-manifest.json` with the new file hashes
-- Adds `SubagentStop` hook entry to settings.json (if absent)
+- Adds any missing PAN hook entries to settings.json (`SubagentStop`, `Stop`, `SessionStart` with the `compact` matcher, `PreToolUse`)
 
 ### 3. Verify
 

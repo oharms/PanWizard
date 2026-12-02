@@ -423,6 +423,7 @@ Resume work from previous session with full context restoration
 | `/pan:health` | Read, Bash, Write, AskUserQuestion | Diagnose planning directory health and optionally repair issues |
 | `/pan:help` | *(none)* | Show available PAN commands and usage guide |
 | `/pan:hygiene` | Read, Bash, AskUserQuestion | Scan the project for PAN version drift and stale artifacts (legacy filenames, memory bloat and stale entries, poisoned ledgers, trace debris, oversized planning files) and apply safe cleanups |
+| `/pan:local` | Bash, AskUserQuestion | Use a coding model on your own computer for PAN's code-writing (Ollama, LM Studio) |
 | `/pan:patches` | Read, Write, Edit, Bash, Glob, Grep, AskUserQuestion | Reapply local modifications after a PAN update |
 | `/pan:settings` | Read, Write, Bash, AskUserQuestion | Configure PAN workflow toggles and model profile |
 | `/pan:todo-add` | Read, Write, Bash, AskUserQuestion | Capture idea or task as todo from current conversation context |
@@ -488,6 +489,18 @@ Scan the project for PAN version drift and stale artifacts (legacy filenames, me
 **Tools:** Read, Bash, AskUserQuestion  
 **Group:** System  
 **Lines:** 84
+
+#### /pan:local
+
+Use a coding model on your own computer for PAN's code-writing (Ollama, LM Studio)
+
+```text
+/pan:local [off | status]
+```
+
+**Tools:** Bash, AskUserQuestion  
+**Group:** System  
+**Lines:** 72
 
 #### /pan:patches
 
@@ -1006,6 +1019,7 @@ Which tools each shipped skill can use:
 | knowledge | x | x |  | x | x | x |  | x |  |  |  |  |  |  |
 | learn | x | x | x | x | x | x |  | x |  |  |  |  |  |  |
 | links | x |  |  | x | x |  |  |  |  |  |  |  |  |  |
+| local |  |  |  | x |  |  |  |  |  | x |  |  |  |  |
 | map-codebase | x | x |  | x | x | x |  | x |  |  |  |  |  |  |
 | milestone-audit | x | x |  | x | x | x |  | x |  | x |  |  |  |  |
 | milestone-done | x | x |  | x |  |  |  |  |  |  |  |  |  |  |

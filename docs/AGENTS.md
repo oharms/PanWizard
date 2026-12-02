@@ -68,7 +68,7 @@ PAN uses specialized agents, each running as a subagent in a fresh context windo
 
 | Agent | Purpose | Spawned by | Tools | Color |
 |-------|---------|-----------|-------|-------|
-| `pan-optimizer` | Reads trace events; identifies error/gap/redundancy patterns; writes a ranked optimization report whose suggestions each name where a person should make the fix | `/pan:learn` (`/pan:learn --optimize apply` records its suggestions) | Read, Glob, Grep, Write | cyan |
+| `pan-optimizer` | Reads trace events and the analysis JSON (including each agent type's test cadence: runs per spawn, re-runs with no edit between them); identifies error/gap/redundancy/cadence patterns; writes a ranked optimization report whose suggestions each name where a person should make the fix | `/pan:learn` (`/pan:learn --optimize apply` records its suggestions) | Read, Glob, Grep, Write | cyan |
 | `pan-distiller` | Read-only LLM judgment on AI code-bloat findings — receives only flagged spans (max 50 lines context per finding); validates pattern, refines safety tier (safe/review_required/risky), proposes minimal diff rewrite | `/pan:focus-auto --category distill` | Read, Grep, Glob | cyan |
 
 ### Self-Improvement Loop agents
@@ -384,7 +384,7 @@ Each plan contains 2-3 XML-structured tasks with: `<name>`, `<files>`, `<action>
 
 **Purpose:** Executes plan.md files atomically — one task at a time, one commit per task (consecutive trivial tasks may share one), with automatic deviation handling and checkpoint protocols.
 
-**Spawned by:** `/pan:exec-phase` (wave-based), `/pan:quick`, `/pan:army` (Build squad, one per worktree)
+**Spawned by:** `/pan:exec-phase` (wave-based), `/pan:quick`, `/pan:army` (Build squad, one per worktree); on Claude Code also the native `/pan-exec-waves` script
 
 **Tools:** Read, Write, Edit, Bash, Grep, Glob
 
@@ -419,6 +419,7 @@ Each plan contains 2-3 XML-structured tasks with: `<name>`, `<files>`, `<action>
 **Key Behaviors:**
 - Reads project context and conventions before starting any work
 - Per-task atomic commits with conventional commit format
+- Test cadence (`workflow.test_cadence`, ADR-0054): under `group` (the default) it implements up to 3 adjacent `auto` tasks, runs each distinct `<automated>` check once at the group's end, then commits each task separately with `Verified with tasks N-M` in the body. A group ends before a checkpoint, a TDD task, an offloaded task, a T2+ check or a file an earlier task of the group edited, and after any deviation; `task` verifies each task before its commit. It never commits a task while a check of its group fails, never re-runs a check when no file changed, and states the cadence under the summary's one-liner
 - TDD execution when flagged: RED (write failing test) → GREEN (minimal implementation) → REFACTOR
 - Self-check verification before updating state.md
 - Documents all deviations in summary.md (what changed, why, and its cost if wrong: low / medium / high)

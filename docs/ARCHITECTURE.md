@@ -96,7 +96,7 @@ Spec B v2 shipped a wave of new core modules (bus, cost, preview, review-deep, k
 
 Hierarchical orchestration: `pan-conductor` spawns executor/reviewer/verifier sub-agents for `/pan:exec-phase <N> --hierarchical`, bounded by a safety harness (2-level nesting cap, 12-spawn cap, budget ceiling, `.planning/orchestration/abort` kill-switch). Claude Code only — it needs native sub-agent spawning; on the other four runtimes the flag is a no-op that warns and falls back to flat exec.
 
-Automatic cost instrumentation: `hooks/pan-cost-logger.js` fires on Claude Code's `SubagentStop` event, appends to `.planning/metrics/tokens.jsonl`, flows into `/pan:cost` without caller instrumentation.
+Automatic cost instrumentation: `hooks/pan-cost-logger.js` fires on `SubagentStop` (Claude Code and Codex; `subagentStop` on Copilot CLI), appends to `.planning/metrics/tokens.jsonl`, flows into `/pan:cost` without caller instrumentation.
 
 ### Bot-army model (ADR-0032/0033/0034/0035)
 
@@ -327,7 +327,7 @@ For deep dives on each agent's inputs, outputs, behaviors, and unique features, 
 **Location:** `pan-wizard-core/bin/lib/*.cjs`
 **CLI entry:** `pan-wizard-core/bin/pan-tools.cjs`
 
-The Node.js runtime layer. Zero external dependencies — only Node.js built-in modules (`fs`, `path`, `child_process`, `os`, `crypto`, and `readline` for `merge confirm`'s terminal prompt; the CLI entry also loads `module` to turn on Node's compile cache). Commands and workflows call `pan-tools.cjs` via bash and parse JSON output.
+The Node.js runtime layer. Zero external dependencies — only Node.js built-in modules (`fs`, `path`, `child_process`, `os`, `crypto`, `readline` for `merge confirm`'s terminal prompt, and `http`/`https` for `delegate`'s local model endpoint; the CLI entry also loads `module` to turn on Node's compile cache). Commands and workflows call `pan-tools.cjs` via bash and parse JSON output.
 
 ### CLI Interface
 
@@ -351,9 +351,10 @@ The dispatcher in `pan-tools.cjs` routes top-level commands (plus `init` sub-cas
 | **Template** | `template select`, `template fill` |
 | **Scaffold** | `scaffold context`, `scaffold uat`, `scaffold verification`, `scaffold phase-dir` |
 | **Verify** | `verify plan-structure`, `verify phase-completeness`, `verify references`, `verify commits`, `verify artifacts`, `verify key-links`, `verify reconcile`, `verify stubs`, `verify scope`, `verify stale`, `verify plan-set`, `verify test-integrity`, `verify red`, `verify mutate`, `verify review-focus`, `verify decisions`, `verify gates`, `verify requirements`, `verify traceability` |
-| **Test** | `test run [--baseline]`, `test detect` |
+| **Test** | `test run [--phase N] [--baseline] [--rebaseline] [--command <cmd>] [--timeout <ms>] [--fresh]`, `test detect` |
 | **Review / Research** | `review scope <phase>`, `review cross-family <phase>`, `review vote`, `research lint <phase\|path>`, `research check <questions> <research> [--market]` |
 | **Size** (right-sized ceremony) | `size phase <N> [--quality] [--full]`, `size task "<description>" \| --file <path>`, `size phase-plan <N>`, `size quick-plan --out <file> [--num N] "<description>"`, `size plan-check <N>` |
+| **Delegate** (ADR-0053) | `delegate status`, `delegate run`, `delegate setup`, `delegate attribute` |
 | **Validate** | `validate consistency`, `validate health`, `validate deployment` |
 | **Init** | `init execute-phase`, `init plan-phase`, `init new-project`, `init quick`, `init progress` (compound commands for each major workflow) |
 | **Milestone** | `milestone complete`, `requirements mark-complete` |
@@ -455,7 +456,7 @@ The dispatcher in `pan-tools.cjs` routes top-level commands (plus `init` sub-cas
 | `feedback.cjs` | `feedback`: the shareable learning report (`/pan:feedback`): a closed-vocabulary model of the findings, cost, guard and trace ledgers, test runs, config and usage census; coarsened; rendered with a `pan-feedback/1` block; scanned by `redact.cjs` and refused on any hit. Writes nothing. |
 | `redact.cjs` | Privacy scan for text PAN prints to be shared: rule names for credentials, e-mails, URLs, paths, addresses and project canaries; never the matched text. |
 | `phase-gate.cjs` | **(program V1)** `phase gate <N>`: whether a phase may be marked complete, in code. Refuses (one reason code each) on a plan without a summary, no verification, a failed one (with code facts applied), `human_needed` without a recorded approval, a stale verification, a reconcile contradiction, a failed test gate, open critical/high findings, committed stubs, or a test-integrity violation; what it could not check is listed in `not_checked`. `workflow.phase_gate` is `enforce` by default (also when unset or unrecognised): a refusal stops `phase complete` unless `--force --reason`, which records the override as a decision; `warn` reports the reasons and proceeds. `phase complete`, the native `pan-exec-waves` script and the MCP merge request all use it. |
-| `test-gate.cjs` | **(program V2)** `test run` / `test detect`: the engine runs the project's tests in any language (`workflow.test_command`, else package.json, pytest, go, cargo, Maven, Gradle, make), parses the runner's own output into counts and failing-test ids, and writes `{NN}-test-baseline.json` before execution and `{NN}-test-run.json` after. A failure the baseline already had is pre-existing; a new one is a regression; a suite that did not run is failed, never skipped. The verifier copies its status, reconcile cross-checks it, and the verdict recorder and the phase gate take it as a code fact. |
+| `test-gate.cjs` | **(program V2)** `test run` / `test detect`: the engine runs the project's tests in any language (`workflow.test_command`, else package.json, pytest, go, cargo, Maven, Gradle, make), parses the runner's own output into counts and failing-test ids, and writes `{NN}-test-baseline.json` before execution and `{NN}-test-run.json` after. A failure the baseline already had is pre-existing; a new one is a regression; a suite that did not run is failed, never skipped. The verifier copies its status, reconcile cross-checks it, and the verdict recorder and the phase gate take it as a code fact. On an unchanged working tree (its git tree, `.planning/` and ignored files left out) `test run --phase N` returns the recorded result, passed or failed, with `reused: true` instead of running again; `--fresh` runs anyway. |
 | `mutate.cjs` | **(program V5)** `verify mutate --phase N`: per-language mutation operators (JS/TS, C-family, Python) applied one at a time to the lines the phase changed, in a worktree at HEAD, with a seeded sample, a flake pre-check, and survivors written to `{NN}-mutation.json`. `workflow.mutation_gate`: `report` (default), `off`, `gate` (opt-in: a score below `workflow.mutation_floor`, 0.6, fails). `scripts/mutation-probe.cjs` imports its operator table. |
 | `verify-red.cjs` | **(program V4)** `verify red <phase>`: each test file the phase's plan commits added or changed must fail in a throwaway worktree at the phase's base (the parent of its oldest plan commit) and pass at HEAD; a test that passes at the base is `not_red` (tautological, or testing something the phase did not change). Runs one file at a time through test-gate's `fileCommand`; exports `withWorktree` for the mutation report. |
 | `verify-integrity.cjs` | **(program V3)** `verify test-integrity <phase>`: walks the phase's plan commits and reports a deleted test, a skip or only marker added (JS, Python, Go, Rust, Java), assertions dropped, an assertion edited in a test no plan declares, a rewritten snapshot, or an assertion that cannot fail; a renamed test is a warning. Uses verify-scope's `committedFiles()`. |
@@ -474,6 +475,7 @@ The dispatcher in `pan-tools.cjs` routes top-level commands (plus `init` sub-cas
 | `merge.cjs` | **(program L6a)** `merge request` / `merge confirm`: the human merge gate on the CLI; confirm only in an interactive terminal. |
 | `uat.cjs` | **(program L8)** `uat record` / `uat status`: UAT results written through the engine into `{phase}-uat.md`. |
 | `debug-cases.cjs` | **(program P5)** `debug repro <slug>` / `debug similar "<symptom>"`: a debug session's reproduction as its closing check, and the resolved case base. |
+| `delegate.cjs` | **(ADR-0053)** `delegate status`, `delegate run`, `delegate setup`, `delegate attribute`: local executor offload. Runs a local OpenAI-compatible model's tool loop (`list_files`, `read_file`, `write_file` for the `--allow` files only, `run_verify`, `finish`) confined to the project, records each run under `.planning/delegations/`, and prints the measured `PAN-Delegated` attribution trailer. It never stages or commits. |
 | `open-work.cjs` | `openWork()`: the work started and not finished (unfinished phase plans, open quick tasks and focus cycles, debug sessions, `.continue-here` checkpoints) for `init resume`. Its `in_flight` answer is pinned to the guard's own `workInFlight` by `tests/open-work.test.cjs`, since a hook cannot require core. |
 | `state-write.cjs` | **(program A7b)** `state init`, `state section`, `state quick-task`, `state apply`: the writers of state.md as a whole or by section. |
 | `requirements-lint.cjs` | **(program V8)** `verify requirements` (EARS criteria) and `verify traceability` (runs each requirement's mapped tests); `phase complete` ticks through it. |
@@ -610,7 +612,7 @@ The shipped hooks (copied to `hooks/dist/` by `npm run build:hooks` — pure Nod
 | `pan-context-monitor.js` | PostToolUse | Reads the bridge file, or the session transcript when no fresh bridge exists (headless `claude -p`, a status line that is not PAN's; a subagent's call reads the subagent's own transcript), and injects a note when the room left before the host compacts is ≤35% (WARNING) or ≤25% (CRITICAL) |
 | `pan-check-update.js` | SessionStart | Background check for PAN updates with caching |
 | `pan-cost-logger.js` | SubagentStop | Appends subagent cost record to `.planning/metrics/tokens.jsonl` (consumed by `/pan:cost`) |
-| `pan-trace-logger.js` | SubagentStop | Appends decision/redundancy events, plus redacted `error`/`tool_error` events for the failed tool calls in a subagent's own transcript (Claude Code), to `.planning/optimization/traces/<session>/trace.jsonl` (consumed by `/pan:learn`, `/pan:learn --optimize`); auto-creates day-scoped trace session |
+| `pan-trace-logger.js` | SubagentStop | Appends decision/redundancy events, plus redacted `error`/`tool_error` events for the failed tool calls in a subagent's own transcript (Claude Code), to `.planning/optimization/traces/<session>/trace.jsonl` (consumed by `/pan:learn`, `/pan:learn --optimize`); each `agent_completion` also carries the spawn's tool-call and test-cadence counts (`tool_calls`, `tool_errors`, `test_runs`, `test_ms`, `test_output_chars`, `test_reruns_without_edit`; trace schema v6); auto-creates day-scoped trace session |
 | `pan-guard.js` | PreToolUse (Gemini CLI: BeforeTool; Copilot CLI: preToolUse) | Reports, or under `hooks.guard: enforce` denies, a credential written into a file, a direct write to PAN's state, a judge writing outside the planning tree and, with `instructions.routing: exclusive`, a write outside the planning tree while no PAN unit of work (phase plan, quick task or focus cycle, debug session) is in flight; reports undeclared test edits (program A7, A7b) |
 | `pan-stop-guard.js` | Stop (Copilot CLI: agentStop; Gemini CLI: AfterAgent) | Blocks a session stop once when the auto-advance chain dropped at a phase boundary (autonomy armed in config, no failure/gaps/blocker in state, roadmap phases unbuilt) and instructs the agent to continue the chain; fail-open, one-shot, escape hatch `workflow.stop_guard: false` — see `docs/HOOKS.md` |
 | `pan-state-reinject.js` | SessionStart, matcher `compact` (Gemini CLI: PreCompress, then AfterTool; Copilot CLI: preCompact, then postToolUse) | After a context compaction, injects the phase, plan, status and stop point from `state.md` as `additionalContext`; on Gemini and Copilot in two steps, a marker before the compaction and the block on the next tool result; silent without work in flight, never writes into the project (the marker sits in the per-user temp directory) — see `docs/HOOKS.md` |
@@ -956,6 +958,7 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   ├── feedback.cjs       (depends on: core, utils, redact, usage; config, phase-gate, verify-scope, findings, verdict, cost and optimize lazily)
   ├── redact.cjs         (depends on: core; read by feedback)
   ├── debug-cases.cjs    (depends on: core, test-gate)
+  ├── delegate.cjs       (depends on: constants, core, utils; read by config)
   ├── merge.cjs          (depends on: core, and mcp/merge-gate.cjs outside lib/)
   ├── uat.cjs            (depends on: core)
   └── re-exported submodules: verify-drift (core, constants, utils), verify-retro (core, frontmatter, constants, utils; memory lazily), verify-deploy (core), verify-preflight (core, state, constants, utils; focus lazily), verify-scope (core, frontmatter, constants, utils; roadmap lazily; also read by commands, verify-integrity, verify-red, plan-lint, research-lint, and lazily by phase-gate, cross-family and feedback), phase-remove (core, state, constants, utils), commands-learnings (core, frontmatter, constants, utils)
@@ -1073,7 +1076,7 @@ Node's built-in `node:test` runner, which PAN's own suite uses, and the hook cop
 
 ### 2. Zero Runtime Dependencies
 
-The core library uses only Node.js built-in modules (`fs`, `path`, `child_process`, `os`, `crypto`, `readline`; the CLI entry also loads `module` for Node's compile cache). This keeps installation fast, eliminates supply chain risk, and ensures the tool works offline after install.
+The core library uses only Node.js built-in modules (`fs`, `path`, `child_process`, `os`, `crypto`, `readline`, and `http`/`https` for `delegate`; the CLI entry also loads `module` for Node's compile cache). This keeps installation fast, eliminates supply chain risk, and ensures the tool works offline after install.
 
 ### 3. Markdown-as-Code
 

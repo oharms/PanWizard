@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.46.0] - 2026-12-02
+
+**Executors code longer before they test.** The executor now finishes up to three adjacent tasks and runs their checks once, instead of testing after every task; in a paid A/B it ran tests 46% less often and spent 47% less time in them, with every rep green. The engine stops repeating a suite on code it already tested, local offload stops re-checking unchanged files, and the trace now records each agent's test runs so a project can see its own cadence. Also: installer and test-isolation fixes, and a full documentation audit against the code.
+
 ### Changed
 
 - **Executors now verify a group of adjacent tasks once by default** (`workflow.test_cadence: group`, ADR-0054). In a paid A/B of three reps per arm it cut the executor's test runs by 46% and its time in tests by 47%, and every rep of both arms delivered a green suite with one commit per task. A project that wants a check after every task sets `workflow.test_cadence: task`.
@@ -26,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Uninstall removes the `.gitignore` the install created.** A git repository with no `.gitignore` gets one holding PAN's patch-backup line; uninstalling left that file behind empty. It is now deleted when nothing else is in it and git does not track it.
 - **The pre-push hook no longer lets the suite act on the repository it guards.** Git exports `GIT_DIR` and related variables to a hook, and the tests the hook ran inherited them, so their `git init`, `git config` and `git push` in temp directories acted on the checkout itself. One push rewrote its config and branches and pushed a test history to `origin/main`. The hook, `scripts/local-ci.cjs` and `scripts/run-tests.cjs` now drop those variables before running anything.
 - **A test no longer installs into the developer's real Claude config.** The unified-skills global install test sandboxed `HOME` but inherited `CLAUDE_CONFIG_DIR`, so on a machine that sets it, `npm test` installed PAN globally there.
+- **The docs match the code again.** A full audit of the user, CLI, architecture, hooks, agent, troubleshooting and development docs against the code corrected the local-offload confinement claims (the planning tree is readable, never writable), documented `delegate.cjs`, the new `test run` and trace fields, missing refusal codes (`pause_open`, `run_busy`, `too_many_pauses`, `no_head` and others), the installer's `.gitignore` handling, and how to populate `.claude/hooks/` in a fresh clone.
 
 ## [3.45.0] - 2026-11-14
 

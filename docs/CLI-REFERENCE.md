@@ -938,6 +938,8 @@ pan-tools phase next-decimal 5 [--raw]
 }
 ```
 
+With no `phases/` directory the answer is `{found: false, base_phase, next: "<N>.1", existing: []}` (no `nested`).
+
 If decimals exist: `{ ..., "next": "05.3", "existing": ["05.1", "05.2"] }`.
 
 **`--raw` output:** The next decimal (e.g., `05.1`).
@@ -1515,7 +1517,7 @@ pan-tools validate health --links
 - `--full` — Run tests and build checks (slower, includes test_status and build_status)
 - `--drift` — Run convention drift analysis (includes drift_status with score and violations)
 - `--links` — Attach `link_graph` summary (ADR-0027). Errors degrade health to a `LINKS_ERR` warning (advisory, non-blocking). Run `pan-tools links validate` standalone for the full finding list.
-- `--only <class>,...` — With `--repair`, run only the named repair classes (`regenerateState`, `createConfig`, `resetConfig`, `recountProgress`, `syncRequirements`, `syncRoadmap`); the result lists the available classes as `repairs_available`.
+- `--only <class>,...` — With `--repair`, run only the named repair classes (`regenerateState`, `createConfig`, `resetConfig`, `recountProgress`, `syncRequirements`, `syncRoadmap`); the result lists the repairs this tree needs as `repairs_available` (absent when none apply).
 
 **Exit code:** `1` when `status` is `broken` (a missing `.planning/` included), `0` for `healthy` and `degraded` — warnings are not failures. This is a verdict command: it sets the code explicitly instead of deriving it from an `error` key (see "Error Shape" above), so gate on the exit code, not on `errors.length`.
 
@@ -1607,8 +1609,8 @@ pan-tools validate deployment [--raw]
   "runtimes": {
     "claude": {
       "status": "clean",
-      "version": "3.26.0-rc.2",
-      "total_files": 322,
+      "version": "<installed version>",
+      "total_files": "<n>",
       "missing": [],
       "modified": [],
       "orphaned": [],
@@ -1886,7 +1888,7 @@ pan-tools verify refresh 3 --reason "typo in a comment"   # {phase, refreshed: t
 pan-tools verify refresh 3 --reason "…" --raw             # refreshed | fresh | code_changed | uncommitted_changes | …
 ```
 
-Comments are known by file type: `//` and `/* … */` (JavaScript, TypeScript, Go, Java, C, C++, C#, Rust, Kotlin, Swift, Scala, Dart, PHP, …), `#` (Python, shell, Ruby, Perl, R, PowerShell, YAML, TOML, Terraform, Makefile, Dockerfile, …), `--` (SQL, Lua, Haskell), `;` (ini, Lisp), `%` (TeX, Erlang). A token counts at the start of a line or after whitespace, so `http://` is code; a `#` or `//` inside a string after a space reads as a comment, which is why the reason is required and recorded. Refusals, each with an `error` key and nothing written: `reason_required`, `phase_not_found`, `verification_unverified` or `verification_unknown` (nothing to refresh), `uncommitted_changes` (commit the edit first, `files` lists them), `code_changed` (`code_changes: [{file, reason}]`: a changed line of code, a file type with no known comment syntax, or an added, deleted, renamed, binary or mode-changed file; re-verify with `/pan:verify-phase`). A verification that is already fresh returns `refreshed: false`.
+Comments are known by file type: `//` and `/* … */` (JavaScript, TypeScript, Go, Java, C, C++, C#, Rust, Kotlin, Swift, Scala, Dart, PHP, …), `#` (Python, shell, Ruby, Perl, R, PowerShell, YAML, TOML, Terraform, Makefile, Dockerfile, …), `--` (SQL, Lua, Haskell), `;` (ini, Lisp), `%` (TeX, Erlang). A token counts at the start of a line or after whitespace, so `http://` is code; a `#` or `//` inside a string after a space reads as a comment, which is why the reason is required and recorded. Refusals, each with an `error` key and nothing written: `reason_required`, `phase_not_found`, `no_head` (git cannot resolve HEAD), `verification_unverified` or `verification_unknown` (nothing to refresh), `uncommitted_changes` (commit the edit first, `files` lists them), `code_changed` (`code_changes: [{file, reason}]`: a changed line of code, a file type with no known comment syntax, or an added, deleted, renamed, binary or mode-changed file; re-verify with `/pan:verify-phase`). A verification that is already fresh returns `refreshed: false`.
 
 ### `verify plan-set <phase>`
 
@@ -2207,7 +2209,7 @@ Writes `.planning/autodev/<run>/run.json` and `ledger.jsonl`: a `started` row be
 
 **Failures (A4, `failure-class.cjs`).** A failed session is classified: `compile` and `assertion` are retried with the error tail in the prompt, then at the next tier (Claude gets `--model`); `timeout` and `unknown` are restarted once; `flake` is quarantined; `missing_env`, `merge_conflict`, `integrity_violation` and `scope_violation` stop with `human_needed`; `budget` stops with `budget_usd`. The ledger row carries `failure_class` and `policy`.
 
-**Resume.** `autodev resume` with no run to resume is refused with `no_run`, and so is `autodev status` before any run. An unknown subcommand is refused with `unknown_subcommand`.
+**Resume.** `autodev resume` with no run to resume is refused with `no_run`, and so is `autodev status` before any run. An unknown subcommand is refused with `unknown_subcommand`. A run is also refused with `pause_open` (with `pause`; answer it with `pan-tools pause answer <id> --value …`) while an autodev pause is open, and with `run_busy` (with `run` and `owner_pid`) while another process drives the run.
 
 **Beside focus.** A fresh run is refused with `focus_active` (`focus_run`, `open_cycle`, and the command to clear it in `reason`) while a focus cycle is open or a focus run is live and not stale; a resumed run is not checked.
 
@@ -2249,7 +2251,7 @@ pan-tools next-action
 
 An open pause comes before everything else: `action: "answer_pause"`, `reason: "pause_open"`, a `pause` object (`id`, `kind`, `run`, `step`, `question`, `expects`), `open_pauses`, and a `command` (`pan-tools pause answer <id> --value <...>`) for the oldest one.
 
-A phase whose status is not one the phase table knows stops the router (`action: "stop"`, `done: false`, `error: "unknown_state"`, the reason `phase_unknown_status_<status>`) instead of planning it again; the MCP `pan_next_action` tool does the same, and its routed answers carry `allowed`, the phase statuses open from the current one.
+A phase whose status is not one the phase table knows stops the router (`action: "stop"`, `done: false`, `reason: "phase_unknown_status_<status>"`, exit 0) instead of planning it again. The CLI reads each status from disk, where every status it derives is a known one, so in practice this stop comes from the MCP `pan_next_action` tool, fed its state by a caller: it also carries `error: "unknown_state"`, `state` and `known`, and its routed answers carry `allowed`, the phase statuses open from the current one.
 
 Focus work comes first, as `action: "focus"` with `detail` and a `focus` object (the run and the open cycle), its `reason` one of: `focus_cycle_in_progress` (the live run that opened the cycle is working it: `pan-tools focus auto --status`), `focus_run_stale` (the run recorded nothing for `focus.stale_hours`: `pan-tools focus auto --stop`, which closes its cycle, then `/pan:focus-auto --continue`) and `focus_cycle_open` (a cycle no live run owns: `pan-tools focus close --dir <dir> --status failed` once its edits are reverted or committed). With no focus work the output is unchanged. Autodev reads the phase router directly.
 
@@ -2341,10 +2343,10 @@ pan-tools pause cancel <id> --reason "<why>"
 
 `--kind` and what it expects unless `--expects` says otherwise: `human-verify` (`approved`, or `issues` with a `--note`), `human-action` (`done`), `decision` and `spec-conflict` (one of `--options`), `plan-override` and `autodev-human` (text). `--expects` takes `{"type":"enum","values":[...],"noteFor":[...]}`, `{"type":"string","pattern":"...","maxLength":n}`, `{"type":"boolean"}` or a flat `{"type":"object","required":[...],"properties":{...}}`.
 
-- **`open`:** `{opened, pause, file}` (`--raw`: the id, `p-<kind>[-<run>][-<step>]`). The same kind, run and step while one is open returns it (`opened: false`, `existing: true`). `orchestration.pause_ttl_hours` sets `expires_at`. **Refusals:** `invalid_kind`, `question_required`, `expects_required`, `invalid_expects`.
-- **`answer`:** `{answered, pause}` (`--raw`: `answered`). The pause records `answer`, `note`, `answered_at`, and `own_words: true` when the answer is not one the pause offered (text outside an enum's options, `issues` without a note, text for true/false): the person's answer is recorded as given, never refused; a pause with a `run` and `step` adds a `resumed` line to that plan's journal. **Refusals:** `pause_not_found`, `pause_answer_invalid` (an empty, oversized or malformed answer only; with `reason` and, for an enum, `allowed`), `pause_expired`, `illegal_transition` (already answered, expired or cancelled), `invalid_json`.
+- **`open`:** `{opened, pause, file}` (`--raw`: the id, `p-<kind>[-<run>][-<step>]`). The same kind, run and step while one is open returns it (`opened: false`, `existing: true`). `orchestration.pause_ttl_hours` sets `expires_at`. **Refusals:** `invalid_kind`, `question_required`, `expects_required`, `invalid_expects`, `too_many_pauses` (99 already exist for this kind, run and step).
+- **`answer`:** `{answered, pause}` (`--raw`: `answered`). The pause records `answer`, `note`, `answered_at`, and `own_words: true` when the answer is not one the pause offered (text outside an enum's options, `issues` without a note, text for true/false): the person's answer is recorded as given, never refused; a pause with a `run` and `step` adds a `resumed` line to that plan's journal. **Refusals:** `id_required`, `invalid_id`, `pause_not_found`, `pause_answer_invalid` (an empty, oversized or malformed answer only; with `reason` and, for an enum, `allowed`), `pause_expired`, `illegal_transition` (already answered, expired or cancelled), `invalid_json`.
 - **`list`:** `{pauses, open}`, newest first; an open pause past `expires_at` reads as `expired` (`--raw`: how many).
-- **`cancel`:** `{cancelled, pause}`. **Refusals:** `reason_required`, `pause_not_found`, `illegal_transition`.
+- **`cancel`:** `{cancelled, pause}`. **Refusals:** `reason_required`, `invalid_id`, `pause_not_found`, `illegal_transition`.
 
 The MCP tools `pan_list_pauses` (read-only) and `pan_answer_pause` do the same. Any other `pause` subcommand exits 1 with `Error: Unknown pause subcommand. Available: open, answer, list, cancel` on stderr.
 
@@ -2740,7 +2742,7 @@ pan-tools config-ensure-section [--raw]
 
 **`--raw` output:** `created` or `exists`.
 
-**Selected default config values** (see `buildConfigDefaults()` in `config.cjs` for the full set — it also writes `search_gitignored`, the two branch templates, `workflow.verifier`/`nyquist_validation`/`phase_record_compact`/`phase_gate` (`enforce`)/`mutation_gate` (`report`)/`mutation_floor` (`0.6`)/`review_mode` (`single`)/`cross_family_review` (`off`)/`worktree_isolation` (`false`), `hooks.guard` (`report`), `instructions` (`routing: off`), `cost.phase_budget_usd` (`20`), `budget.default_points`/micro thresholds/`max_usd_run`/`max_usd_day` (`null`), and the `commit`, `execution` and `routing` blocks):
+**Selected default config values** (see `buildConfigDefaults()` in `config.cjs` for the full set — it also writes `search_gitignored`, the two branch templates, `workflow.verifier`/`nyquist_validation`/`phase_record_compact`/`phase_gate` (`enforce`)/`mutation_gate` (`report`)/`mutation_floor` (`0.6`)/`review_mode` (`single`)/`cross_family_review` (`off`)/`worktree_isolation` (`false`)/`test_cadence` (`group`; `task` verifies each task before its commit), `hooks.guard` (`report`), `instructions` (`routing: off`), `cost.phase_budget_usd` (`20`), `budget.default_points`/micro thresholds/`max_usd_run`/`max_usd_day` (`null`), and the `commit`, `execution`, `routing` and `local_executor` (ADR-0053, off) blocks):
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -2797,7 +2799,7 @@ pan-tools config-set parallelization true [--raw]
 
 **`--raw` output:** `key=value` string.
 
-**Unknown keys.** A key path PAN does not read is still written, but the output gains a `warning` (also printed to stderr) naming it and the nearest known key: `unknown config key "workflow.auto_advnace": PAN does not read it; did you mean "workflow.auto_advance"?`. PAN checks the top-level key and, inside a known section such as `workflow` or `routing`, the key one level down. Sections that hold your own names (`model_overrides`, `effort_overrides`, `cost`, `cache`, `build`, `verification`, `concurrency`, `focus`, `memory`) are not checked below the top. `validate health` reports the same keys as `I006`. Keys that start with lowercase `x-` are user metadata and never warn.
+**Unknown keys.** A key path PAN does not read is still written, but the output gains a `warning` (also printed to stderr) naming it and the nearest known key: `unknown config key "workflow.auto_advnace": PAN does not read it; did you mean "workflow.auto_advance"?`. PAN checks the top-level key and, inside a known section such as `workflow` or `routing`, the key one level down. Sections that hold your own names (`model_overrides`, `effort_overrides`, `cost`, `cache`, `build`, `verification`, `concurrency`, `focus`, `memory`, `orchestration`) are not checked below the top. `validate health` reports the same keys as `I006`. Keys that start with lowercase `x-` are user metadata and never warn.
 
 ---
 
@@ -4761,7 +4763,7 @@ pan-tools optimize stats
 
 The dispatcher parses these flags for `trace`: `--session`, `--all`, `--description`, `--command`, `--phase`, `--agent`, `--type` (`decision`, `error`, `gap`, `correction`, `redundancy`, `memory_hit`, `memory_miss` or `surprise`; anything else is stored as `unknown`), `--category`, `--impact` (`critical`, `major`, `minor` or `trivial`; anything else is stored as `minor`), `--correction`, `--tokens-wasted` (number), `--context` (JSON; invalid JSON is dropped). `learn` takes `--session`, or `--sessions <n>` (a whole number; `1` analyses the current session as plain `learn` does, and a larger number writes `pooled-<k>-<newest session>-analysis.json`, `k` being the sessions actually found). `apply` takes `--report` (default: the newest report). It writes `note` actions to `optimization/suggestions.md` and `planning_note` actions to `optimization/config-suggestions.md`; on an `-analysis.json` file it derives the notes itself and points them at the project's instructions (CLAUDE.md or AGENTS.md, outside PAN's section), except a judge's repeated failures, which point at its findings in `.planning/findings.jsonl`. An older report's memory actions (`memory`, `memory_append`, `memory_entry`) still write to `.planning/memory/`, a `memory_entry` only if `memory record` accepts it, and the result gives each such write a `warning` that PAN's workflows do not load that folder into agents. `revert` takes an `apply_id` or `--last`.
 
-**What `learn` reads.** The analysis carries `tool_error_patterns`, failed tool calls the trace hook captured from subagent transcripts. They are grouped by agent, tool, class and message, and ranked by the number of `spawns` they recur in, then by occurrences; each also carries its `sessions` count. It also carries `verdict_stats`: each judge's `pass`/`fail`/`needs_human`, its `retries`, and the retries that resolved a failure. The legacy verdict categories that older sessions hold are counted too. A tool failure becomes a suggestion only when it recurs across spawns; memory misses, knowledge gaps and a judge failing twice or more also become notes.
+**What `learn` reads.** The analysis carries `tool_error_patterns`, failed tool calls the trace hook captured from subagent transcripts. They are grouped by agent, tool, class and message, and ranked by the number of `spawns` they recur in, then by occurrences; each also carries its `sessions` count. It also carries `verdict_stats`: each judge's `pass`/`fail`/`needs_human`, its `retries`, and the retries that resolved a failure. And it carries `test_cadence`: per agent type, from the spawns whose completion recorded test runs (trace v6), `{spawns, test_runs, test_minutes, test_output_chars, reruns_without_edit, runs_per_spawn}`, where `reruns_without_edit` counts runs repeated with no edit since the last one. It is in the `-analysis.json` report only, not in the command's printed summary, and `apply` derives no note from it. The legacy verdict categories that older sessions hold are counted too. A tool failure becomes a suggestion only when it recurs across spawns; memory misses, knowledge gaps and a judge failing twice or more also become notes.
 
 **Revertible applies.** Every apply is logged in `optimization/applied.jsonl` with an `apply_id` and one record per action it wrote: the path, `created` or `appended`, the exact appended text, and a line-ending-insensitive hash of the file after the write. Applying the same report again skips each action with `already applied in <apply_id>`. `revert` deletes the files an apply created and cuts the text it appended, and it refuses in two cases:
 - a file that changed, or is gone, since the apply;
@@ -4858,7 +4860,7 @@ Branch-per-agent git worktrees for the Build squad — each builder gets its own
 
 ### `worktree preflight --branches <a,b,...> [--base <ref>] [--test <command>]` (program A3)
 
-Shadow-merge check before a group of branches is merged back (`/pan:autodev --worktrees` runs it). It adds a throwaway detached worktree at `--base` (default `HEAD`) under the OS temp directory, runs the test command there, merges each branch in order with `--no-ff`, and runs the tests again; the worktree is removed afterwards. `--test` defaults to the project's detected test command. Returns `{ok, verdict, base, branches, test, merged, alone}`, where `verdict` is one of:
+Shadow-merge check before a group of branches is merged back (`/pan:autodev --worktrees` runs it). It adds a throwaway detached worktree at `--base` (default `HEAD`) under the OS temp directory, runs the test command there, merges each branch in order with `--no-ff`, and runs the tests again; the worktree is removed afterwards. `--test` defaults to the project's detected test command. Returns `{ok, verdict, base, branches, test, merged, alone} (`no_test` returns only `{ok, verdict, base, branches, reason}`; `base_failing` and `break_together` add a `reason`)`, where `verdict` is one of:
 - `clean` — every branch merged and the tests pass (`ok: true`)
 - `conflict` — a merge conflicted; `conflict: {branch, files, after}` names it and the branches merged before it
 - `break_together` — each branch passes alone, merged together they fail

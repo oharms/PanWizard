@@ -516,6 +516,7 @@ PAN stores project settings in `.planning/config.json`. Configure during `/pan:n
     "review_mode": "single",
     "cross_family_review": "off",
     "worktree_isolation": false,
+    "test_cadence": "group",
     "ceremony": "auto",
     "lean_max_requirements": 5,
     "phase_reports": { "enabled": false, "open": false, "theme": "auto", "index": true }
@@ -1288,7 +1289,7 @@ Set `commit_docs: false` during `/pan:new-project` or with `pan-tools config-set
 
 The installer backs up locally modified files to `pan-local-patches/`. Run `/pan:patches` to merge your changes back; `/pan:update` offers to run it as soon as it finds backups. When git tracks a file PAN replaced, the installer names it in a red warning, because your working tree now differs from your commits there: run `/pan:patches` before you commit.
 
-A local install adds `.claude/pan-local-patches/` (the runtime's own directory for other runtimes) to the project's `.gitignore` once, under a `# PAN Wizard` comment, since the backups belong to one machine; it creates `.gitignore` only in a git repository, and uninstalling removes the line.
+A local install adds `.claude/pan-local-patches/` (the runtime's own directory for other runtimes) to the project's `.gitignore` once, under a `# PAN Wizard` comment, since the backups belong to one machine; it creates `.gitignore` only in a git repository, and uninstalling removes the line, deleting `.gitignore` itself when nothing else is left in it and git does not track it.
 
 Plan journals (`.planning/phases/<phase>/<plan>-journal.jsonl`) are durable project state, not machine-local: commit them, so a run resumed on another machine knows which tasks are done.
 
@@ -1326,7 +1327,7 @@ A known workaround exists for a Claude Code classification bug. PAN's orchestrat
 ### Context Monitor Warnings Not Showing
 
 **Cause:** Hooks not installed, the session not yet near its compaction point (the note comes only when about a third of the room before compaction is left), or a runtime the monitor cannot measure. Gemini CLI and OpenCode run no context monitor. PAN registers the monitor only on Claude Code. On Codex there is no PAN status line and the monitor cannot read Codex's transcript. On Copilot CLI the hook payload names the session `sessionId`, which the monitor never read. In both cases it measured nothing, so PAN no longer registers it there (see [Feature Availability](#feature-availability)).
-**Fix:** Re-run `npx pan-wizard` to reinstall hooks. Check `.claude/settings.json` (local install) or `~/.claude/settings.json` (global) for hook registration. On Claude Code the monitor reads PAN's status line bridge (`<os-tmpdir>/pan-hooks-{uid}/claude-ctx-{session_id}.json`) when it is fresh, and the session transcript otherwise, so headless `claude -p` runs are covered. Read from the transcript, a native-1M model on Bedrock, Google Cloud or Foundry gives no note while it runs a 200K window there, because the transcript cannot tell that window from 1M; on a 1M window the note still comes, since a context past 200K tokens can only be in a 1M window.
+**Fix:** Re-run `npx pan-wizard` with the flags you installed with (the runtime, `--global`/`--local`, and any `--config-dir` or `--unified-skills`) to reinstall hooks. Check `.claude/settings.json` (local install) or `~/.claude/settings.json` (global) for hook registration. On Claude Code the monitor reads PAN's status line bridge (`<os-tmpdir>/pan-hooks-{uid}/claude-ctx-{session_id}.json`) when it is fresh, and the session transcript otherwise, so headless `claude -p` runs are covered. Read from the transcript, a native-1M model on Bedrock, Google Cloud or Foundry gives no note while it runs a 200K window there, because the transcript cannot tell that window from 1M; on a 1M window the note still comes, since a context past 200K tokens can only be in a 1M window.
 
 ### Wrong Model Being Used for Agents
 

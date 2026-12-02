@@ -246,7 +246,7 @@ Or override specific agents in `.planning/config.json`. The values are tiers, no
 1. Restart your runtime to reload commands
 2. Verify files exist in `~/.claude/commands/pan/` (global) or `.claude/commands/pan/` (local) — after a `--unified-skills` install, in `~/.claude/skills/pan-*/SKILL.md` (global) or `.claude/skills/pan-*/SKILL.md` (local) (commands are then `/pan-<name>`)
 3. For Codex, check `~/.agents/skills/pan-*/SKILL.md` (global) or `./.agents/skills/pan-*/SKILL.md` (local); for Copilot CLI, `~/.copilot/skills/pan-*/SKILL.md` (global) or `.github/skills/pan-*/SKILL.md` (local); for OpenCode, `pan-*.md` in its `commands/` directory
-4. Re-run `npx pan-wizard` to reinstall
+4. Re-run `npx pan-wizard` with the flags you installed with (the runtime, `--global`/`--local`, and any `--config-dir` or `--unified-skills`) to reinstall
 
 ### Context degradation during long sessions
 
