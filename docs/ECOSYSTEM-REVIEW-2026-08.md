@@ -1,5 +1,7 @@
 # Ecosystem Review & Strategic Plan — August 2026
 
+> **Superseded `2026-12-02`** by [ECOSYSTEM-REVIEW-2026-12.md](ECOSYSTEM-REVIEW-2026-12.md), the full re-run its §13 scheduled.
+
 **Date:** 2026-08-12 · **Tree:** main @ `be451c8` (v3.25.0, clean) · **Predecessor:** [ECOSYSTEM-REVIEW-2026-06.md](ECOSYSTEM-REVIEW-2026-06.md)
 
 > **Scope.** A refresh of the June 2026 review against live sources, plus a planned response. The June review's *structural* conclusions held; what changed is that three items it filed as strategic or optional have become the category's table stakes, and one it ranked "Optional" (item 16, MCP delivery) is now the most under-exploited asset in the repo.

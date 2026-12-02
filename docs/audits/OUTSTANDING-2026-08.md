@@ -91,6 +91,8 @@ Rewriting any of them would falsify the record. **Effort:** the skills-docs rege
 
 ### L2 · `docs/branding/` drafts still say "200K" (Low — the number is deferred by design; the files were *not* untouched)
 
+> **Resolved — verified `2026-12-02`:** `grep -rn 200K docs/branding/` finds nothing. Kept for the record.
+
 **The "200K" deferral is unchanged and intentional.** The drafts and `.dc.html` mockups under `docs/branding/` still carry the bare context number that was removed from the live doc set. Enumerate with `grep -rn "200K" docs/branding/` rather than trusting a description of which files and how many places — the directory is not maintained, so any list written here would be wrong first. They are marketing drafts retained by that directory's own keep-list and were scoped out of the sweep; the audit record's claim was narrowed to the live docs rather than de-numbering the drafts. **Revisit only if a draft is promoted to a live doc.**
 
 **Correction to this entry's earlier wording.** It previously said "no action was taken and none is intended", and the first half was false: `git diff --stat docs/branding/` shows both copies of `README-brand-draft.md` (the top-level one and the `handoff/` duplicate) *were* edited in this chain. Not for the context number — for the bare-family and enforced-delegation claims, which had to be dropped wherever they shipped, drafts included: "an Opus **Mission Control**" became a Mission Control "running on the model you launched with", and the table cell `delegation-only (never codes)` became `delegation-first (instructed, not tool-enforced)`. **Two lessons, both cheap:**
