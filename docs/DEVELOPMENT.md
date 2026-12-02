@@ -121,6 +121,7 @@ pan-wizard/
     coverage-gate.cjs         # Suite under Node coverage: dispatcher arms + floors (release Gate 9)
     test-quality-lint.cjs     # Vacuous-assertion lint rules applied by tests/test-quality.test.cjs
     prompt-lint.cjs           # Prompt-contract lint over shipped prompts, applied by tests/prompt-lint.test.cjs
+    dev-hooks.cjs             # npm run dev:hooks: builds the hooks and copies the ones .claude/settings.json runs into .claude/hooks/ (--check reports missing or stale copies)
     check-test-discriminates.cjs  # Does a fix's test catch the bug? Passes on the tree, must fail on the base without the fix (--base, --src); never edits the checkout
     prompt-rules.cjs          # Prompt-rule registry: every normative line in a shipped prompt gets an id in tests/fixtures/prompt-rules.json (--write, --check); harness scenarios claim the rules they cover
     build-help.cjs            # Writes /pan:help's command index from command frontmatter (--write, --check); tests/help-generated.test.cjs fails when stale
@@ -150,11 +151,11 @@ npm test             # Run unit tests
 npm run test:scenarios  # Run scenario tests (install + integration)
 npm run test:all     # Run all tests (unit + scenario)
 npm run build:hooks  # Copy hooks from hooks/ to hooks/dist/ (no bundling — pure Node.js)
-# The tracked .claude/settings.json runs pan-check-update.js, pan-context-monitor.js and
-# pan-statusline.js from .claude/hooks/, which is gitignored and empty in a fresh clone.
-# Copy those three from hooks/dist/ into .claude/hooks/ (and again after changing a hook),
-# or every tool call in a Claude Code session here reports a hook error. Never run the
-# installer in this repository.
+npm run dev:hooks    # Build the hooks and copy the ones this repo's .claude/settings.json runs into
+                     # .claude/hooks/ (gitignored, empty in a fresh clone: without it every tool call in a
+                     # Claude Code session here reports a hook error). Re-run after changing a hook;
+                     # `node scripts/dev-hooks.cjs --check` says whether the copies are current.
+                     # Never run the installer in this repository.
 npm run release:check   # The release gates — what `npm publish` runs via prepublishOnly (see Release Process)
 npm run harness         # Tier 0 of the behavioural harness: model-free, free (see Behavioural Harness)
 npm run ci:local        # Every CI gate on this machine, in parallel (see Local CI)

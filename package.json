@@ -64,6 +64,7 @@
   },
   "scripts": {
     "build:hooks": "node scripts/build-hooks.js",
+    "dev:hooks": "node scripts/dev-hooks.cjs",
     "prepare": "node scripts/install-git-hooks.js",
     "release:check": "node scripts/release-check.js",
     "prepublishOnly": "node scripts/release-check.js",

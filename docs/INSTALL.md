@@ -78,7 +78,7 @@ npx pan-wizard --all --local --dry-run --json
 npx pan-wizard --claude --local --uninstall --dry-run
 ```
 
-The installer runs the real install in a temporary copy of the paths it can touch (the runtime directories, `.agents/`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md`, `.gitignore` and `.planning/config.json`) and compares the result with your project, so the list matches a real run, except for `.gitignore`: the copy holds no `.git`, so a `.gitignore` the install would create in a git repository is not listed, and an uninstall that empties a tracked `.gitignore` lists it as deleted although a real run keeps it. On a reinstall, `pan-file-manifest.json` shows as changed because it records when it was written. `--json` prints `added`, `changed`, `deleted`, `outside_project` and `exit_code`. A dry run of a `--global` or `--config-dir` install is refused.
+The installer runs the real install in a temporary copy of the paths it can touch (the runtime directories, `.agents/`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md`, `.gitignore` and `.planning/config.json`) and compares the result with your project, so the list is what a real run writes. The copy holds no `.git`, so in a git repository it asks the real project whether to create a `.gitignore` and whether git tracks it, and the preview lists the same `.gitignore` changes a real run makes. On a reinstall, `pan-file-manifest.json` shows as changed because it records when it was written. `--json` prints `added`, `changed`, `deleted`, `outside_project` and `exit_code`. A dry run of a `--global` or `--config-dir` install is refused.
 
 ### Docker and containers
 

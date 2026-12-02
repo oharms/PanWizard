@@ -134,6 +134,32 @@ describe('guard rails', () => {
     assert.deepEqual([...ctx.files_changed], ['src/add.js']);
     assert.doesNotMatch(D.executeTool(ctx, 'list_files', { path: '.' }), /\.git\//);
   });
+
+  // The 3.46.0 doc audit found writes were checked only against --allow: a credential file
+  // the executor named, or one inside an allowed directory, could be written.
+  test('--allow refuses a sensitive file by name; a directory entry is kept', () => {
+    const pats = cfgFor().sensitive_patterns;
+    for (const name of ['.env', 'config/.env.local', 'certs/server.key', 'id_rsa', 'secrets.json']) {
+      assert.throws(() => D.parseAllow(dir, name, '.planning', pats), /sensitive file/, name);
+    }
+    assert.deepEqual(D.parseAllow(dir, '.env.example, config/', '.planning', pats), ['.env.example', 'config/']);
+    assert.deepEqual(D.parseAllow(dir, '.env', '.planning'), ['.env'], 'no patterns given: nothing to match');
+  });
+
+  test('the model cannot write a sensitive file, even one --allow names or one inside an allowed directory', () => {
+    const ctx = {
+      root: dir, cfg: cfgFor(), allow: ['.env', 'config/'], verify: '',
+      files_changed: new Set(), files_read: new Set(), refused_writes: new Set(), verify_runs: 0, finished: null,
+      write_seq: 0, last_verify: null, verify_repeats: 0,
+    };
+    for (const p of ['.env', 'config/credentials.json', 'config/deploy.pem']) {
+      assert.match(D.executeTool(ctx, 'write_file', { path: p, content: 'TOKEN=1' }), /^Refused: .* sensitive-file pattern/, p);
+      assert.equal(fs.existsSync(path.join(dir, p)), false, `${p} not written`);
+    }
+    assert.deepEqual([...ctx.refused_writes].sort(), ['.env', 'config/credentials.json', 'config/deploy.pem']);
+    assert.match(D.executeTool(ctx, 'write_file', { path: 'config/app.json', content: '{}' }), /^Wrote config\/app\.json/, 'positive control: the directory is writable');
+    assert.equal(ctx.write_seq, 1, 'a refused write does not count as a write');
+  });
 });
 
 describe('runLocalTask', () => {

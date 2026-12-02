@@ -2052,11 +2052,21 @@ function writeManifest(configDir, runtime = 'claude', isGlobal = false) {
  * directory or worktree file), since elsewhere the file would mean nothing.
  * Journals and pause files stay committable: they are durable project state.
  */
+/**
+ * The git repository to ask about a project's .gitignore. A dry run installs into a
+ * sandbox that holds no .git, so its parent names the real project in
+ * PAN_DRY_RUN_GIT_ROOT and the preview makes the same .gitignore decisions as a real run.
+ */
+function gitRootFor(projectRoot) {
+  const fromDryRun = process.env.PAN_DRY_RUN_GIT_ROOT;
+  return fromDryRun && fs.existsSync(path.join(fromDryRun, '.git')) ? fromDryRun : projectRoot;
+}
+
 function ignoreLocalPatchesDir(projectRoot, dirName) {
   const file = path.join(projectRoot, '.gitignore');
   try {
     const exists = fs.existsSync(file);
-    if (!exists && !fs.existsSync(path.join(projectRoot, '.git'))) return false;
+    if (!exists && !fs.existsSync(path.join(gitRootFor(projectRoot), '.git'))) return false;
     const next = lib.addGitignoreEntry(exists ? fs.readFileSync(file, 'utf8') : '', `${dirName}/${PATCHES_DIR_NAME}/`);
     if (next === null) return false;
     fs.writeFileSync(file, next);
@@ -2078,7 +2088,7 @@ function unignoreLocalPatchesDir(projectRoot, dirName) {
     // Nothing left but PAN's block, and git does not track the file: the install
     // created it (a project with no .gitignore gets one), so remove it rather than
     // leave an empty file behind.
-    if (next.trim() === '' && gitTrackedFiles(projectRoot, ['.gitignore']).size === 0) {
+    if (next.trim() === '' && gitTrackedFiles(gitRootFor(projectRoot), ['.gitignore']).size === 0) {
       fs.rmSync(file, { force: true });
     } else {
       fs.writeFileSync(file, next);
@@ -3510,9 +3520,10 @@ function runDryRun() {
     }
     const childArgs = lib.dryRunArgs(args);
     if (!childArgs.includes('--local') && !childArgs.includes('-l') && !hasUninstall) childArgs.push('--local');
+    const gitRoot = fs.existsSync(path.join(project, '.git')) ? { PAN_DRY_RUN_GIT_ROOT: project } : {};
     const r = require('child_process').spawnSync(process.execPath, [__filename, ...childArgs], {
       cwd: sandbox,
-      env: { ...process.env, HOME: home, USERPROFILE: home },
+      env: { ...process.env, HOME: home, USERPROFILE: home, ...gitRoot },
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     });

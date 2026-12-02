@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`--dry-run` lists the same `.gitignore` changes a real run makes.** The preview installs into a copy that holds no `.git`, so in a git repository it left out the `.gitignore` the install would create, and listed an emptied tracked `.gitignore` as deleted although a real uninstall keeps it. The copy now asks the real project.
+- **A fresh clone of PAN's own repository no longer reports hook errors.** Its `.claude/settings.json` runs PAN hooks from the gitignored `.claude/hooks/`; `npm run dev:hooks` now builds and copies exactly those scripts (development only; `--check` reports stale copies).
+- **Local offload never writes a credential file.** The local model could already not read a file matching `commit.sensitive_patterns` (`.env`, key files, `id_rsa`, `credentials`, `secrets.*`), but a write was checked only against `--allow`: a sensitive file the executor named, or one inside an allowed directory, could be written. `delegate run` now refuses such a name in `--allow` (`invalid_arguments`), and `write_file` refuses it inside an allowed directory. Found by the 3.46.0 documentation audit.
+
 ## [3.46.0] - 2026-12-02
 
 **Executors code longer before they test.** The executor now finishes up to three adjacent tasks and runs their checks once, instead of testing after every task; in a paid A/B it ran tests 46% less often and spent 47% less time in them, with every rep green. The engine stops repeating a suite on code it already tested, local offload stops re-checking unchanged files, and the trace now records each agent's test runs so a project can see its own cadence. Also: installer and test-isolation fixes, and a full documentation audit against the code.

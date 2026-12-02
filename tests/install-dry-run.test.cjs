@@ -81,6 +81,32 @@ describe('a dry run', () => {
     assert.deepEqual(everything(project), installed, 'nothing was removed');
   });
 
+  // The sandbox holds no .git: before the preview consulted the real project, it left out
+  // the .gitignore a git repository gets, and listed an emptied tracked .gitignore as
+  // deleted although a real uninstall keeps it.
+  test('in a git repository the preview makes the real run\'s .gitignore decisions', () => {
+    const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...a], { cwd: project, stdio: ['ignore', 'pipe', 'pipe'] });
+    git('init', '-q');
+    const install = dryRun(project, ['--claude', '--local']);
+    assert.equal(install.status, 0, install.stderr);
+    assert.ok(install.json.added.includes('.gitignore'), 'a git repository with no .gitignore gets one');
+    assert.equal(fs.existsSync(path.join(project, '.gitignore')), false, 'and the preview wrote nothing');
+
+    assert.ok(installInto(project, ['--claude', '--local']).success);
+    git('add', '.gitignore');
+    git('commit', '-qm', 'ignore');
+    const uninstall = dryRun(project, ['--claude', '--local', '--uninstall']);
+    assert.equal(uninstall.status, 0, uninstall.stderr);
+    assert.equal(uninstall.json.deleted.includes('.gitignore'), false, 'a tracked .gitignore is kept');
+    assert.ok(uninstall.json.changed.includes('.gitignore'), 'its PAN line is removed');
+  });
+
+  test('outside a git repository the preview adds no .gitignore', () => {
+    const r = dryRun(project, ['--claude', '--local']);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.json.added.includes('.gitignore'), false);
+  });
+
   test('a global preview is refused and writes nothing', () => {
     const r = spawnSync(process.execPath, [INSTALLER_PATH, '--claude', '--global', '--dry-run'], { cwd: project, encoding: 'utf8', timeout: 60000 });
     assert.equal(r.status, 1);

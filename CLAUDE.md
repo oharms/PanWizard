@@ -57,10 +57,10 @@ Then run `npm run test:all 2>&1 | grep -E '^ℹ (tests|suites)'` to refresh the 
 | Workflows (`pan-wizard-core/workflows/*.md`) | 41 |
 | Templates (`pan-wizard-core/templates/**/*.md`) | 37 |
 | References (`pan-wizard-core/references/*.md`) | 17 |
-| Unit test files (`tests/*.test.cjs`) | 266 |
+| Unit test files (`tests/*.test.cjs`) | 267 |
 | Scenario test files (`tests/scenarios/*.test.cjs`) | 37 |
-| Total tests (npm run test:all) | 6978 |
-| Total test suites | 1513 |
+| Total tests (npm run test:all) | 6989 |
+| Total test suites | 1514 |
 | Hooks (`hooks/*.js`) | 8 |
 | Specs (`docs/specs/*.md`) | 67 |
 | ADRs (`docs/decisions/ADR-*.md`) | 54 |
@@ -154,7 +154,8 @@ PAN Wizard installs into 5 AI coding tool runtimes:
 - `.claude/commands/*.md` — Dev commands (`/build`, `/test`, `/check`, `/pandev`, etc.)
 - `.claude/agents/*.md` — Dev agents (dev-orchestrator, dev-workflow)
 - `.claude/workflows/*.md` — Workflow protocols
-- `.claude/settings.json` — Claude Code permissions, plus PAN hook and statusline registrations that run `.claude/hooks/pan-*.js`, a gitignored path that holds no files in a checkout
+- `.claude/settings.json` — Claude Code permissions, plus PAN hook and statusline registrations that run `.claude/hooks/pan-*.js`, a gitignored path that holds no files in a checkout until `npm run dev:hooks` fills it
+- `scripts/dev-hooks.cjs` — `npm run dev:hooks`: builds the hooks and copies the ones the tracked `.claude/settings.json` runs into the gitignored `.claude/hooks/`, which is empty in a fresh clone (`--check` reports missing or stale copies). It copies hook scripts only, never an install
 - `scripts/build-hooks.js` — hook copy script (copies the hooks listed in `HOOKS_TO_COPY` to `hooks/dist/`; copy-only, no bundler — a new hook must be added to that list)
 - `scripts/build-plugin.js` — emits the Claude Code plugin to `dist/pan-wizard-plugin/` (manifest, commands, agents, hooks, workflows, `.mcp.json`, core, plus `evals/` from `harness/plugin-evals/` when built from a checkout)
 - `scripts/plugin-path.js` — rebuilds the plugin and prints its absolute path as **exactly one stdout line**, the contract a plugin-marketplace `command` source requires. Claude Code runs it from the user's HOME, so nothing may depend on cwd, and the builder's output is relayed to stderr

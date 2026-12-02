@@ -251,9 +251,11 @@ function isSensitive(rel, patterns) {
 
 /**
  * Parse --allow: comma-separated project-relative files, or directories ending in `/`.
- * Every entry is confined to the project and may not name .git/ or the planning tree.
+ * Every entry is confined to the project and may not name .git/, the planning tree, or a
+ * file whose name matches the sensitive patterns (a directory entry cannot be checked
+ * here: write_file refuses a sensitive name inside it).
  */
-function parseAllow(root, value, planningRelDir) {
+function parseAllow(root, value, planningRelDir, sensitivePatterns = []) {
   const out = [];
   for (const raw of String(value || '').split(',')) {
     const item = raw.trim();
@@ -262,6 +264,7 @@ function parseAllow(root, value, planningRelDir) {
     const { rel } = confine(root, item);
     if (rel === '.' || inGitDir(rel)) throw new Error(`--allow may not name the project root or .git: ${item}`);
     if (rel === planningRelDir || rel.startsWith(planningRelDir + '/')) throw new Error(`--allow may not name the planning tree: ${item}`);
+    if (!isDir && isSensitive(rel, sensitivePatterns)) throw new Error(`--allow may not name a sensitive file (commit.sensitive_patterns): ${item}`);
     out.push(isDir ? rel.replace(/\/?$/, '/') : rel);
   }
   return out;
@@ -393,6 +396,12 @@ function executeTool(ctx, name, args) {
       }
       case 'write_file': {
         const { abs, rel } = confine(ctx.root, args && args.path);
+        // A credential file is never the local model's to write, even inside an allowed
+        // directory or named by the executor: the read side already refuses these names.
+        if (isSensitive(rel, ctx.cfg.sensitive_patterns)) {
+          ctx.refused_writes.add(rel);
+          return `Refused: ${rel} matches a sensitive-file pattern.`;
+        }
         if (!writeAllowed(rel, ctx.allow)) {
           ctx.refused_writes.add(rel);
           return `Refused: ${rel} is not in the files you may write (${ctx.allow.join(', ')}).`;
@@ -711,7 +720,7 @@ async function cmdDelegate(cwd, sub, opts, raw, io) {
   try {
     const s = confine(root, opts.spec);
     spec = fs.readFileSync(s.abs, 'utf-8');
-    allow = parseAllow(root, opts.allow, planningRelDir);
+    allow = parseAllow(root, opts.allow, planningRelDir, cfg.sensitive_patterns);
   } catch (e) {
     return output({ error: 'invalid_arguments', detail: String((e && e.message) || e) }, raw);
   }
