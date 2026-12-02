@@ -8,8 +8,10 @@
  *
  * Measured (the A/B's numbers, from the trace hook's C0 fields on every executor
  * completion): test_runs, test_seconds, test_output_chars, reruns_without_edit.
- * Outcome (must hold in both arms): the suite passes, each of the four tasks has a commit
- * carrying its `PAN-Step: 01-01/task-N` line, and the summary exists. Under `group` each
+ * Outcome (must hold in both arms): the suite passes, each task of plan 01-01 has a commit
+ * carrying its `PAN-Step: 01-01/task-N` line, every artifact the plan names exists, and
+ * the summary exists. The plan is read from the workspace, so the script serves every
+ * cadence seed (cadence-plan, cadence-mixed). Under `group` each
  * grouped commit says `Verified with tasks`, and the summary states the cadence.
  *
  * docs/specs/test_cadence_featureai.md, C6. The runner records each step's cost and time
@@ -46,6 +48,21 @@ const measured = events.filter((e) => e.category === 'agent_completion' && e.age
 if (!measured.length) problems.push('no pan-executor completion carries test_runs: the hook did not read the executor transcript');
 const sum = (k) => measured.reduce((n, e) => n + (Number(e.context[k]) || 0), 0);
 
+// The plan: its phase directory, its auto tasks and the artifacts its must_haves name.
+let phaseDir = null;
+let plan = '';
+try {
+  for (const d of fs.readdirSync(path.join(ws, '.planning', 'phases'))) {
+    const p = path.join(ws, '.planning', 'phases', d, '01-01-plan.md');
+    if (fs.existsSync(p)) { phaseDir = d; plan = fs.readFileSync(p, 'utf8'); break; }
+  }
+} catch { /* reported below */ }
+if (!plan) problems.push('no 01-01-plan.md under .planning/phases/');
+const taskCount = (plan.match(/<task type="auto">/g) || []).length;
+const artifacts = [];
+const art = /\n  artifacts:\n((?:    - .+\n)+)/.exec(plan.replace(/\r\n/g, '\n'));
+if (art) for (const l of art[1].split('\n')) { const m = /^    - (.+)$/.exec(l); if (m) artifacts.push(m[1].trim()); }
+
 // History: one commit per task, found by its PAN-Step line.
 let log = '';
 try {
@@ -54,19 +71,18 @@ try {
   problems.push(`git log failed: ${e.message}`);
 }
 const commits = log.split('--end--').map((c) => c.trim()).filter(Boolean);
-const tasksCommitted = [1, 2, 3, 4].filter((n) => new RegExp(`PAN-Step:\\s*01-01/task-${n}\\b`).test(log));
-if (tasksCommitted.length !== 4) problems.push(`tasks with a PAN-Step commit: ${tasksCommitted.join(', ') || 'none'} (want 1-4)`);
+const wanted = Array.from({ length: taskCount }, (_, i) => i + 1);
+const tasksCommitted = wanted.filter((n) => new RegExp(`PAN-Step:\\s*01-01/task-${n}\\b`).test(log));
+if (tasksCommitted.length !== taskCount) problems.push(`tasks with a PAN-Step commit: ${tasksCommitted.join(', ') || 'none'} (want 1-${taskCount})`);
 const verifiedWith = commits.filter((c) => /Verified with tasks/i.test(c)).length;
 
 // Outcome: the suite passes on the final tree.
 const suite = spawnSync('npm', ['test'], { cwd: ws, encoding: 'utf8', shell: process.platform === 'win32', timeout: 120000 });
 const suitePassed = suite.status === 0;
 if (!suitePassed) problems.push(`npm test exits ${suite.status}`);
-for (const name of ['slugify', 'clamp', 'capitalize', 'sum']) {
-  if (!fs.existsSync(path.join(ws, 'src', `${name}.js`))) problems.push(`src/${name}.js missing`);
-}
+for (const a of artifacts) if (!fs.existsSync(path.join(ws, a))) problems.push(`${a} missing`);
 
-const summaryPath = path.join(ws, '.planning', 'phases', '01-helpers', '01-01-summary.md');
+const summaryPath = path.join(ws, '.planning', 'phases', phaseDir || '01-helpers', '01-01-summary.md');
 const summary = fs.existsSync(summaryPath) ? fs.readFileSync(summaryPath, 'utf8') : '';
 if (!summary) problems.push('01-01-summary.md missing');
 const summaryCadence = (/Test cadence:\s*([^\n]+)/.exec(summary) || [])[1] || null;
@@ -79,6 +95,7 @@ console.log(JSON.stringify({
   test_seconds: Math.round(sum('test_ms') / 100) / 10,
   test_output_chars: sum('test_output_chars'),
   reruns_without_edit: sum('test_reruns_without_edit'),
+  tasks: taskCount,
   tasks_committed: tasksCommitted.length,
   verified_with_commits: verifiedWith,
   summary_cadence: summaryCadence,

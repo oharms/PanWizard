@@ -27,7 +27,7 @@ function substitute(value, map) {
 
 describe('isTestRunCommand: a command that runs a suite, not one that reads a test file', () => {
   const runs = [
-    'npm test', 'npm run test -- --grep a', 'pnpm test', 'yarn test', 'bun test',
+    'npm test', 'npm run test -- --grep a', 'pnpm test', 'yarn test', 'bun test', 'npm run test:integration', 'pnpm run test:unit -- -x', 'yarn test:e2e',
     'node --test tests/a.test.cjs', 'node --test', 'npx --no-install jest a', 'node_modules/.bin/jest x', 'vitest run', 'npx vitest run src', 'mocha',
     'pytest', 'python -m pytest tests/x.py', 'py -m pytest -x',
     'go test ./...', 'cargo test', 'cargo nextest run', 'dotnet test', 'mvn -q test', './gradlew test', 'make test', 'make check',
@@ -37,7 +37,7 @@ describe('isTestRunCommand: a command that runs a suite, not one that reads a te
   ];
   const notRuns = [
     'grep -n x tests/a.test.js', 'sed -n 1,5p test.js | head', 'cat tests/jest.config.js', 'git log --grep test', 'echo npm test',
-    'code /tmp/jest.md', 'ls src/jest', 'npm install', 'node build.js', 'grep pan-tools.cjs test run x', '', null, 42,
+    'code /tmp/jest.md', 'ls src/jest', 'npm install', 'node build.js', 'npm run testing', 'npm run tests', 'grep pan-tools.cjs test run x', '', null, 42,
   ];
   for (const c of runs) test(`runs: ${c}`, () => assert.equal(isTestRunCommand(c), true));
   for (const c of notRuns) test(`not a run: ${JSON.stringify(c)}`, () => assert.equal(isTestRunCommand(c), false));

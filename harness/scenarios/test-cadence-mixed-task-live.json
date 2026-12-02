@@ -1,0 +1,59 @@
+{
+  "id": "test-cadence-mixed-task-live",
+  "tier": 2,
+  "description": "The task arm of the second test-cadence A/B: a real executor runs plan 01-01 of the cadence-mixed seed (five tasks: two independent with one unit check, one that changes the file the first wrote, one integration-tier task with its own check, and a last task) through /pan:exec-phase 1 --plan 01-01 --fast with workflow.test_cadence: task. Records the executor's test runs, time in tests and repeats from the trace, and checks the outcome: both suites pass, every task has its own PAN-Step commit, every artifact exists, the summary exists.",
+  "why": "ADR-0054's limit: the first A/B used independent tasks with one shared check, the case group cadence serves best. This seed is the case it groups least (a shared file and a T2 check each end a group), to measure how much of the saving survives and that nothing is lost. Run both arms in one invocation with --repeat so reps interleave. This is the control arm.",
+  "seed": "cadence-mixed",
+  "install": [
+    "--claude"
+  ],
+  "requires": {
+    "cli": "claude"
+  },
+  "budget": {
+    "maxUsd": 6,
+    "maxMinutes": 35,
+    "maxStepMinutes": 30
+  },
+  "steps": [
+    {
+      "kind": "sh",
+      "script": "set-cadence.cjs",
+      "args": [
+        "<ws>",
+        "task"
+      ],
+      "expect": [
+        "exit:0",
+        "json:test_cadence=task"
+      ],
+      "why": "The arm switch, committed, so the executor starts on a clean tree."
+    },
+    {
+      "kind": "model",
+      "persistSession": true,
+      "prompt": "/pan:exec-phase 1 --plan 01-01 --fast",
+      "expect": [
+        "exit:0",
+        "file:.planning/phases/01-pipeline/01-01-summary.md"
+      ],
+      "why": "The executor runs the plan; the session is persisted so the host writes the executor transcript the trace hook reads."
+    },
+    {
+      "kind": "sh",
+      "script": "check-cadence.cjs",
+      "args": [
+        "<ws>",
+        "task"
+      ],
+      "expect": [
+        "exit:0",
+        "json:suite=passed",
+        "json:tasks_committed=5",
+        "json:test_runs",
+        "json:problems"
+      ],
+      "why": "The outcome held (suites green, one PAN-Step commit per task, every artifact present) and the cadence was measured from the trace."
+    }
+  ]
+}

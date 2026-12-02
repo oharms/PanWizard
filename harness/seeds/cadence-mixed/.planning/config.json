@@ -1,0 +1,10 @@
+{
+  "model_profile": "balanced",
+  "commit_docs": true,
+  "workflow": {
+    "auto_advance": false,
+    "plan_check": false,
+    "parallelization": true,
+    "test_cadence": "group"
+  }
+}

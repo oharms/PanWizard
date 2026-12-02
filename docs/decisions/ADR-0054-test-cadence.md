@@ -35,13 +35,28 @@ Run `run-20261202-095236-a8UGwF`: `test-cadence-task-live` against `test-cadence
 
 The bar set in advance was at least 40% fewer runs and 30% less time in tests with no outcome lost; both held. The same run found that Claude Code writes an untimed `api-request-blob` copy of every tool call into subagent transcripts, which had doubled the trace's tool counts; the hook now skips those records.
 
+### Second run: the case `group` serves least (2026-12-02)
+
+Run `run-20261202-182427-qMWJc9`, `test-cadence-mixed-task-live` against `test-cadence-mixed-group-live`, three interleaved reps each, on PAN 3.46.0 plus the credential-write fix: one plan of five tasks built to break groups up (two independent tasks sharing `npm test`, a task that changes the file the first wrote, an integration-tier task with its own check, and the plan's last task). Every rep of both arms passed (both suites green, five `PAN-Step` commits, every artifact present). Every `group` rep formed the four groups the rules give: tasks 1 and 2 together, then 3, 4 and 5 each alone.
+
+| Per rep (mean of 3) | `task` | `group` | Change |
+|---|---|---|---|
+| Executor test runs | 5.00 | 4.00 | −20% |
+| Time in tests | 17.4 s | 14.1 s | −19% |
+| Test output into context | 2,239 chars | 2,183 chars | −2% |
+| Runs with no edit since the last | 0 | 0 | — |
+| Executor step, wall clock | 130.0 s | 129.4 s | none |
+| Executor step, cost | $0.733 | $0.733 | none |
+
+`group` still saved what it could, one run in five, and lost nothing; with its boundaries this tight, cost and wall clock did not move. The decision stands: the saving scales with how many adjacent tasks share a check, and the cost of `group` where they do not is nil. This run also found that the trace counted no `npm run test:<name>` script (the integration checks); the detector now does.
+
 ## Consequences
 
 **Positive.** Fewer test runs and fewer full-context turns per plan, less test output in the executor's context, and the saving grows with the suite's run time and output. The repeat-refusal in the engine applies whatever the model does.
 
 **Negative.** A commit inside a group was verified together with its later neighbours, not alone, so reverting or bisecting to a single commit inside a group can land a state no check ran on. The commit message names the group, and `task` keeps the stronger property for a project that needs it (`config-set workflow.test_cadence task`).
 
-**Limits of the evidence.** Three reps per arm on one seed built for the case `group` serves best: independent tasks with one shared, fast unit check. Plans with mixed or integration-tier checks or shared files group less, and gain less. The cost saving on a tiny suite was small. The trace fields let any project measure its own cadence after the switch.
+**Limits of the evidence.** Three reps per arm on each of two seeds: one built for the case `group` serves best (independent tasks, one shared fast unit check: −46% runs) and one for the case it serves least (a shared file and an integration-tier check end groups: −20% runs, no cost change). Both small; neither had a flaky test or a long suite. The cost saving on a tiny suite was small. The trace fields let any project measure its own cadence after the switch.
 
 ## Alternatives considered
 

@@ -974,8 +974,10 @@ function extractToolFailures(records, home = os.homedir(), projectDir = null) {
 // agent's own transcript as the tool failures, so the numbers belong to this spawn.
 
 // A shell command that runs a test suite. A segment that only reads (grep, sed, cat …)
-// is not a run, even when it names a test file.
-const TEST_RUNNER_RE = /(?:^|[\s/\\])(?:npx\s+(?:--no-install\s+)?)?(?:ctest|pytest|python3?\s+-m\s+pytest|py\s+-m\s+pytest|jest|vitest|mocha|rspec|phpunit|go\s+test|cargo\s+(?:test|nextest)|dotnet\s+test|mvn\b[^\n]*?\btest|(?:\.\/)?gradlew?\b[^\n]*?\btest|make\s+(?:test|check)|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test|node\s+(?:\S+\s+)*?--test|pan-tools\.cjs\s+test\s+run)(?=\s|$)/i;
+// is not a run, even when it names a test file. An npm-style script named `test:<part>`
+// (test:unit, test:integration) is a run too: the second cadence A/B's integration
+// checks went uncounted without it.
+const TEST_RUNNER_RE = /(?:^|[\s/\\])(?:npx\s+(?:--no-install\s+)?)?(?:ctest|pytest|python3?\s+-m\s+pytest|py\s+-m\s+pytest|jest|vitest|mocha|rspec|phpunit|go\s+test|cargo\s+(?:test|nextest)|dotnet\s+test|mvn\b[^\n]*?\btest|(?:\.\/)?gradlew?\b[^\n]*?\btest|make\s+(?:test|check)|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test(?::[\w:.-]+)?|node\s+(?:\S+\s+)*?--test|pan-tools\.cjs\s+test\s+run)(?=\s|$)/i;
 const READ_ONLY_HEAD_RE = /^(?:grep|rg|sed|awk|cat|head|tail|less|more|ls|find|echo|printf|wc|git|cd|type|which|where)\b/i;
 const SHELL_TOOL_RE = /^(?:Bash|PowerShell|shell|run_shell_command)$/i;
 const EDIT_TOOL_RE = /^(?:Edit|Write|MultiEdit|NotebookEdit|apply_patch|write_file|replace)$/i;

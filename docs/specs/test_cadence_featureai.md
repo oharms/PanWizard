@@ -197,6 +197,8 @@ Run `run-20261202-095236-a8UGwF`: `test-cadence-task-live` and `test-cadence-gro
 
 SC-2 (≥40% fewer runs, ≥30% less time in tests) and SC-3 (no outcome lost) hold on this seed. Every `group` rep grouped tasks 1–3 and verified task 4 alone (the plan's last task), as specified. Caveats: three reps per arm, one seed of four independent tasks whose checks are all `npm test`, so this is the case `group` is built for; plans with mixed or T2 checks group less. The cost saving is small because a tiny suite is cheap; it scales with suite time and output.
 
+**Second A/B `2026-12-02`** (`test-cadence-mixed-*`, the `cadence-mixed` seed: a shared file, an integration-tier check, a last task; 3 reps per arm, $4.40): every rep green; `group` formed the four groups its rules give and ran 4 checks against 5 (−20%), 14.1 s in tests against 17.4 s (−19%), with no change in cost or wall clock. Recorded in ADR-0054.
+
 **Decision `2026-12-02` (owner):** `group` becomes the default for every profile. Recorded in ADR-0054 (C5).
 
 ## Phase 5 — Risks
