@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A test suite that already ran on the same code is not run again.** `pan-tools test run --phase N` records the git tree of the working tree it tested (every file that is not ignored, tracked or untracked, staged or not; `.planning/` left out). When the phase's latest run used the same command on the same tree, that record comes back with `reused: true` and nothing runs, so the executor, the verifier and the test gate stop repeating each other. Any code change runs the suite again; `--fresh` runs it regardless. The tree is built in a copy of the index, so the project's own index is never touched. First item of the test-cadence plan (`docs/specs/test_cadence_featureai.md`).
+
 ### Fixed
 
 - **`--config-dir` with more than one runtime is refused.** `--claude --codex --global --config-dir <path>` (or `--all`) installed every runtime into the same directory, each overwriting the others' core, manifest and settings, with no warning. The installer now exits with an error and writes nothing; install each runtime with its own `--config-dir`.

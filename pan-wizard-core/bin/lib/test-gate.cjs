@@ -25,6 +25,7 @@
  * that lowers a pass (V9's two-key verdict).
  */
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { findPhaseInternal, execGit, output, error, toPosix, safeReadFile } = require('./core.cjs');
@@ -340,6 +341,51 @@ function headOf(cwd) {
   return r.exitCode === 0 ? r.stdout.trim() : null;
 }
 
+/**
+ * The git tree of the whole working tree as it stands: tracked changes, deletions and
+ * untracked files that are not ignored, staged or not. Built in a copy of the index (the
+ * copy keeps git's stat cache, so unchanged files are not re-hashed), never the user's own
+ * index. `.planning/` is left out: PAN's own records (this run's among them) and the
+ * summaries committed between runs are not code the suite tests. Null outside a repository or when git fails: a run without a tree id is never
+ * reused.
+ * @param {string} cwd
+ * @returns {string|null}
+ */
+function treeIdOf(cwd) {
+  const git = (args, env) => spawnSync('git', args, { cwd, encoding: 'utf8', env: env || process.env, maxBuffer: 16 * 1024 * 1024, windowsHide: true });
+  const where = git(['rev-parse', '--git-path', 'index']);
+  if (where.error || where.status !== 0) return null;
+  const realIndex = path.resolve(cwd, where.stdout.trim());
+  const tmp = path.join(os.tmpdir(), `pan-tree-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.idx`);
+  try {
+    if (fs.existsSync(realIndex)) fs.copyFileSync(realIndex, tmp);
+    const env = { ...process.env, GIT_INDEX_FILE: tmp };
+    // ':/' is the whole working tree, wherever in it cwd is.
+    const add = git(['add', '-A', '--', ':/', ':(exclude,top).planning'], env);
+    if (add.error || add.status !== 0) return null;
+    const drop = git(['rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', ':(top).planning'], env);
+    if (drop.error || drop.status !== 0) return null;
+    const w = git(['write-tree'], env);
+    return w.error || w.status !== 0 ? null : (w.stdout.trim() || null);
+  } catch {
+    return null;
+  } finally {
+    try { fs.rmSync(tmp, { force: true }); } catch { /* temp */ }
+    try { fs.rmSync(`${tmp}.lock`, { force: true }); } catch { /* temp */ }
+  }
+}
+
+/**
+ * A phase's latest run that answers this request already: same command, same working
+ * tree, and a real result (passed or failed). A failed run is reused too: the same tree
+ * fails the same way, and --fresh is the way past a flaky suite.
+ */
+function reusableRun(previous, command, tree) {
+  if (!previous || !tree || !command) return false;
+  if (previous.kind !== 'run' || previous.tree !== tree || previous.command !== command) return false;
+  return previous.status === 'passed' || previous.status === 'failed';
+}
+
 /** Record paths for a phase. */
 function recordPaths(cwd, info) {
   const dir = path.join(cwd, info.directory);
@@ -362,7 +408,8 @@ function runTests(cwd, opts = {}) {
   const started = Date.now();
   const rec = {
     version: RECORD_VERSION, kind: opts.kind || 'run', phase: opts.phase || null,
-    command: detected.command, source: detected.source, head: headOf(cwd), started_at: new Date(started).toISOString(),
+    command: detected.command, source: detected.source, head: headOf(cwd),
+    tree: opts.tree !== undefined ? opts.tree : treeIdOf(cwd), started_at: new Date(started).toISOString(),
   };
   if (!detected.command) {
     const c = classifyRun({ command: null, reason: detected.reason });
@@ -410,9 +457,11 @@ function testRunFacts(cwd, phase) {
 }
 
 /**
- * `pan-tools test run [--phase N] [--baseline] [--command "<cmd>"] [--timeout <ms>]`.
+ * `pan-tools test run [--phase N] [--baseline] [--command "<cmd>"] [--timeout <ms>] [--fresh]`.
  * With --phase, the record is written to the phase directory; a run (not a baseline)
- * is compared with the phase's baseline when there is one.
+ * is compared with the phase's baseline when there is one. A run whose command and
+ * working tree match the phase's latest run is not repeated: that record comes back with
+ * `reused: true` (--fresh runs anyway).
  */
 function cmdTestRun(cwd, opts, raw) {
   let paths = null;
@@ -434,7 +483,17 @@ function cmdTestRun(cwd, opts, raw) {
   // --timeout (ms), else workflow.test_timeout_minutes, else the default.
   const flagMs = Number(opts.timeout);
   const timeoutMs = Number.isFinite(flagMs) && flagMs > 0 ? flagMs : (configuredTimeoutMs(rawConfig(cwd)) || undefined);
-  const rec = runTests(cwd, { command: opts.command, timeoutMs, baseline, kind: opts.baseline ? 'baseline' : 'run', phase: opts.phase || null });
+  const tree = treeIdOf(cwd);
+  if (paths && !opts.baseline && !opts.fresh) {
+    const previous = readRecord(paths.run);
+    const command = opts.command || detectTestCommand(cwd).command;
+    if (reusableRun(previous, command, tree)) {
+      const out = { ...previous, reused: true, record: toPosix(path.relative(cwd, paths.run)) };
+      output(out, raw, out.status);
+      return;
+    }
+  }
+  const rec = runTests(cwd, { command: opts.command, timeoutMs, baseline, kind: opts.baseline ? 'baseline' : 'run', phase: opts.phase || null, tree });
   if (paths) {
     const file = opts.baseline ? paths.baseline : paths.run;
     fs.writeFileSync(file, JSON.stringify(rec, null, 2) + '\n');
@@ -451,6 +510,6 @@ function cmdTestDetect(cwd, raw) {
 
 module.exports = {
   detectTestCommand, parseTestOutput, parseNodeSpec, parseTap, parseJest, parsePytest, parseGo, parseCargo, parseJUnit,
-  classifyRun, runTests, readTestRun, testRunFacts, recordPaths, cmdTestRun, cmdTestDetect, stripAnsi,
+  classifyRun, runTests, readTestRun, testRunFacts, recordPaths, cmdTestRun, cmdTestDetect, stripAnsi, treeIdOf, reusableRun,
   fileCommand, runCommand, rawConfig, configuredTimeoutMs, DEFAULT_TIMEOUT_MS,
 };

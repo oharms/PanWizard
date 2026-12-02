@@ -1257,10 +1257,12 @@
     "rawConfig:function",
     "readTestRun:function",
     "recordPaths:function",
+    "reusableRun:function",
     "runCommand:function",
     "runTests:function",
     "stripAnsi:function",
-    "testRunFacts:function"
+    "testRunFacts:function",
+    "treeIdOf:function"
   ],
   "transitions.cjs": [
     "QUICK_TASK_STATUSES:object",

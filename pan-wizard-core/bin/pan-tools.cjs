@@ -755,6 +755,7 @@ async function main() {
           rebaseline: args.includes('--rebaseline'),
           command: getArgValue(args, '--command'),
           timeout: getArgValue(args, '--timeout'),
+          fresh: args.includes('--fresh'),
         }, raw);
       } else if (subcommand === 'detect') {
         testGate.cmdTestDetect(cwd, raw);

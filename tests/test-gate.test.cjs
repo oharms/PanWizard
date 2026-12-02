@@ -196,6 +196,87 @@ describe('pan-tools test run, end to end', () => {
     } finally { cleanup(dir); }
   });
 
+  test('a run on an unchanged working tree is reused, not repeated; any change runs it again', () => {
+    const dir = project();
+    const runRecord = path.join(dir, '.planning', 'phases', '02-format', '02-test-run.json');
+    const startedOnDisk = () => JSON.parse(fs.readFileSync(runRecord, 'utf8')).started_at;
+    try {
+      const a = pan(dir, 'test', 'run', '--phase', '2');
+      assert.equal(a.status, 'passed');
+      assert.equal(a.reused, undefined);
+      assert.match(a.tree, /^[0-9a-f]{40,64}$/);
+      const started = startedOnDisk();
+      const b = pan(dir, 'test', 'run', '--phase', '2');
+      assert.equal(b.reused, true, 'nothing changed: the record comes back');
+      assert.equal(b.started_at, started);
+      assert.equal(startedOnDisk(), started, 'and the record on disk is not rewritten');
+      // A planning file changing (a summary written) is not a code change.
+      fs.writeFileSync(path.join(dir, '.planning', 'phases', '02-format', '02-01-summary.md'), '# s\n');
+      assert.equal(pan(dir, 'test', 'run', '--phase', '2').reused, true);
+      // Each kind of change runs the suite again.
+      const changes = [
+        ['an edited file', () => fs.writeFileSync(path.join(dir, 'sum.js'), 'module.exports = (a, b) => b + a;\n')],
+        ['a new untracked file', () => fs.writeFileSync(path.join(dir, 'extra.js'), '1;\n')],
+        ['a deleted file', () => fs.rmSync(path.join(dir, 'extra.js'))],
+        ['a staged-only change', () => { fs.writeFileSync(path.join(dir, 'sum.js'), 'module.exports = (a, b) => a + b;\n'); execFileSync('git', ['add', 'sum.js'], { cwd: dir }); }],
+      ];
+      for (const [what, change] of changes) {
+        change();
+        assert.equal(pan(dir, 'test', 'run', '--phase', '2').reused, undefined, what + ' must run the suite');
+        assert.equal(pan(dir, 'test', 'run', '--phase', '2').reused, true, 'unchanged again after ' + what + ', it is reused');
+      }
+      // An ignored file is not part of the code.
+      fs.writeFileSync(path.join(dir, '.gitignore'), 'out/\n');
+      pan(dir, 'test', 'run', '--phase', '2');
+      fs.mkdirSync(path.join(dir, 'out'));
+      fs.writeFileSync(path.join(dir, 'out', 'build.log'), 'x');
+      assert.equal(pan(dir, 'test', 'run', '--phase', '2').reused, true, 'an ignored file does not count');
+      assert.equal(pan(dir, 'test', 'run', '--phase', '2', '--fresh').reused, undefined, '--fresh runs anyway');
+      assert.equal(pan(dir, 'test', 'run', '--phase', '2', '--command', 'node --test').reused, undefined, 'another command runs');
+    } finally { cleanup(dir); }
+  });
+
+  test("a failed run is reused on the same tree; the project's index is never touched", () => {
+    const dir = project();
+    try {
+      fs.writeFileSync(path.join(dir, 'sum.js'), 'module.exports = (a, b) => a - b;\n');
+      execFileSync('git', ['add', 'test'], { cwd: dir });
+      const index = path.join(dir, '.git', 'index');
+      const before = fs.readFileSync(index);
+      assert.equal(pan(dir, 'test', 'run', '--phase', '2').status, 'failed');
+      const again = pan(dir, 'test', 'run', '--phase', '2');
+      assert.equal(again.status, 'failed');
+      assert.equal(again.reused, true);
+      assert.deepEqual(fs.readFileSync(index), before, 'the project index is byte-identical');
+    } finally { cleanup(dir); }
+  });
+
+  test('no reuse without a phase, or outside a repository', () => {
+    const dir = project();
+    try {
+      assert.equal(pan(dir, 'test', 'run').reused, undefined);
+      assert.equal(pan(dir, 'test', 'run').reused, undefined, 'without --phase there is no record to reuse');
+      fs.rmSync(path.join(dir, '.git'), { recursive: true, force: true });
+      assert.equal(T.treeIdOf(dir), null);
+      const a = pan(dir, 'test', 'run', '--phase', '2');
+      assert.equal(a.tree, null);
+      assert.equal(pan(dir, 'test', 'run', '--phase', '2').reused, undefined, 'no tree id, no reuse');
+    } finally { cleanup(dir); }
+  });
+
+  test('reusableRun: only a real result of the same command on the same tree', () => {
+    const rec = { kind: 'run', tree: 't1', command: 'npm test', status: 'passed' };
+    assert.equal(T.reusableRun(rec, 'npm test', 't1'), true);
+    assert.equal(T.reusableRun({ ...rec, status: 'failed' }, 'npm test', 't1'), true);
+    assert.equal(T.reusableRun({ ...rec, status: 'skipped' }, 'npm test', 't1'), false);
+    assert.equal(T.reusableRun({ ...rec, kind: 'baseline' }, 'npm test', 't1'), false);
+    assert.equal(T.reusableRun(rec, 'npm test', 't2'), false);
+    assert.equal(T.reusableRun(rec, 'npx jest', 't1'), false);
+    assert.equal(T.reusableRun(rec, 'npm test', null), false);
+    assert.equal(T.reusableRun({ ...rec, tree: undefined }, 'npm test', undefined), false);
+    assert.equal(T.reusableRun(null, 'npm test', 't1'), false);
+  });
+
   test('a suite that cannot run is failed, never skipped; no command at all is skipped', () => {
     const dir = project();
     try {
