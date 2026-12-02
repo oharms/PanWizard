@@ -24,7 +24,8 @@
 // What it measures (O7). Claude Code's percentages are against the full model
 // window, but the host compacts earlier: about 33K short of the auto-compact window
 // (CLAUDE_CODE_AUTO_COMPACT_WINDOW, then `autoCompactWindow` in settings, per model
-// or for all, else the model window) — about 967K on a 1M model by default — or at
+// or for all, else the model window; on a 1M model the default is a 400K window since
+// Claude Code 2.1.334, about 367K, and the full ~967K once a session is past that) — or at
 // CLAUDE_AUTOCOMPACT_PCT_OVERRIDE's share of the window when that is lower. With
 // token counts, the room left is measured against that point; without them,
 // against the model window.
@@ -129,6 +130,12 @@ const MAX_COMPACT_WINDOW = 1000000;
 // one that measured 54,371 (harness context-note-headless). A margin proportional to
 // the window would have put that compaction at ~96.7K.
 const COMPACT_MARGIN = 33000;
+// Claude Code 2.1.334 (2026-12-01): with `auto` (or no setting), most 1M-context models
+// compact near 400K, not near 1M ("compaction runs at about 367K tokens",
+// code.claude.com/docs/en/model-config). It is rolling out, and some sessions keep the
+// full window (resumed past 400K, scheduled tasks, older builds), so a session that is
+// already past the 400K trigger without having compacted is taken to have the full window.
+const AUTO_1M_WINDOW = 400000;
 const STANDARD_WINDOW = 200000;
 const TRANSCRIPT_TAIL_BYTES = 256 * 1024;      // the first read from the end of the transcript
 const TRANSCRIPT_MAX_BYTES = 4 * 1024 * 1024;  // never read more than this of it
@@ -143,15 +150,26 @@ const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/; // session and agent ids n
  *   env         — the environment (CLAUDE_CODE_AUTO_COMPACT_WINDOW,
  *                 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, DISABLE_AUTO_COMPACT)
  *   settings    — settings objects, highest precedence first (local, project, user)
+ *   used        — tokens in context now, if known: past the 400K default's trigger
+ *                 with no compaction, the session has the full window
  */
-function compactTrigger({ modelWindow, modelId, env = {}, settings = [] }) {
+/** A window value: a plain integer, or one with a `k` or `M` suffix (`400k`, `1M`); else null. */
+function parseWindow(v) {
+  const m = /^\s*(\d+(?:\.\d+)?)\s*([kKmM])?\s*$/.exec(String(v == null ? '' : v));
+  if (!m) return null;
+  const n = Number(m[1]) * (m[2] ? (/k/i.test(m[2]) ? 1000 : 1000000) : 1);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+function compactTrigger({ modelWindow, modelId, env = {}, settings = [], used = null }) {
   if (!Number.isFinite(modelWindow) || modelWindow <= 0) return null;
   if (env.DISABLE_AUTO_COMPACT === '1') return null;
   for (const s of settings) if (s && s.autoCompactEnabled === false) return null;
   const clamp = (n) => Math.min(modelWindow, Math.max(MIN_COMPACT_WINDOW, Math.min(MAX_COMPACT_WINDOW, n)));
   let window = null;
-  if (/^\d+$/.test(String(env.CLAUDE_CODE_AUTO_COMPACT_WINDOW || ''))) {
-    window = clamp(Number(env.CLAUDE_CODE_AUTO_COMPACT_WINDOW));
+  const fromEnv = parseWindow(env.CLAUDE_CODE_AUTO_COMPACT_WINDOW);
+  if (fromEnv != null) {
+    window = clamp(fromEnv);
   } else {
     for (const s of settings) {
       if (!s || typeof s !== 'object') continue;
@@ -161,7 +179,11 @@ function compactTrigger({ modelWindow, modelId, env = {}, settings = [] }) {
       if (Number.isFinite(v)) { window = clamp(v); break; }
     }
   }
-  if (window == null) window = Math.min(modelWindow, MAX_COMPACT_WINDOW);
+  if (window == null) {
+    window = Math.min(modelWindow, MAX_COMPACT_WINDOW);
+    const pastAutoTrigger = Number.isFinite(used) && used >= AUTO_1M_WINDOW - COMPACT_MARGIN;
+    if (window >= MAX_COMPACT_WINDOW && !pastAutoTrigger) window = AUTO_1M_WINDOW;
+  }
   let trigger = window - COMPACT_MARGIN;
   const pct = Number(env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE);
   if (Number.isInteger(pct) && pct >= 1 && pct < 100) trigger = Math.min(trigger, Math.floor(window * pct / 100));
@@ -176,7 +198,7 @@ function compactTrigger({ modelWindow, modelId, env = {}, settings = [] }) {
 function roomLeft(metrics, opts = {}) {
   const used = Number(metrics.total_input_tokens);
   const trigger = Number.isFinite(used)
-    ? compactTrigger({ modelWindow: Number(metrics.context_window_size), modelId: metrics.model_id, env: opts.env || {}, settings: opts.settings || [] })
+    ? compactTrigger({ modelWindow: Number(metrics.context_window_size), modelId: metrics.model_id, env: opts.env || {}, settings: opts.settings || [], used })
     : null;
   if (trigger) return { remaining: Math.max(0, Math.min(100, ((trigger - used) / trigger) * 100)), basis: 'compact-window' };
   const r = Number(metrics.remaining_percentage);

@@ -302,7 +302,13 @@ function convertGeminiToolName(claudeTool) {
  * Returns null for tools that should be excluded (AskUserQuestion).
  */
 function convertCopilotToolName(claudeTool) {
-  if (claudeTool.startsWith('mcp__')) return claudeTool;
+  // Copilot names an MCP tool `<server>/<tool>` (and `<server>/*`); since Copilot CLI 1.0.117
+  // subagents honour the agent file's tool list, so Claude's `mcp__<server>__<tool>` form
+  // would silently drop the tool.
+  if (claudeTool.startsWith('mcp__')) {
+    const m = /^mcp__(.+?)__(.+)$/.exec(claudeTool);
+    return m ? `${m[1]}/${m[2]}` : claudeTool;
+  }
   if (claudeTool in claudeToCopilotTools) {
     return claudeToCopilotTools[claudeTool];
   }

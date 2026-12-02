@@ -1716,6 +1716,8 @@ pan-tools verify plan-structure .planning/phases/05-setup/05-01-plan.md [--raw]
 
 ---
 
+
+Each task's `<automated>` command is also checked for syntax, without running it: a `node -e` script is compiled, and the whole command goes through `bash -n` when bash is installed (skipped otherwise). A command that does not parse adds a warning naming the task (`Task '<name>' <automated> its node -e script does not compile: …` or `… its shell syntax does not parse: …`); a `MISSING —` placeholder is not checked.
 ### `verify phase-completeness <phase>`
 
 Check that all plans in a phase have corresponding summaries.

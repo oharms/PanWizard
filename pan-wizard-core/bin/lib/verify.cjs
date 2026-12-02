@@ -205,6 +205,39 @@ function detectPlanTruncation(content) {
  * @param {boolean} raw - If true, output raw value instead of JSON
  * @returns {void}
  */
+/**
+ * Does a task's `<automated>` command parse? Syntax only, nothing is executed
+ * (market-ideas M2-4, after gsd-core v1.23.0): a `node -e` body is compiled with
+ * `vm.Script`, and the whole command is read by `bash -n` when bash is on this machine
+ * (no bash: that check is skipped, never failed). A `MISSING —` placeholder is not a
+ * command. Returns the problem, or null.
+ * @param {string} command
+ * @param {{bash?: boolean}} [opts]  bash: false skips the shell check (tests, no bash)
+ */
+function automatedParseProblem(command, opts = {}) {
+  const cmd = String(command || '').trim();
+  if (!cmd || /^MISSING\b/i.test(cmd)) return null;
+  // A node -e "<body>" or node -e '<body>' script: compile it.
+  const m = /\bnode\s+(?:--?[\w-]+\s+)*-e\s+("((?:[^"\\]|\\.)*)"|'([^']*)')/.exec(cmd);
+  if (m) {
+    const body = m[2] !== undefined ? m[2].replace(/\\(["\\$`])/g, '$1') : m[3];
+    try {
+      // eslint-disable-next-line no-new
+      new (require('vm').Script)(body, { filename: 'automated-node-e.js' });
+    } catch (e) {
+      return `its node -e script does not compile: ${String(e && e.message || e).split('\n')[0]}`;
+    }
+  }
+  if (opts.bash !== false) {
+    const r = require('child_process').spawnSync('bash', ['-n', '-c', cmd], { encoding: 'utf8', timeout: 10000, windowsHide: true });
+    if (!r.error && r.status !== 0 && r.status !== null) {
+      const why = String(r.stderr || '').trim().split('\n').pop() || 'bash -n failed';
+      return `its shell syntax does not parse: ${why.replace(/^bash: -c: /, '')}`;
+    }
+  }
+  return null;
+}
+
 function cmdVerifyPlanStructure(cwd, filePath, raw) {
   if (!filePath) { error('file path required'); }
   const fullPath = path.isAbsolute(filePath) ? filePath : path.join(cwd, filePath);
@@ -265,6 +298,10 @@ function planStructure(content) {
       warnings.push(`Task '${taskName}' embeds a ${longest}-line code block in <action>: a plan records decisions (signatures, values, assertions, the verify command), not implementation`);
     }
     if (!hasVerify) warnings.push(`Task '${taskName}' missing <verify>`);
+    for (const am of taskContent.matchAll(/<automated(?:\s[^>]*)?>([\s\S]*?)<\/automated>/g)) {
+      const problem = automatedParseProblem(am[1]);
+      if (problem) warnings.push(`Task '${taskName}' <automated> ${problem}`);
+    }
     if (!hasDone) warnings.push(`Task '${taskName}' missing <done>`);
     if (!hasFiles) warnings.push(`Task '${taskName}' missing <files>`);
 
@@ -1853,6 +1890,7 @@ function runFullBuildCheck(cwd) {
 // ─── Deployment validation — extracted to verify-deploy.cjs (re-exported below)
 
 module.exports = {
+  automatedParseProblem,
   planStructure,
   cmdVerifySummary,
   cmdVerifyPlanStructure,

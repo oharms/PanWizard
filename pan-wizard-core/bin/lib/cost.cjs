@@ -293,11 +293,16 @@ function ratesFromModelPricing(modelPricing) {
     && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= MODEL_PRICING_MAX_RATE;
   for (const [id, p] of Object.entries(overrides)) {
     if (!p || typeof p !== 'object') continue;
-    if (![p.input, p.output, p.cacheRead, p.cacheWrite].every(valid)) continue;
-    // "cacheWrite covers both five-minute and one-hour cache writes."
+    // Claude Code 2.1.334 added cacheWrite5m and cacheWrite1h (the old cacheWrite "covers
+    // both" and still works): each falls back to cacheWrite, so a row written with only the
+    // new keys is priced instead of dropped, and a distinct one-hour rate is kept.
+    // `longPrompt` (Haiku 5.5's long-context tier) is not read until its shape is documented.
+    const write5m = p.cacheWrite5m !== undefined ? p.cacheWrite5m : p.cacheWrite;
+    const write1h = p.cacheWrite1h !== undefined ? p.cacheWrite1h : p.cacheWrite;
+    if (![p.input, p.output, p.cacheRead, write5m, write1h].every(valid)) continue;
     out[id] = scaleRate({
       input: Number(p.input), output: Number(p.output),
-      cache_read: Number(p.cacheRead), cache_write: Number(p.cacheWrite), cache_write_1h: Number(p.cacheWrite),
+      cache_read: Number(p.cacheRead), cache_write: Number(write5m), cache_write_1h: Number(write1h),
     }, m);
   }
   return out;
@@ -1059,7 +1064,7 @@ function cmdCostLimits(cwd, raw) {
 // a default-model change inside the window — that is the job of the
 // documented-default-ids fixture test (tests/fixtures/documented-default-models.json,
 // R31), which fails the suite the day a documented default id has no exact row.
-const RATES_VERIFIED_AT = '2026-10-10';
+const RATES_VERIFIED_AT = '2026-12-02';
 const RATES_STALE_AFTER_DAYS = 60;
 const RATE_TIERS = ['reasoning', 'mid', 'fast'];
 

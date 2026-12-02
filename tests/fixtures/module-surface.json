@@ -1412,6 +1412,7 @@
     "workingTreeFiles:function"
   ],
   "verify.cjs": [
+    "automatedParseProblem:function",
     "calculateDriftScore:function",
     "checkArtifacts:function",
     "checkFileConventions:function",

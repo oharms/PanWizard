@@ -226,8 +226,11 @@ describe('convertCopilotToolName (Claude → Copilot)', () => {
   test('returns null for AskUserQuestion', () => {
     assert.equal(lib.convertCopilotToolName('AskUserQuestion'), null);
   });
-  test('preserves MCP tool names', () => {
-    assert.equal(lib.convertCopilotToolName('mcp__server__tool'), 'mcp__server__tool');
+  test("maps MCP tool names to Copilot's server/tool form", () => {
+    assert.equal(lib.convertCopilotToolName('mcp__server__tool'), 'server/tool');
+    assert.equal(lib.convertCopilotToolName('mcp__context7__*'), 'context7/*');
+    assert.equal(lib.convertCopilotToolName('mcp__context7__resolve-library-id'), 'context7/resolve-library-id');
+    assert.equal(lib.convertCopilotToolName('mcp__weird'), 'mcp__weird', 'not server__tool: left as written');
   });
   test('lowercases unmapped tools', () => {
     assert.equal(lib.convertCopilotToolName('CustomTool'), 'customtool');

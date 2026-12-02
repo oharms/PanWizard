@@ -359,6 +359,16 @@ describe('cost — Claude Code modelPricing as a rate source (2026-09)', () => {
     assert.equal(ratesFromModelPricing({ multiplier: 10, overrides: { m: row(1, 1, 1, 1) } }).m.input, 10, '10 is the documented maximum, inclusive');
   });
 
+  test('Claude Code 2.1.334 cache-write keys: cacheWrite5m and cacheWrite1h, each falling back to cacheWrite', () => {
+    const pricing = (o) => ratesFromModelPricing({ overrides: { m: { input: 1, output: 2, cacheRead: 0.1, ...o } } }).m;
+    assert.deepEqual(pricing({ cacheWrite: 1.25 }), { input: 1, output: 2, cache_read: 0.1, cache_write: 1.25, cache_write_1h: 1.25 }, 'old key only: both writes');
+    assert.deepEqual(pricing({ cacheWrite5m: 1.25, cacheWrite1h: 2 }), { input: 1, output: 2, cache_read: 0.1, cache_write: 1.25, cache_write_1h: 2 }, 'new keys only: priced, not dropped');
+    assert.deepEqual(pricing({ cacheWrite: 1.25, cacheWrite1h: 2 }), { input: 1, output: 2, cache_read: 0.1, cache_write: 1.25, cache_write_1h: 2 }, 'a distinct 1h rate wins over cacheWrite');
+    assert.equal(pricing({ cacheWrite5m: 1.25 }), undefined, 'a 5m rate with no 1h rate and no cacheWrite is incomplete');
+    assert.equal(pricing({ cacheWrite5m: 1.25, cacheWrite1h: 'x' }), undefined, 'an invalid 1h rate drops the row');
+    assert.deepEqual(pricing({ cacheWrite: 1.25, longPrompt: { input: 2 } }).cache_write, 1.25, 'longPrompt is ignored, not fatal');
+  });
+
   test('a row missing a rate, or holding one outside 0-10000, is dropped', () => {
     const rates = ratesFromModelPricing({
       overrides: {

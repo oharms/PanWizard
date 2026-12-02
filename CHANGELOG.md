@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`verify plan-structure` warns when a task's `<automated>` command does not parse.** A `node -e` script that does not compile, or a command `bash -n` rejects, is named with the task before the plan runs; nothing is executed, and without bash the shell check is skipped.
+
 ### Fixed
 
+- **The context monitor follows Claude Code's 400K compaction on 1M-context models.** Claude Code `2.1.334` compacts most 1M sessions near 367K tokens; the monitor still measured against about 967K, so its checkpoint notes never fired before compaction. The default on a 1M window is now 400K, and a session past it without compacting is measured against the full window as before. `CLAUDE_CODE_AUTO_COMPACT_WINDOW` accepts `k`/`M` suffixes.
+- **Managed `modelPricing` rows with Claude Code's new cache-write keys are priced.** `cacheWrite5m` and `cacheWrite1h` are read (each falling back to `cacheWrite`); a row written with only the new keys was dropped, and the one-hour rate is now kept separately.
+- **Copilot agents keep their MCP tools.** The emitted tool lists name MCP tools as `<server>/<tool>`; Copilot CLI `1.0.117` enforces custom agents' tool lists, and the Claude-style `mcp__context7__*` dropped context7 from the research and planning agents.
+- **The installer recommends the current flagship model**, and the rate table is re-dated after every Claude row was re-read against the pricing page.
 - **The trace counts `npm run test:<name>` scripts as test runs.** A project's `test:unit` or `test:integration` script went uncounted in each agent's `test_runs`, so a plan with an integration check under-reported its cadence. Found by the second test-cadence A/B, whose result (a plan that groups least: −20% test runs, nothing lost) is now in ADR-0054.
 - **`--dry-run` lists the same `.gitignore` changes a real run makes.** The preview installs into a copy that holds no `.git`, so in a git repository it left out the `.gitignore` the install would create, and listed an emptied tracked `.gitignore` as deleted although a real uninstall keeps it. The copy now asks the real project.
 - **A fresh clone of PAN's own repository no longer reports hook errors.** Its `.claude/settings.json` runs PAN hooks from the gitignored `.claude/hooks/`; `npm run dev:hooks` now builds and copies exactly those scripts (development only; `--check` reports stale copies).

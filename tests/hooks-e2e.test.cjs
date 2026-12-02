@@ -496,8 +496,8 @@ function driveContextFromTranscript(runtime, script, project, baseEnv, bridge) {
   // 760K tokens on a Sonnet 5.5 (native 1M) session: about 21% left before the ~967K
   // compaction point, so the critical note; 300K is far from it.
   const a = session(1);
-  a.writeMain(300000);
-  assert.equal(note(spawnHook(script, a.mainPayload, project, env), 'far from compaction'), '', 'no bridge and 300K of a 1M session: no note');
+  a.writeMain(150000);
+  assert.equal(note(spawnHook(script, a.mainPayload, project, env), 'far from compaction'), '', 'no bridge and 150K of a 1M session (400K default window): no note');
   a.writeMain(760000);
   assert.match(note(spawnHook(script, a.mainPayload, project, env), 'near compaction'),
     /^PAN context note \(from the context-monitor hook, not the user\): the host will compact this session soon\./,
