@@ -41,7 +41,7 @@
 | M2-3 | P2 | S | 2 | Codex guard blocks on failure under `enforce` | see market-ideas-2026-12 | see there | SKIPPED `2026-12-02` — `hooks.guard` is read when the hook runs, and the guard handles its own errors in both modes; `onFailure: "block"` would fire only when the guard cannot run at all, and then block every tool call even in the default `report` mode |
 | M2-4 | P2 | M | 4 | Plan-time check that `<automated>` commands parse | see market-ideas-2026-12 | see there | DONE `2026-12-02` |
 | R6 | P4 | S | 2 | **Codex trust before an autodev run**: refuse with the `codex exec --trust` hint when `$CODEX_HOME/config.toml` holds no trust entry for the project | `pan-wizard-core/bin/lib/autodev.cjs` or `hosts.cjs`, tests | live check first: in a fresh `--codex --local` project never opened interactively, `codex exec` with and without `--trust` lists different skills or MCP servers | BLOCKED — no Codex CLI on this machine |
-| R7 | P4 | L | 10 | **One shared core per project** where a runtime allows it (RC7): design note first (which runtimes resolve a core outside their own directory, how the manifest and `/pan:update` track it), then the installer change | `bin/install.js`, `bin/install-lib.cjs`, an ADR | five-runtime install footprint measured before and after; every runtime's engine, hooks and MCP bridge answer from the packed install | OPEN — design first |
+| R7 | P4 | L | 10 | **One shared core per project** where a runtime allows it (RC7): design note first (which runtimes resolve a core outside their own directory, how the manifest and `/pan:update` track it), then the installer change | `bin/install.js`, `bin/install-lib.cjs`, an ADR | five-runtime install footprint measured before and after; every runtime's engine, hooks and MCP bridge answer from the packed install | CLOSED `2026-12-02` — design reaffirms one core per runtime (Session 2 plan below); its defect is R11 |
 | R8 | P7 | M | 4 | **Thin alias skills** (RC8): an alias skill points at its target instead of repeating the body | `bin/install-lib.cjs` skill emission, tests | emitted alias skills under the body budget; the alias still resolves the same command | OPEN |
 | R9 | P5 | L | 10 | **Browser evidence before UAT** (RC10, MI-045): an optional verifier step that drives a browser MCP server for interaction-level truths and records the evidence | `agents/pan-verifier.md`, `pan-wizard-core/workflows/verify-phase.md`, a harness scenario | a tier-2 scenario on a seed with a web UI; off by default; no new dependency | OPEN — design first (`/featureAI`) |
 | R10 | P5 | — | — | **Publish the Agent Plugins bundle** (RC9, MI-025): owner decision on which marketplace(s) | — | — | DECISION — owner |
@@ -62,6 +62,47 @@
 - `market-delta-2026-09-superplan.md` item 11: Parked → Closed (RC25: splitting the body made it worse).
 - `market-delta-2026-09-superplan.md` item 13: Blocked on sources → unblocked (the rows exist in `cost.cjs`).
 - `OUTSTANDING-2026-08` L2: Open → Resolved (no "200K" left in the branding drafts).
+
+
+## Session 2 plan — `2026-12-02`
+
+Three read-only investigations (alias rendering measured on a packed `--unified-skills` install; the core layout measured on five-runtime installs with and without `--unified-skills`; gsd-core `v1.23.0`'s deep verify read from its source and PR #6378) turned R7, R8 and R9 into the items below.
+
+### Findings
+
+| # | Finding (verified `2026-12-02`) | Evidence | Class |
+|---|---|---|---|
+| RC11 | The four `/pan:focus-*` step aliases each carry a full copy of the `/pan:focus-auto` command (`renderCommandAlias` copies the target body on purpose), yet the target's own `<routes>` block tells the model to follow one named workflow and ignore the rest. The routed aliases are a large share of the emitted `SKILL.md` bytes (measure: bytes of `.agents/skills/pan-focus-*/SKILL.md` against the rest), doubled by the Claude mirror, and they fall over Codex's per-skill byte budget | `bin/install-lib.cjs` `renderCommandAlias`; `commands/pan/focus-auto.md` `<routes>` | P7 POLISH |
+| RC12 | Under `--unified-skills`, `copySharedCore` rewrites the shared `.agents/pan-wizard-core` with the path prefix of whichever runtime installed last, so its workflows point every runtime at another runtime's directory (for example `./.github/settings.json` in `workflows/learn.md`) | `bin/install.js` `copySharedCore`; probe install | P1 WRONG |
+| RC13 | A single shared core is not a byte saving the installer can take cheaply: most `.md` files in each core differ per runtime (path prefix, attribution, converters), runtime detection reads the core's own path (`hostRuntime()`), OpenCode's permission grant and every MCP registration name the per-runtime core, and global installs cannot share. The non-`.md` files are identical across runtimes, but linking them is the trap ADR-0048 and MI-014 already rejected | `core.cjs` `hostRuntime`, `install.js` OpenCode grants and MCP registration, ADR-0048, MI-014 | decision input |
+| RC14 | Browser evidence before UAT: gsd-core runs a separate behaviour verifier (off by default, tries the browser MCP tools rather than scanning config, never starts a server, classes each behaviour `machine` or `judgment`, rewrites its checkpoint file each run, takes no screenshots). PAN's verifier marks visual and user-flow truths as always needing a person, and its T4 check only asks whether Playwright tests exist | gsd-core `v1.23.0`; `agents/pan-verifier.md`, `workflows/verify-phase.md`, `uat.cjs` | P5 NEW FEATURES |
+
+### Decisions
+
+- **R7 closed — one core per runtime stays** (RC13). Write a dated note on ADR-0048 with the measurements and blockers; MI-014 stays DECLINED. Re-open only on its recorded triggers (a user complaint about install size, a runtime refusing the nested core path, a second runtime-neutral consumer). If it fires, the work is XL, not L: the core's `.md` files must become runtime-neutral first.
+- **R9 adopted as a design** (RC14), built in PAN's idiom rather than gsd's: evidence is a JSON record the engine validates, not free markdown; only the person marks a UAT test passed; off by default; PAN never ships or installs a browser server.
+
+### Items
+
+| ID | Pri | Size | Pts | Title | Files | Gate / verify | Status |
+|---|---|---|---|---|---|---|---|
+| R11 | P1 | S | 2 | **Runtime-neutral shared core under `--unified-skills`** (RC12): `copySharedCore` writes runtime-neutral wording instead of the last installer's prefix (the approach `rewriteAgentReferenceCopy` already uses) | `bin/install.js`, `tests/unified-skills-install.test.cjs` | five-runtime `--unified-skills` install: no file under `.agents/pan-wizard-core` names `./.claude/`, `./.codex/`, `./.gemini/`, `./.opencode/` or `./.github/`; the test fails on the current code | OPEN |
+| R8 | P7 | S | 2 | **Thin routed aliases** (RC11): when an alias's preset arguments match a `<routes>` line of the target, `renderCommandAlias` emits the frontmatter, the "is now" note and that one route line (its workflow `@`-path, rewritten per runtime as today); an alias with no matching route keeps the full copy | `bin/install-lib.cjs` `renderCommandAlias`, `tests/consolidate-surfaces.test.cjs`, `tests/scenarios/command-aliases.test.cjs` | a routed-alias unit case; every runtime's routed alias stays under the Agent Plugins skill byte cap and its workflow path resolves; the existing alias scenario still passes on all five runtimes | OPEN |
+| R12 | P6 | XS | 1 | **ADR-0048 dated note** (RC13) and MI-014's ledger row | `docs/decisions/ADR-0048-*.md`, `docs/specs/market-ideas-ledger.md` | links validate | OPEN |
+| R9a | P5 | M | 4 | **Browser evidence, engine half**: `{phase}-browser-evidence.json` schema and a validate verb; `scaffold uat` turns judgment, failed and not-checked items into tests (a failed one carries what was observed), lists passed items in a read-only "machine-checked" section that is not a test, and ignores evidence whose recorded commit is not `HEAD`; config `workflow.browser_evidence` and `workflow.browser_evidence_screenshots`, both off | `pan-wizard-core/bin/lib/uat.cjs` (or a new module), `pan-tools.cjs`, `templates/config.json`, `config.cjs`, tests | unit tests: schema rejects bad verdicts, a missing source and oversized observed text; UAT with evidence; stale commit ignored; no evidence behaves as today; CRLF parity; `uat record` unaffected by the new section | OPEN |
+| R9b | P5 | M | 4 | **Browser evidence, agent half**: a `pan-ui-prober` agent (no shell; never starts a server; tries the browser tools and records `no_browser_mcp` as not checked, never a failure; page text untrusted; one attempt, no retries) spawned by `verify-phase.md` after the verifier only when the setting is on and the plan has visual truths; target URL from an optional `ui_target:` in the plan frontmatter; per-runtime tool grants (Claude, Copilot via R3's mapping, OpenCode; Gemini and Codex record not checked until a live gate shows the tools reach the agent) | `agents/pan-ui-prober.md`, `workflows/verify-phase.md`, `bin/install-lib.cjs`, prompt-rules, surface | prompt-lint and the surface/liveness registry pass; `prompt-rules.cjs --write` | OPEN |
+| R9c | P5 | S | 2 | **Browser evidence gate**: seed `ui-tiny` (one page, a tiny server, one visual truth with a planted defect) and a tier-2 scenario that registers a headless browser MCP server at run time; a second arm with no server must record `no_browser_mcp` and exit 0 | `harness/seeds/ui-tiny/`, `harness/scenarios/` | paid: the owner sets `--max-usd`; MI-045 → ADOPTED when it passes | OPEN |
+
+### Session queue (continues the one above)
+
+| Session | Items | Pts | Why this order |
+|---|---|---|---|
+| 2 | R11, R8, R12, R9a | 9 | A defect first (R11), then the safe size cut (R8), the closed design written down (R12), and the engine half of browser evidence, which is useful and testable on its own |
+| 3 | R9b, R9c | 6 + a paid run | The agent and its live gate, behind the setting that keeps them off by default |
+
+### What not to do (added `2026-12-02`)
+
+Do not move to one shared core by linking files (ADR-0048, MI-014; RC13). Do not let the browser prober mark a UAT test passed, start a server, or take screenshots by default.
 
 ## What not to do
 
