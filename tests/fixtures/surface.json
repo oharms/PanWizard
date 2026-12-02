@@ -669,6 +669,7 @@
     "workflow.plan_check",
     "workflow.research",
     "workflow.review_mode",
+    "workflow.test_cadence",
     "workflow.verifier",
     "workflow.worktree_isolation"
   ],

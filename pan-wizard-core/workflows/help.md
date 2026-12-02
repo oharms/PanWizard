@@ -166,8 +166,8 @@ The Focus workflow is a **scan → plan → exec → sync** pipeline. Each step 
 | Tier | Sizes | Test cadence |
 |------|-------|-------------|
 | MICRO | XS, S | Specific test after each item |
-| STANDARD | M | Full test suite after each item |
-| FULL | L, XL | Build + full test suite after each item |
+| STANDARD | M | The item's own tests after each item; full suite at the batch end |
+| FULL | L, XL | Build + the item's own tests after each item; full suite at the batch end |
 
 **Requires:** A batch from step 2.
 

@@ -267,6 +267,96 @@ describe('runLocalTask', () => {
   });
 });
 
+// Test cadence C4 (docs/specs/test_cadence_featureai.md): no verification is run again on
+// files that have not changed since it last ran.
+describe('runLocalTask: no verify run without a write since the last one', () => {
+  const ADD = "module.exports = { add: (a, b) => a + b };\n";
+  const SUB = "module.exports = { add: (a, b) => a - b };\n";
+  // The verify command counts its own runs in runs.txt, then runs the test.
+  const counted = () => {
+    write('count.js', "require('fs').appendFileSync(require('path').join(__dirname, 'runs.txt'), 'x');\nrequire('./tests/t.test.js');\n");
+    return `"${process.execPath}" count.js`;
+  };
+  const runsOnDisk = () => (fs.existsSync(path.join(dir, 'runs.txt')) ? fs.readFileSync(path.join(dir, 'runs.txt'), 'utf8').length : 0);
+  const run = (script, over = {}) => D.runLocalTask({
+    root: dir, cfg: cfgFor(over.cfg), spec: 'Add add(a, b).', allow: ['src/add.js'],
+    verify: over.verify || counted(), fetchImpl: scriptedFetch(script, over.seen),
+  });
+  const toolReplies = (seen) => seen.flatMap((s) => (s.body && s.body.messages ? s.body.messages : [])).filter((m) => m.role === 'tool');
+
+  test('a second run_verify with no write between returns the first result without running', async () => {
+    const seen = [];
+    const r = await run([
+      say(call('write_file', { path: 'src/add.js', content: ADD })),
+      say(call('run_verify', {}, 'v1')),
+      say(call('run_verify', {}, 'v2')),
+      say(call('finish', { status: 'done', summary: 'ok' })),
+    ], { seen });
+    assert.equal(r.status, 'done');
+    assert.equal(runsOnDisk(), 1, 'the command ran once in all: the repeat and the final check reused it');
+    assert.equal(r.verify_runs, 1);
+    assert.equal(r.verify_repeats, 1);
+    assert.equal(r.verify.passed, true);
+    assert.equal(r.verify.reused, true);
+    const repeat = toolReplies(seen).find((m) => m.tool_call_id === 'v2');
+    assert.match(repeat.content, /^Not run again: no file was written since the last run_verify/);
+  });
+
+  test('a write between two runs runs it again; the final check reuses the last run', async () => {
+    const r = await run([
+      say(call('write_file', { path: 'src/add.js', content: SUB }, 'w1')),
+      say(call('run_verify', {}, 'v1')),
+      say(call('write_file', { path: 'src/add.js', content: ADD }, 'w2')),
+      say(call('run_verify', {}, 'v2')),
+      say(call('finish', { status: 'done', summary: 'fixed' })),
+    ]);
+    assert.equal(r.status, 'done');
+    assert.equal(runsOnDisk(), 2);
+    assert.deepEqual([r.verify_runs, r.verify_repeats, r.verify.reused], [2, 0, true]);
+  });
+
+  test('a write after the last run_verify makes the final check run, and a failing one is failed_verify', async () => {
+    const r = await run([
+      say(call('write_file', { path: 'src/add.js', content: ADD }, 'w1')),
+      say(call('run_verify', {}, 'v1')),
+      say(call('write_file', { path: 'src/add.js', content: SUB }, 'w2')),
+      say(call('finish', { status: 'done', summary: 'looks fine' })),
+    ]);
+    assert.equal(runsOnDisk(), 2, 'the passing run was before the last write, so it does not count');
+    assert.equal(r.verify.reused, undefined);
+    assert.equal(r.status, 'failed_verify');
+  });
+
+  test('a model that never calls run_verify still gets the final check', async () => {
+    const r = await run([
+      say(call('write_file', { path: 'src/add.js', content: ADD })),
+      say(call('finish', { status: 'done', summary: 'ok' })),
+    ]);
+    assert.equal(runsOnDisk(), 1);
+    assert.deepEqual([r.verify_runs, r.verify.passed, r.verify.reused], [1, true, undefined]);
+  });
+
+  test('a run that timed out is not reused: the next call runs again', async () => {
+    write('slow.js', "require('fs').appendFileSync(require('path').join(__dirname, 'runs.txt'), 'x');\nsetTimeout(() => {}, 5000);\n");
+    const r = await run([
+      say(call('write_file', { path: 'src/add.js', content: ADD })),
+      say(call('run_verify', {}, 'v1')),
+      say(call('run_verify', {}, 'v2')),
+      say(call('finish', { status: 'blocked', summary: 'verification hangs' })),
+    ], { verify: `"${process.execPath}" slow.js`, cfg: { verify_timeout_s: 1 } });
+    assert.equal(runsOnDisk(), 3, 'both calls ran, and the final check ran too: a timeout proves nothing');
+    assert.deepEqual([r.verify_runs, r.verify_repeats, r.verify.reused], [3, 0, undefined]);
+    assert.equal(r.status, 'blocked');
+  });
+
+  test('the system prompt tells the model a repeat without a write does not run', async () => {
+    const seen = [];
+    await run([say(call('finish', { status: 'blocked', summary: 'n/a' }))], { seen });
+    const system = seen[0].body.messages.find((m) => m.role === 'system').content;
+    assert.match(system, /without writing a file first returns the same result without running/);
+  });
+});
+
 describe('pan-tools delegate (CLI)', () => {
   let server;
   let port;

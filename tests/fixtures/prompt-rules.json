@@ -433,6 +433,24 @@
    "baseline": false
   },
   {
+   "id": "agents/pan-executor:60f66d3c",
+   "file": "agents/pan-executor.md",
+   "text": "When a run fails, run the failing tasks' checks one task at a time to find the task that broke, fix it, and re-run only what failed. The auto-fix limit (3 attempts) counts per task, as always.",
+   "baseline": false
+  },
+  {
+   "id": "agents/pan-executor:e899ef03",
+   "file": "agents/pan-executor.md",
+   "text": "Never commit a task while a check of its group is failing.",
+   "baseline": false
+  },
+  {
+   "id": "agents/pan-executor:46dbfb55",
+   "file": "agents/pan-executor.md",
+   "text": "Do not run a verification again when no file has changed since its last run: the answer cannot differ.",
+   "baseline": false
+  },
+  {
    "id": "agents/pan-executor:d39ef87e",
    "file": "agents/pan-executor.md",
    "text": "**Quick reference:** Users NEVER run CLI commands. Users ONLY visit URLs, click UI, evaluate visuals, provide secrets. Claude does all automation.",
@@ -2333,6 +2351,12 @@
    "file": "pan-wizard-core/workflows/focus-exec.md",
    "text": "Do not apply surface-level patches. Trace the code path, identify the actual defect.",
    "baseline": true
+  },
+  {
+   "id": "pan-wizard-core/workflows/focus-exec:e1bfed0a",
+   "file": "pan-wizard-core/workflows/focus-exec.md",
+   "text": "When the batch-end suite fails, find the item that broke it before Rule 6 reverts anything: run the failing tests against each item's change in turn (the items' commits make this a `git stash`/checkout away), then fix or revert that item alone. Do not run the suite again when no file has changed since its last run, and keep its output short (the summary reporter, or the last lines).",
+   "baseline": false
   },
   {
    "id": "pan-wizard-core/workflows/focus-exec:4f5f1807",

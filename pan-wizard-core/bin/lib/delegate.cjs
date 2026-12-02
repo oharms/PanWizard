@@ -358,7 +358,7 @@ function systemPrompt(allow, verify) {
     'Work only through the tools. Read the relevant files before you write. Write complete file contents.',
     `Files you may write: ${allow.join(', ')}. Any other write is refused. Never edit tests you were not told to edit.`,
     verify
-      ? 'When your change is written, call run_verify. If it fails, read the output, fix your code and run it again.'
+      ? 'When every file the task needs is written, call run_verify. If it fails, read the output, fix your code and run it again. Running it again without writing a file first returns the same result without running.'
       : 'There is no verification command for this task; check your work by reading the files you wrote.',
     'Follow the existing code style. Add no dependencies. Put no secrets in code.',
     'When you are finished, call finish with status "done", or "blocked" if the task cannot be done as specified.',
@@ -403,6 +403,7 @@ function executeTool(ctx, name, args) {
         fs.mkdirSync(path.dirname(abs), { recursive: true });
         fs.writeFileSync(abs, content);
         ctx.files_changed.add(rel);
+        ctx.write_seq++;
         if (ctx.writes) {
           ctx.writes.push({ turn: ctx.turn, call_id: ctx.call_id || null, path: rel, sha256: sha256(content), bytes: Buffer.byteLength(content, 'utf-8') });
           ctx.last_content[rel] = content;
@@ -411,8 +412,16 @@ function executeTool(ctx, name, args) {
       }
       case 'run_verify': {
         if (!ctx.verify) return 'There is no verification command for this task.';
+        // Nothing written since the last run: the files are the same, so is the answer.
+        // A timed-out run is not reused (the next one may finish).
+        if (ctx.last_verify && ctx.last_verify.write_seq === ctx.write_seq && !ctx.last_verify.result.timed_out) {
+          ctx.verify_repeats++;
+          const v = ctx.last_verify.result;
+          return `Not run again: no file was written since the last run_verify, so its result stands.\nexit code ${v.exit_code}\n${v.output_tail}`;
+        }
         const v = runVerify(ctx.root, ctx.verify, ctx.cfg.verify_timeout_s);
         ctx.verify_runs++;
+        ctx.last_verify = { write_seq: ctx.write_seq, result: v };
         return `exit code ${v.exit_code}${v.timed_out ? ' (timed out)' : ''}\n${v.output_tail}`;
       }
       case 'finish': {
@@ -519,6 +528,9 @@ async function runLocalTask({ root, cfg, spec, allow, verify, fetchImpl = httpFe
     root, cfg, allow, verify,
     files_changed: new Set(), files_read: new Set(), refused_writes: new Set(),
     verify_runs: 0, finished: null,
+    // Writes so far, and the last run_verify with the write count it ran at: a run with
+    // no write since returns that result instead of running again.
+    write_seq: 0, last_verify: null, verify_repeats: 0,
     // Provenance bookkeeping, kept only when the caller asks for a record.
     writes: record ? [] : null, last_content: {}, turn: 0, call_id: null,
   };
@@ -591,10 +603,15 @@ async function runLocalTask({ root, cfg, spec, allow, verify, fetchImpl = httpFe
     }
   }
 
-  // The authoritative check: run the verify command once more after the loop, whatever
-  // the model said, so the report never rests on the model's own claim.
-  const finalVerify = verify && (ctx.files_changed.size || (ctx.finished && ctx.finished.status === 'done'))
-    ? runVerify(root, verify, cfg.verify_timeout_s) : null;
+  // The authoritative check: the verify command's result after the loop, whatever the
+  // model said, so the report never rests on the model's own claim. This runner made the
+  // model's last run_verify itself; when no file was written after it (and it did not
+  // time out), that run is this check, and running it again would only repeat it.
+  const wantFinal = verify && (ctx.files_changed.size || (ctx.finished && ctx.finished.status === 'done'));
+  const lastStands = ctx.last_verify && ctx.last_verify.write_seq === ctx.write_seq && !ctx.last_verify.result.timed_out;
+  const finalVerify = !wantFinal ? null
+    : (lastStands ? { ...ctx.last_verify.result, reused: true } : runVerify(root, verify, cfg.verify_timeout_s));
+  if (wantFinal && !lastStands) ctx.verify_runs++;
 
   let status;
   if (ctx.finished && ctx.finished.status === 'blocked') status = 'blocked';
@@ -615,6 +632,8 @@ async function runLocalTask({ root, cfg, spec, allow, verify, fetchImpl = httpFe
     files_changed: [...ctx.files_changed].sort(),
     refused_writes: [...ctx.refused_writes].sort(),
     verify: finalVerify,
+    verify_runs: ctx.verify_runs,
+    verify_repeats: ctx.verify_repeats,
     turns,
     tool_calls: toolCalls,
     malformed_calls: malformed,

@@ -105,7 +105,7 @@ For each task:
    - If local offload is ready (see local_offload), hand the implementation to the local model and review it; otherwise implement it yourself
    - Execute task, apply deviation rules as needed
    - Handle auth errors as authentication gates
-   - Run verification, confirm done criteria
+   - Run verification, confirm done criteria (under `group` cadence, at the group's end: see test_cadence)
    - Commit (see task_commit_protocol)
    - Track completion + commit hash for Summary
 
@@ -264,6 +264,28 @@ The trailer is measured, never written by hand: `delegate attribute` compares th
 
 Stage only the files the task names; the spec file and the run records in `.planning/delegations/` go in the final metadata commit with summary.md. In summary.md, add a `Local offload:` line under the one-liner: tasks delegated, passed in the first round, taken back, and for each task you kept while offload was ready, the category that kept it.
 </local_offload>
+
+<test_cadence>
+Read the project's cadence once, before the first task:
+
+```bash
+CADENCE=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-get workflow.test_cadence 2>/dev/null || echo task)
+```
+
+**`task`** (the default, and any value other than `group`): run each task's `<automated>` verification after the task and before its commit.
+
+**`group`:** implement up to 3 adjacent `type="auto"` tasks of this plan, then verify them together.
+1. A group ends before a task that needs its own answer: a checkpoint, a TDD task (`tdd="true"`, or a `type: tdd` plan), a task handed to local offload, a task whose `<automated>` is `tier="T2"` or higher, and a task that edits a file an earlier task of the group edited (each task is committed with its own files, so two tasks cannot share one). A group also ends after any deviation (Rules 1-4) and at the plan's last task. A group of one is the `task` cadence.
+2. At the group's end, run each distinct `<automated>` command once; tasks with the same command share the run.
+3. When a run fails, run the failing tasks' checks one task at a time to find the task that broke, fix it, and re-run only what failed. The auto-fix limit (3 attempts) counts per task, as always.
+4. When every check passes, commit each task on its own (task_commit_protocol), staging only its files, with `Verified with tasks N-M` in the body of each commit of the group.
+5. Never commit a task while a check of its group is failing.
+
+**Either cadence:**
+- Do not run a verification again when no file has changed since its last run: the answer cannot differ.
+- Keep test output short: the runner's summary reporter or the last lines (`| tail -40`), or `pan-tools test run --command "<cmd>"`, which returns the parsed counts and a short tail. A full log stays in your context and is paid for on every later turn.
+- State the cadence under the summary's one-liner: `Test cadence: group (G groups, R verification runs)` or `Test cadence: task`.
+</test_cadence>
 
 <checkpoint_protocol>
 

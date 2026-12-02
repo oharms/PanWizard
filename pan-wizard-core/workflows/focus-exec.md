@@ -146,8 +146,10 @@ Every code change must be tested before moving to the next item.
 
 Test cadence by tier:
 - **MICRO (XS/S):** Run specific test after implementing. Batch up to 3 independent items before smoke.
-- **STANDARD (M):** Full test suite after each item.
-- **FULL (L/XL):** The project's build step (if it has one) + full test suite after each item.
+- **STANDARD (M):** The item's own tests after each item; the full test suite once, at the batch end.
+- **FULL (L/XL):** The project's build step (if it has one) + the item's own tests after each item; the full test suite once, at the batch end.
+
+When the batch-end suite fails, find the item that broke it before Rule 6 reverts anything: run the failing tests against each item's change in turn (the items' commits make this a `git stash`/checkout away), then fix or revert that item alone. Do not run the suite again when no file has changed since its last run, and keep its output short (the summary reporter, or the last lines).
 
 ### Rule 4: Don't Invent — Follow the Plan
 Implement exactly what the batch says. Do not:
