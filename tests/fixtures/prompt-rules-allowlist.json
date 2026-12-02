@@ -348,18 +348,6 @@
     "reason": "ADR-0053: found by the provenance proof run (2026-11-13), where an executor on the mid tier skipped the local-offload check and the wire log showed no request to the local model. The orchestrator now passes delegate status into the executor prompt and reads the summary's Local offload line afterwards. No tier-0 harness scenario spawns an executor; the live proof harness (pantesting/proof) checks the hand-off from a recording proxy's wire log."
   },
   {
-    "id": "agents/pan-executor:60f66d3c",
-    "reason": "Test cadence (docs/specs/test_cadence_featureai.md, C2/C3): under `group` cadence a failing group check is traced to its task by running the failing tasks' checks one at a time. Text pinned by tests/test-cadence.test.cjs. The behaviour is the subject of C6, the paid tier-2 A/B that runs one fixture phase under each cadence; that scenario will claim this rule in its covers, and the default stays `task` until it has run."
-  },
-  {
-    "id": "agents/pan-executor:e899ef03",
-    "reason": "Test cadence (docs/specs/test_cadence_featureai.md, C2/C3): no task is committed while a check of its group fails; the phase gate and the engine test gate still catch a failing suite in code whatever the executor does. Text pinned by tests/test-cadence.test.cjs. The behaviour is the subject of C6, the paid tier-2 A/B that runs one fixture phase under each cadence; that scenario will claim this rule in its covers, and the default stays `task` until it has run."
-  },
-  {
-    "id": "agents/pan-executor:46dbfb55",
-    "reason": "Test cadence (docs/specs/test_cadence_featureai.md, C2/C3): no verification re-run on unchanged files. The engine enforces the suite-level half in code: `pan-tools test run` reuses a run on an unchanged tree (tests/test-gate.test.cjs) and local offload's run_verify does not repeat without a write (tests/delegate.test.cjs); C0's trace field test_reruns_without_edit measures the rest. Text pinned by tests/test-cadence.test.cjs. The behaviour is the subject of C6, the paid tier-2 A/B that runs one fixture phase under each cadence; that scenario will claim this rule in its covers, and the default stays `task` until it has run."
-  },
-  {
     "id": "pan-wizard-core/workflows/focus-exec:e1bfed0a",
     "reason": "Test cadence (docs/specs/test_cadence_featureai.md, C2/C3): in /pan:focus-auto a batch-end suite failure is traced to its item before Rule 6 reverts. Text pinned by tests/test-cadence.test.cjs. The behaviour is the subject of C6, the paid tier-2 A/B that runs one fixture phase under each cadence; that scenario will claim this rule in its covers, and the default stays `task` until it has run."
   }

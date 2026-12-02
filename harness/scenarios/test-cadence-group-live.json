@@ -1,0 +1,64 @@
+{
+  "id": "test-cadence-group-live",
+  "tier": 2,
+  "description": "The group arm of the test-cadence A/B: a real executor runs plan 01-01 of the cadence-plan seed (four independent tasks, each verified with npm test, a suite that takes three seconds a run) through /pan:exec-phase 1 --plan 01-01 --fast with workflow.test_cadence: group. Records the executor's test runs, time in tests and repeats from the trace, and checks the outcome: the suite passes, every task has its own PAN-Step commit, the summary exists.",
+  "why": "docs/specs/test_cadence_featureai.md C6: `group` becomes the default only if, against `task`, it cuts the executor's test runs by at least 40% and its time in tests by at least 30% with no loss of outcome. Run both arms in one invocation with --repeat so reps interleave; compare test_runs, test_seconds and the recorded cost per arm. This is the treatment arm.",
+  "seed": "cadence-plan",
+  "install": [
+    "--claude"
+  ],
+  "requires": {
+    "cli": "claude"
+  },
+  "budget": {
+    "maxUsd": 6,
+    "maxMinutes": 35,
+    "maxStepMinutes": 30
+  },
+  "steps": [
+    {
+      "kind": "sh",
+      "script": "set-cadence.cjs",
+      "args": [
+        "<ws>",
+        "group"
+      ],
+      "expect": [
+        "exit:0",
+        "json:test_cadence=group"
+      ],
+      "why": "The arm switch, committed, so the executor starts on a clean tree."
+    },
+    {
+      "kind": "model",
+      "persistSession": true,
+      "prompt": "/pan:exec-phase 1 --plan 01-01 --fast",
+      "expect": [
+        "exit:0",
+        "file:.planning/phases/01-helpers/01-01-summary.md"
+      ],
+      "why": "The executor runs the plan; the session is persisted so the host writes the executor transcript the trace hook reads."
+    },
+    {
+      "kind": "sh",
+      "script": "check-cadence.cjs",
+      "args": [
+        "<ws>",
+        "group"
+      ],
+      "expect": [
+        "exit:0",
+        "json:suite=passed",
+        "json:tasks_committed=4",
+        "json:test_runs",
+        "json:problems"
+      ],
+      "why": "The outcome held (suite green, one PAN-Step commit per task) and the cadence was measured from the trace. Under group the summary also states the cadence."
+    }
+  ],
+  "covers": [
+    "agents/pan-executor:60f66d3c",
+    "agents/pan-executor:e899ef03",
+    "agents/pan-executor:46dbfb55"
+  ]
+}
