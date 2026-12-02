@@ -522,6 +522,30 @@ function verdictStats(events) {
   return stats;
 }
 
+/**
+ * Test runs per agent type, from the completions that measured them (trace v6):
+ * spawns, runs, minutes in tests, output put in context, and runs repeated with no
+ * edit since the last one. Empty when no completion carries the fields.
+ */
+function testCadenceStats(events) {
+  const by = {};
+  for (const e of events) {
+    if (e.category !== 'agent_completion' || !e.context || typeof e.context.test_runs !== 'number') continue;
+    const k = e.agent || 'unknown';
+    const s = by[k] || (by[k] = { spawns: 0, test_runs: 0, test_minutes: 0, test_output_chars: 0, reruns_without_edit: 0 });
+    s.spawns++;
+    s.test_runs += e.context.test_runs;
+    s.test_minutes += (Number(e.context.test_ms) || 0) / 60000;
+    s.test_output_chars += Number(e.context.test_output_chars) || 0;
+    s.reruns_without_edit += Number(e.context.test_reruns_without_edit) || 0;
+  }
+  for (const s of Object.values(by)) {
+    s.test_minutes = Math.round(s.test_minutes * 10) / 10;
+    s.runs_per_spawn = Math.round((s.test_runs / s.spawns) * 10) / 10;
+  }
+  return by;
+}
+
 function analyzeEvents(events, sessionMeta) {
   const errors = events.filter(e => e.type === 'error');
   const gaps = events.filter(e => e.type === 'gap');
@@ -537,6 +561,7 @@ function analyzeEvents(events, sessionMeta) {
   const toolPatterns = toolErrorPatterns(toolErrors);
   const verdicts = verdictStats(events);
   const measuredSpawns = events.filter(e => e.category === 'agent_completion' && e.context && typeof e.context.tool_errors === 'number');
+  const testCadence = testCadenceStats(events);
 
   function frequencyMap(arr) {
     const map = {};
@@ -675,6 +700,7 @@ function analyzeEvents(events, sessionMeta) {
     overhead,
     error_patterns: frequencyMap(errors),
     tool_error_patterns: toolPatterns,
+    test_cadence: testCadence,
     verdict_stats: verdicts,
     gap_patterns: frequencyMap(gaps),
     memory_miss_patterns: frequencyMap(memoryMisses),

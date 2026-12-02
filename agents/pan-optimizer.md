@@ -33,6 +33,7 @@ Read all inputs before producing the report.
 Read the `-analysis.json` file. It contains:
 - `summary` — total event counts by type, plus `tool_errors`, `spawns_with_tool_errors` / `spawns_measured`, `verdict_failures`, `verdict_retries`
 - `error_patterns` — recurring error categories (sorted by frequency)
+- `test_cadence` — per agent type, from the subagents' own transcripts: `spawns`, `test_runs`, `runs_per_spawn`, `test_minutes`, `test_output_chars` and `reruns_without_edit` (a suite run again with no file edited since the last run). A high `reruns_without_edit` or `runs_per_spawn` is a cadence finding, not an error
 - `tool_error_patterns` — failed tool calls captured from the subagents' own transcripts, grouped by agent, tool, class (`exit_code`, `not_found`, `permission_denied`, …) and message. Each carries `occurrences`, `spawns` and `sessions`, ranked by `spawns`
 - `verdict_stats` — per judge (verifier, plan checker, reviewer, design checker): `pass`, `fail`, `needs_human`, `retries`, `resolved_by_retry`. The findings behind them are in `.planning/findings.jsonl` (`pan-tools findings list`)
 - `gap_patterns` — knowledge gaps the model had to infer

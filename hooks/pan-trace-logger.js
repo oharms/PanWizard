@@ -152,8 +152,10 @@ const TRACE_EVENT_FILE = 'trace.jsonl';
 // `agent-transcript` token source (both in lockstep with pan-cost-logger.js, whose
 // ledger rows gained the same fields). v5 is this hook's alone: `tool_calls` and
 // `tool_errors` on the completion and the `error/tool_error` event. The cost
-// ledger's rows did not change, so pan-cost-logger stays at 4.
-const SCHEMA_V = 5;
+// ledger's rows did not change, so pan-cost-logger stays at 4. v6 (test cadence,
+// docs/specs/test_cadence_featureai.md C0) adds `test_runs`, `test_ms`,
+// `test_output_chars` and `test_reruns_without_edit` to the completion.
+const SCHEMA_V = 6;
 
 // YYYYMMDD stamp for a Date (the day-scope of an auto-session id).
 function dayStamp(d) {
@@ -957,6 +959,76 @@ function extractToolFailures(records, home = os.homedir(), projectDir = null) {
   return { toolCalls, toolErrors, groups: all.slice(0, MAX_FAILURE_EVENTS), omitted: Math.max(0, all.length - MAX_FAILURE_EVENTS) };
 }
 
+// ─── Test cadence (docs/specs/test_cadence_featureai.md, C0) ─────────────────
+// How often a spawn ran a test suite, how long the runs took, how much output they
+// put in its context, and how many ran again with no file edited since the last run
+// (a repeat that could not change the answer). Read from the same slice of the
+// agent's own transcript as the tool failures, so the numbers belong to this spawn.
+
+// A shell command that runs a test suite. A segment that only reads (grep, sed, cat …)
+// is not a run, even when it names a test file.
+const TEST_RUNNER_RE = /(?:^|[\s/\\])(?:npx\s+(?:--no-install\s+)?)?(?:ctest|pytest|python3?\s+-m\s+pytest|py\s+-m\s+pytest|jest|vitest|mocha|rspec|phpunit|go\s+test|cargo\s+(?:test|nextest)|dotnet\s+test|mvn\b[^\n]*?\btest|(?:\.\/)?gradlew?\b[^\n]*?\btest|make\s+(?:test|check)|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test|node\s+(?:\S+\s+)*?--test|pan-tools\.cjs\s+test\s+run)(?=\s|$)/i;
+const READ_ONLY_HEAD_RE = /^(?:grep|rg|sed|awk|cat|head|tail|less|more|ls|find|echo|printf|wc|git|cd|type|which|where)\b/i;
+const SHELL_TOOL_RE = /^(?:Bash|PowerShell|shell|run_shell_command)$/i;
+const EDIT_TOOL_RE = /^(?:Edit|Write|MultiEdit|NotebookEdit|apply_patch|write_file|replace)$/i;
+
+/** Does this shell command run a test suite? */
+function isTestRunCommand(command) {
+  if (typeof command !== 'string' || !command) return false;
+  return command.split(/&&|\|\||;|\||\n/).some((seg) => {
+    const s = seg.trim().replace(/^(?:[A-Z_][A-Z0-9_]*=\S*\s+)+/, '');
+    return s && !READ_ONLY_HEAD_RE.test(s) && TEST_RUNNER_RE.test(s);
+  });
+}
+
+/**
+ * The test runs of one transcript slice.
+ * @returns {{testRuns: number, testMs: number, testOutputChars: number, rerunsWithoutEdit: number}}
+ */
+function extractTestRuns(records) {
+  const calls = new Map(); // tool_use id -> { kind, ts }
+  for (const r of records) {
+    const content = r && r.message && r.message.content;
+    if (!Array.isArray(content)) continue;
+    const ts = typeof r.timestamp === 'string' ? Date.parse(r.timestamp) : NaN;
+    for (const b of content) {
+      if (!b || b.type !== 'tool_use' || typeof b.id !== 'string') continue;
+      const name = typeof b.name === 'string' ? b.name : '';
+      const input = b.input && typeof b.input === 'object' ? b.input : {};
+      const kind = SHELL_TOOL_RE.test(name) && isTestRunCommand(input.command) ? 'test'
+        : (EDIT_TOOL_RE.test(name) ? 'edit' : 'other');
+      if (kind !== 'other') calls.set(b.id, { kind, ts });
+    }
+  }
+  const out = { testRuns: 0, testMs: 0, testOutputChars: 0, rerunsWithoutEdit: 0 };
+  let editedSinceLastRun = null; // null until the first run
+  // Results arrive in transcript order; an edit counts when its call was made.
+  for (const r of records) {
+    const content = r && r.message && r.message.content;
+    if (!Array.isArray(content)) continue;
+    for (const b of content) {
+      if (!b) continue;
+      if (b.type === 'tool_use' && calls.has(b.id) && calls.get(b.id).kind === 'edit') {
+        if (editedSinceLastRun !== null) editedSinceLastRun = true;
+        continue;
+      }
+      if (b.type !== 'tool_result') continue;
+      const call = calls.get(b.tool_use_id);
+      if (!call || call.kind !== 'test') continue;
+      out.testRuns++;
+      const endTs = typeof r.timestamp === 'string' ? Date.parse(r.timestamp) : NaN;
+      if (Number.isFinite(call.ts) && Number.isFinite(endTs) && endTs >= call.ts) out.testMs += endTs - call.ts;
+      const text = Array.isArray(b.content)
+        ? b.content.filter((x) => x && x.type === 'text' && typeof x.text === 'string').map((x) => x.text).join('\n')
+        : (typeof b.content === 'string' ? b.content : '');
+      out.testOutputChars += text.length;
+      if (editedSinceLastRun === false) out.rerunsWithoutEdit++;
+      editedSinceLastRun = false;
+    }
+  }
+  return out;
+}
+
 /**
  * `execution.error_pattern_learning: false` in the project's config turns the
  * capture off. The key shipped as "reserved" and was never read; this is its
@@ -1064,6 +1136,7 @@ function buildTraceEvents(data, sessionId, cwd) {
   const agentId = typeof data.agent_id === 'string' && data.agent_id ? data.agent_id : null;
   let clamped = false;
   let failures = null;
+  let testCadence = null;
   if (sliceSource || agentFileMissing) {
     const keyPath = sliceSource || parentPath;
     const sliceFrom = (from) => (sliceSource
@@ -1095,8 +1168,10 @@ function buildTraceEvents(data, sessionId, cwd) {
     if (!model) model = fromTranscript.model;
     // Failures come from the SAME slice the tokens did (records past the cursor), so
     // a resumed agent's earlier failures are not counted again.
-    if (tokenSource === 'agent-transcript' && fromTranscript.lineCount > since && errorCaptureEnabled(cwd)) {
-      failures = extractToolFailures(readTranscriptSlice(sliceSource, since), os.homedir(), cwd ? path.resolve(cwd) : null);
+    if (tokenSource === 'agent-transcript' && fromTranscript.lineCount > since) {
+      const slice = readTranscriptSlice(sliceSource, since);
+      testCadence = extractTestRuns(slice);
+      if (errorCaptureEnabled(cwd)) failures = extractToolFailures(slice, os.homedir(), cwd ? path.resolve(cwd) : null);
     }
     if (cwd && fromTranscript.lineCount > since) {
       // A real slice. Advance the cursor and remember this event's signature
@@ -1186,6 +1261,11 @@ function buildTraceEvents(data, sessionId, cwd) {
       // null whenever the slice is not the agent's own (nothing is attributable).
       tool_calls: failures ? failures.toolCalls : null,
       tool_errors: failures ? failures.toolErrors : null,
+      // Test cadence in the same slice; null under the same rule.
+      test_runs: testCadence ? testCadence.testRuns : null,
+      test_ms: testCadence ? testCadence.testMs : null,
+      test_output_chars: testCadence ? testCadence.testOutputChars : null,
+      test_reruns_without_edit: testCadence ? testCadence.rerunsWithoutEdit : null,
       // This spawn's per-invocation discriminator: the event signature,
       // persisted. The signature was already hashed for the seen-event marker
       // but never written into the event, so two parallel same-type siblings
@@ -1373,6 +1453,8 @@ module.exports = {
   classifyToolError,
   redactErrorText,
   errorCaptureEnabled,
+  isTestRunCommand,
+  extractTestRuns,
   agentTypeFromMeta,
   MAX_FAILURE_EVENTS,
   PLANNING_DIR,

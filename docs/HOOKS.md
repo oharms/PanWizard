@@ -179,7 +179,7 @@ Notes on the fields that are not self-evident:
 **Record shape** — the completion event as the hook writes it, for the same spawn as the cost row above (the two hooks fire on one event, so the `event_sig` matches; values illustrative — in this auto-session the trace logger would write `phase: null` unless the payload named one, since it reads no state.md):
 ```json
 {
-  "v": 5,
+  "v": 6,
   "ts": "2026-08-06T10:21:22.554Z",
   "session": "sess_auto_20260806",
   "agent": "pan-executor",
@@ -201,6 +201,10 @@ Notes on the fields that are not self-evident:
     "clamped": false,
     "tool_calls": 14,
     "tool_errors": 2,
+    "test_runs": 3,
+    "test_ms": 41200,
+    "test_output_chars": 5180,
+    "test_reruns_without_edit": 1,
     "event_sig": "15235bf7d229360296873bf0fadeb5f3f79703d4"
   },
   "impact": "trivial",
@@ -211,7 +215,9 @@ Notes on the fields that are not self-evident:
 
 `v`, `agent_id`, `duration_ms`, `token_source`, `clamped`, and `event_sig` mean the same as on the cost row (see the field notes there); the trace event nests all of them but `v` under `context` and adds `total_tokens` (input + output). The trace logger resolves the agent transcript, dedupes block records by `message.id` and clamps the token axes exactly as the cost logger does, with its own cursor; a `clamped` completion never fires the `uncached_heavy_run` heuristic, since a guard-produced zero is not a cache miss. The `redundancy:uncached_heavy_run` event in the same batch carries the same `v`/`ts`/`session`/`agent`/`phase` envelope with a smaller `context` (`output_tokens`, `cache_read_tokens`) and `tokens_wasted` set.
 
-`tool_calls` and `tool_errors` count the tool calls and the failed tool results in this spawn's own transcript slice. Both are `null` whenever the slice is not the agent's own, holds no new records, or capture is switched off (see the off switch below). The trace schema `v` is 5 since the evidence loop added them. The cost ledger's rows did not change and stay at 4.
+`tool_calls` and `tool_errors` count the tool calls and the failed tool results in this spawn's own transcript slice. Both are `null` whenever the slice is not the agent's own, holds no new records, or capture is switched off (see the off switch below). The trace schema `v` was 5 when the evidence loop added them.
+
+`test_runs`, `test_ms`, `test_output_chars` and `test_reruns_without_edit` measure the spawn's test cadence in the same slice: the shell calls that ran a test suite (npm/pnpm/yarn/bun `test`, `node --test`, jest, vitest, mocha, pytest, go, cargo, dotnet, Maven, Gradle, `make test`/`check`, ctest, rspec, phpunit, `pan-tools test run`; a command that only reads a test file with grep, sed, cat and the like is not a run), the time from each call to its result, the characters of output they returned, and the runs made with no file edited (Edit, Write, MultiEdit, NotebookEdit) since the run before. They are `null` whenever the slice is not the agent's own or holds no new records; `execution.error_pattern_learning: false` does not switch them off, since they hold no error text. They took the trace schema `v` to 6. `pan-tools optimize learn` sums them per agent type under `test_cadence` in its analysis file. The cost ledger's rows did not change and stay at 4.
 
 #### Tool-failure capture
 

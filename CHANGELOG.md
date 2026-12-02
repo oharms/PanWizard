@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The trace log shows how often each agent ran the tests.** Each subagent's completion in the trace now carries `test_runs`, `test_ms`, `test_output_chars` and `test_reruns_without_edit` (a suite run again with no file edited since the last run), read from the agent's own transcript like the tool failures. `pan-tools optimize learn` sums them per agent type under `test_cadence` in its analysis file, and the optimizer reads them. This is the baseline the test-cadence plan measures its changes against. Trace schema `v` is now 6.
 - **A test suite that already ran on the same code is not run again.** `pan-tools test run --phase N` records the git tree of the working tree it tested (every file that is not ignored, tracked or untracked, staged or not; `.planning/` left out). When the phase's latest run used the same command on the same tree, that record comes back with `reused: true` and nothing runs, so the executor, the verifier and the test gate stop repeating each other. Any code change runs the suite again; `--fresh` runs it regardless. The tree is built in a copy of the index, so the project's own index is never touched. First item of the test-cadence plan (`docs/specs/test_cadence_featureai.md`).
 
 ### Fixed

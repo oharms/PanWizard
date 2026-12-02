@@ -76,7 +76,7 @@ describe('trace hook — failures from the subagent\'s own transcript', () => {
     ]);
     const [tests] = failures;
     assert.equal(tests.type, 'error');
-    assert.equal(tests.v, 5);
+    assert.equal(tests.v, 6);
     assert.equal(tests.agent, 'pan-executor');
     assert.equal(tests.context.message, 'npm error Test failed. See above for more details.', 'the informative line after "Exit code", whitespace collapsed');
     assert.equal(tests.context.agent_id, AGENT);
