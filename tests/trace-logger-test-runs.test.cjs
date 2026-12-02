@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { buildTraceEvents, isTestRunCommand, extractTestRuns } = require('../hooks/pan-trace-logger.js');
+const { buildTraceEvents, isTestRunCommand, extractTestRuns, extractToolFailures, readTranscriptSlice } = require('../hooks/pan-trace-logger.js');
 const { analyzeEvents } = require('../pan-wizard-core/bin/lib/optimize.cjs');
 const { cleanup } = require('./helpers.cjs');
 
@@ -105,6 +105,29 @@ describe('extractTestRuns: counts, time, output and repeats without an edit', ()
     const recs = transcript([bash('npm test')]).slice(0, 1);
     recs.push(null, { message: { content: 'text' } }, { message: { content: [null, { type: 'tool_result', tool_use_id: 'nope' }] } });
     assert.equal(extractTestRuns(recs).testRuns, 0);
+  });
+
+  test("the host's api-request-blob copies are not read: no doubled calls, no lost time", () => {
+    // Claude Code writes each API request's content into the transcript again as an
+    // untimed `api-request-blob` record (seen 2026-12-02 in every executor transcript of the
+    // test-cadence A/B): read, it doubled tool_calls and erased each run's duration.
+    const recs = transcript([bash('npm test', { ms: 4000 }), editStep, bash('npm test', { ms: 3000 })]);
+    const withBlobs = [];
+    for (const r of recs) {
+      withBlobs.push(r);
+      withBlobs.push({ type: 'api-request-blob', sessionId: 's', agentId: 'a', hash: 'h', message: r.message });
+    }
+    const file = path.join(os.tmpdir(), `pan-blob-${process.pid}-${Date.now()}.jsonl`);
+    try {
+      fs.writeFileSync(file, withBlobs.map((r) => JSON.stringify(r)).join('\n') + '\n');
+      const slice = readTranscriptSlice(file, 0);
+      assert.equal(slice.length, recs.length, 'the blob records are skipped');
+      assert.deepEqual(extractTestRuns(slice), { testRuns: 2, testMs: 7000, testOutputChars: 4, rerunsWithoutEdit: 0 });
+      assert.equal(extractToolFailures(slice).toolCalls, 3, 'tool calls counted once');
+      // The cursor counts every record, blobs included, so a later slice starts after them.
+      assert.equal(readTranscriptSlice(file, withBlobs.length).length, 0);
+      assert.equal(readTranscriptSlice(file, 2).length, recs.length - 1);
+    } finally { fs.rmSync(file, { force: true }); }
   });
 
   test('an unparseable timestamp leaves the time out, not the run', () => {

@@ -147,7 +147,7 @@ No new module: the tree id goes in `test-gate.cjs`, the delegate rule in `delega
 | C3 | P2 | S | **Built `2026-12-02`.** **focus-exec batch-end suite**: STANDARD = targeted per item + full suite at batch end; FULL = build per item + full suite at batch end; on a batch-end failure, bisect by item before Rule 6's revert | `pan-wizard-core/workflows/focus-exec.md`, `help.md` tier table (generated: `scripts/build-help.cjs --write` if the source moved) | prompt-rules registered; help-generated test |
 | C4 | P2 | S | **Built `2026-12-02`** (also: the final check reuses the model's last run when nothing was written after it; a timed-out run is never reused). **Local offload: no `run_verify` without a write** (DD-6) | `pan-wizard-core/bin/lib/delegate.cjs` (`executeTool` run_verify; system prompt line) | unit tests: second run with no write returns the cached result marked repeated and does not spawn; a write in between runs again; `verify_runs` counts only real runs |
 | C5 | P2 | S | **Docs + decision**: ADR "Test cadence"; USER-GUIDE (config key, the DD-4 trade); CHANGELOG | `docs/decisions/ADR-NNNN-test-cadence.md`, `docs/USER-GUIDE.md`, `CHANGELOG.md`, `CLAUDE.md` counts | links validate; docs CLI truth lint |
-| C6 | P1 | M | **Scenarios built `2026-12-02`, not yet run (paid; needs the owner's `--max-usd`)**: `test-cadence-task-live` / `test-cadence-group-live` on the `cadence-plan` seed. **A/B before the default flips**: a tier-2 harness scenario runs one fixture phase with `task` and with `group`, reps per arm, recording C0's numbers, tokens, wall time and the phase-gate result; flip the default only if SC-2 and SC-3 hold | `harness/scenarios/`, a fixture project with a deliberately slow suite | paid: owner approves `--max-usd`; result row in `harness/ledger.jsonl` |
+| C6 | P1 | M | **Run `2026-12-02`** (3 reps per arm, $4.06 of a $20 cap; result below): `test-cadence-task-live` / `test-cadence-group-live` on the `cadence-plan` seed. **A/B before the default flips**: a tier-2 harness scenario runs one fixture phase with `task` and with `group`, reps per arm, recording C0's numbers, tokens, wall time and the phase-gate result; flip the default only if SC-2 and SC-3 hold | `harness/scenarios/`, a fixture project with a deliberately slow suite | paid: owner approves `--max-usd`; result row in `harness/ledger.jsonl` |
 
 ### Session queue
 
@@ -180,6 +180,22 @@ No new module: the tree id goes in `test-gate.cjs`, the delegate rule in `delega
 | Copilot | ✅ | ✅ | ✅ | `.github/hooks/pan.json` |
 
 ---
+
+## C6 result — `2026-12-02`
+
+Run `run-20261202-095236-a8UGwF`: `test-cadence-task-live` and `test-cadence-group-live`, 3 interleaved reps each, on PAN 3.45.0 at `8384714`, Claude Code on Windows, the `balanced` profile. Every rep passed: suite green, four tasks, four `PAN-Step` commits, a summary. Cadence read from each executor's own transcript with the C0 extractor (after the `api-request-blob` fix the run itself surfaced; before it, every duration read 0 and tool calls doubled).
+
+| Per rep (mean of 3) | `task` | `group` | Change |
+|---|---|---|---|
+| Executor test runs | 4.33 (4, 4, 5) | 2.33 (3, 2, 2) | −46% |
+| Time in tests | 17.8 s | 9.5 s | −47% |
+| Test output into context | 1,976 chars | 1,053 chars | −47% |
+| Runs with no edit since the last | 1.67 | 0.33 | −80% |
+| Executor step, wall clock | 113.4 s | 97.1 s | −14% |
+| Executor step, cost | $0.687 | $0.666 | −3% |
+| Outcome (suite, commits, summary) | 3 / 3 | 3 / 3 | no loss |
+
+SC-2 (≥40% fewer runs, ≥30% less time in tests) and SC-3 (no outcome lost) hold on this seed. Every `group` rep grouped tasks 1–3 and verified task 4 alone (the plan's last task), as specified. Caveats: three reps per arm, one seed of four independent tasks whose checks are all `npm test`, so this is the case `group` is built for; plans with mixed or T2 checks group less. The cost saving is small because a tiny suite is cheap; it scales with suite time and output.
 
 ## Phase 5 — Risks
 

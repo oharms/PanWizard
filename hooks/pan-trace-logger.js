@@ -858,7 +858,15 @@ function readTranscriptSlice(transcriptPath, sinceLine = 0) {
     if (!line) continue;
     seen++;
     if (seen <= sinceLine) continue;
-    try { out.push(JSON.parse(line)); } catch { /* a torn line is skipped, as in the token read */ }
+    let rec;
+    try { rec = JSON.parse(line); } catch { continue; /* a torn line is skipped, as in the token read */ }
+    // Claude Code also writes each API request's content into the transcript as an
+    // `api-request-blob` record: a second copy of every tool call and tool result, with no
+    // timestamp (seen 2026-12-02 in every executor transcript of the test-cadence A/B).
+    // Counted, it doubles tool calls and failures, and its untimed copy of a call erased
+    // the call's time. It still counts toward `seen`, so the cursor stays in record units.
+    if (rec && rec.type === 'api-request-blob') continue;
+    out.push(rec);
   }
   return out;
 }
