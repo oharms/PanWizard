@@ -26,14 +26,14 @@ const section = (text, tag) => {
 };
 
 describe('workflow.test_cadence: the switch', () => {
-  test('defaults to task, in the engine defaults and the shipped template', () => {
-    assert.equal(buildConfigDefaults(false, {}).workflow.test_cadence, 'task');
-    assert.equal(JSON.parse(read('pan-wizard-core/templates/config.json')).workflow.test_cadence, 'task');
+  test('defaults to group (ADR-0054), in the engine defaults and the shipped template', () => {
+    assert.equal(buildConfigDefaults(false, {}).workflow.test_cadence, 'group');
+    assert.equal(JSON.parse(read('pan-wizard-core/templates/config.json')).workflow.test_cadence, 'group');
   });
 
-  test('a user default of group carries through, and the other workflow keys survive', () => {
-    const d = buildConfigDefaults(false, { workflow: { test_cadence: 'group' } });
-    assert.equal(d.workflow.test_cadence, 'group');
+  test('a user default of task carries through, and the other workflow keys survive', () => {
+    const d = buildConfigDefaults(false, { workflow: { test_cadence: 'task' } });
+    assert.equal(d.workflow.test_cadence, 'task');
     assert.equal(d.workflow.verifier, true);
   });
 
@@ -43,9 +43,9 @@ describe('workflow.test_cadence: the switch', () => {
       fs.mkdirSync(path.join(dir, '.planning'));
       fs.writeFileSync(path.join(dir, '.planning', 'config.json'), read('pan-wizard-core/templates/config.json'));
       const get = () => runPanTools('config-get workflow.test_cadence --raw', dir);
-      assert.equal(get().output, 'task');
-      assert.equal(runPanTools('config-set workflow.test_cadence group', dir).success, true);
       assert.equal(get().output, 'group');
+      assert.equal(runPanTools('config-set workflow.test_cadence task', dir).success, true);
+      assert.equal(get().output, 'task');
     } finally { cleanup(dir); }
   });
 });
@@ -54,9 +54,9 @@ describe('the executor states the cadence contract', () => {
   const executor = read('agents/pan-executor.md');
   const cadence = section(executor, 'test_cadence');
 
-  test('it reads the switch itself, falling back to task', () => {
-    assert.match(cadence, /config-get workflow\.test_cadence 2>\/dev\/null \|\| echo task/);
-    assert.match(cadence, /\*\*`task`\*\* \(the default, and any value other than `group`\)/);
+  test('it reads the switch itself, falling back to group (the default)', () => {
+    assert.match(cadence, /config-get workflow\.test_cadence 2>\/dev\/null \|\| echo group/);
+    assert.match(cadence, /\*\*`group`\*\* \(the default, and any value other than `task`\)/);
   });
 
   test('a group is at most 3 adjacent auto tasks of one plan', () => {

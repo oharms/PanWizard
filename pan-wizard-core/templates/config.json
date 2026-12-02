@@ -13,7 +13,7 @@
     "mutation_floor": 0.6,
     "review_mode": "single",
     "cross_family_review": "off",
-    "test_cadence": "task",
+    "test_cadence": "group",
     "worktree_isolation": false,
     "phase_reports": { "enabled": false, "open": false, "theme": "auto", "index": true }
   },

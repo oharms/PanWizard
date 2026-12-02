@@ -269,12 +269,12 @@ Stage only the files the task names; the spec file and the run records in `.plan
 Read the project's cadence once, before the first task:
 
 ```bash
-CADENCE=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-get workflow.test_cadence 2>/dev/null || echo task)
+CADENCE=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-get workflow.test_cadence 2>/dev/null || echo group)
 ```
 
-**`task`** (the default, and any value other than `group`): run each task's `<automated>` verification after the task and before its commit.
+**`task`:** run each task's `<automated>` verification after the task and before its commit.
 
-**`group`:** implement up to 3 adjacent `type="auto"` tasks of this plan, then verify them together.
+**`group`** (the default, and any value other than `task`): implement up to 3 adjacent `type="auto"` tasks of this plan, then verify them together.
 1. A group ends before a task that needs its own answer: a checkpoint, a TDD task (`tdd="true"`, or a `type: tdd` plan), a task handed to local offload, a task whose `<automated>` is `tier="T2"` or higher, and a task that edits a file an earlier task of the group edited (each task is committed with its own files, so two tasks cannot share one). A group also ends after any deviation (Rules 1-4) and at the plan's last task. A group of one is the `task` cadence.
 2. At the group's end, run each distinct `<automated>` command once; tasks with the same command share the run.
 3. When a run fails, run the failing tasks' checks one task at a time to find the task that broke, fix it, and re-run only what failed. The auto-fix limit (3 attempts) counts per task, as always.

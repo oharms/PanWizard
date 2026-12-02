@@ -72,10 +72,10 @@ function buildConfigDefaults(hasBraveSearch, userDefaults) {
       cross_family_review: 'off',
       // A3: pan-exec-waves runs each executor in its own git worktree (Claude Code).
       worktree_isolation: false,
-      // Test cadence (docs/specs/test_cadence_featureai.md): `task` verifies each task
-      // before its commit; `group` lets the executor implement up to 3 adjacent tasks and
-      // verify them once. `task` until the A/B (C6) decides.
-      test_cadence: 'task',
+      // Test cadence (ADR-0054): `group` lets the executor implement up to 3 adjacent tasks
+      // and verify them once; `task` verifies each task before its commit. `group` since the
+      // A/B of 2026-12-02 (46% fewer test runs, no outcome lost).
+      test_cadence: 'group',
       // Right-sized ceremony (sizing.cjs): `auto` sizes each phase and quick task and gives a
       // small, well-specified one the lean path; `full` always runs the whole ceremony. The
       // `quality` profile also means full.
