@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Browser evidence before UAT, engine half.** A phase can carry a browser prober's record of which interaction-level behaviours it checked in the running app (`{NN}-browser-evidence.json`); with `workflow.browser_evidence` on, `scaffold uat` asks the person only about what failed, could not be checked or needs judgment, lists what passed as machine-checked (not tests), and ignores a record from another commit. `pan-tools uat evidence <phase>` validates the record. Off by default; screenshots have their own setting, also off. The prober agent itself is the next step.
 - **`verify plan-structure` warns when a task's `<automated>` command does not parse.** A `node -e` script that does not compile, or a command `bash -n` rejects, is named with the task before the plan runs; nothing is executed, and without bash the shell check is skipped.
 
 ### Fixed

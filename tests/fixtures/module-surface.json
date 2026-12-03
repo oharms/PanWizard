@@ -48,6 +48,19 @@
     "unitPrompt:function",
     "verificationStatus:function"
   ],
+  "browser-evidence.cjs": [
+    "EVIDENCE_SUFFIX:string",
+    "MAX_OBSERVED:number",
+    "OUTCOMES:object",
+    "REASONS:object",
+    "SCHEMA_VERSION:number",
+    "VERDICTS:object",
+    "browserEvidenceSettings:function",
+    "cmdUatEvidence:function",
+    "evidenceForUat:function",
+    "readBrowserEvidence:function",
+    "validateBrowserEvidence:function"
+  ],
   "bus.cjs": [
     "BUS_DIR:string",
     "DEFAULT_DRAIN_LIMIT:number",

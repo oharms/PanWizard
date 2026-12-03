@@ -1955,6 +1955,10 @@ pan-tools verify traceability        # {requirements: [{id, status, tests}], pas
 
 **Module:** `uat.cjs`
 
+### `uat evidence <phase>` (R9a)
+
+Validates the phase's browser-evidence record (`{NN}-browser-evidence.json`, written by a browser prober) and says whether `scaffold uat` would use it: `{file, usable, ignored?, errors?}` (`--raw`: `usable` or the reason). It is ignored when `workflow.browser_evidence` is off (`disabled`), when there is none (`none`), when it cannot be parsed (`unreadable`), when it breaks the schema (`invalid`, with `errors`: `schema_version` 1; `outcome` `verified`, `nothing_to_report` or `could_not_look`; `reason`; `captured_at`; `verified_commit`; each behaviour's `id`, `source`, `action`, `expected`, `class` `machine` or `judgment`, `verdict` `passed`, `failed` or `not_checked`, and `observed` of at most 400 characters; a judgment behaviour cannot be `passed`; `screenshots` only when `workflow.browser_evidence_screenshots` is on), and when its `verified_commit` is not `HEAD` (`stale`). An unknown phase reports `error: "phase_not_found"`. Exits 0.
+
 ### `debug repro <slug> [--timeout <ms>]` · `debug similar "<symptom>" [--limit N]` (program P5)
 
 `repro` runs the `command:` in a debug session's `## Reproduction` (`.planning/debug/<slug>.md`, or `resolved/`): `{slug, result, closable, requirement, command, exit}`; `result` is `green`, `red` or `none` (no command recorded), and the command exits 1 unless it is `green` (`--raw`: the result). A slug that is not letters, digits, dots, dashes and underscores is `invalid_slug`, and a missing session `session_not_found` (exit 1). `similar` ranks the resolved sessions by token overlap with the symptom: `{symptom, cases: [{slug, score, root_cause, fix, reproduction}]}` (top 5 by default; `--raw`: the slugs).
@@ -2493,6 +2497,9 @@ pan-tools scaffold uat --phase 5 [--raw]
 ```
 
 ---
+
+
+With `workflow.browser_evidence` on and a valid browser-evidence record for the phase at `HEAD` (see `uat evidence`), the scaffold writes the record's judgment, failed and not-checked behaviours as the tests (a failed one's `expected:` says what the browser observed) and lists the passed ones under `## Machine-checked`, which is not a test: only the person marks a test passed. The output then carries `browser_evidence: {used, tests, machine_checked}`, or `{used: false, ignored}` when a record was not used.
 
 ### `scaffold verification --phase <N>`
 

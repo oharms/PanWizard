@@ -517,6 +517,8 @@ PAN stores project settings in `.planning/config.json`. Configure during `/pan:n
     "cross_family_review": "off",
     "worktree_isolation": false,
     "test_cadence": "group",
+    "browser_evidence": false,
+    "browser_evidence_screenshots": false,
     "ceremony": "auto",
     "lean_max_requirements": 5,
     "phase_reports": { "enabled": false, "open": false, "theme": "auto", "index": true }
@@ -621,6 +623,8 @@ This is what `config-ensure-section` writes (`buildConfigDefaults()` in `config.
 | `workflow.review_mode` | `single`, `lenses` | `single` | `lenses` runs the code reviewer once per lens (correctness, security, maintainability) and keeps the findings a quorum of passes reported (`pan-tools review vote`) |
 | `workflow.cross_family_review` | `off`, `claude`, `codex`, `copilot`, `gemini`, `opencode` | `off` | A host to run one more, read-only review on during `/pan:review-deep`, so a second model family checks the change (`pan-tools review cross-family`). The host's CLI must be installed and signed in; the run spends on that host |
 | `workflow.test_cadence` | `group`, `task` | `group` | How often the executor runs each task's verification. `group` (the default since ADR-0054) lets it implement up to 3 adjacent tasks of a plan and run their checks once, then commit each task separately with `Verified with tasks N-M` in the message. A checkpoint, a TDD task, a task handed to local offload, an integration-tier check, two tasks touching the same file, a deviation and the plan's last task each end a group, and no task is committed while a check of its group fails. `task` runs it after every task, before that task's commit. The trade under `group`: a commit inside a group was checked together with its neighbours, not alone. Any value other than `task` is read as `group` |
+| `workflow.browser_evidence` | `true`, `false` | `false` | Use a browser prober's evidence before UAT: behaviours it checked in the running app are listed as machine-checked, and only the ones it failed, could not check, or that need judgment are asked. PAN never installs or starts a browser server; register one (for example Playwright's MCP server) yourself. The prober agent comes with a later release; until then a record is only used if one is present |
+| `workflow.browser_evidence_screenshots` | `true`, `false` | `false` | Allow screenshots in browser evidence; off keeps evidence to page text |
 | `workflow.worktree_isolation` | `true`, `false` | `false` | On Claude Code, the native `/pan-exec-waves` script runs each executor in its own git worktree (`agent({isolation: "worktree"})`). Plans of a wave that share a file always run one after the other |
 | `budget.max_usd_run`, `budget.max_usd_day` | dollars or `null` | `null` | `/pan:autodev`'s spend caps per run and per day; a run needs a run cap, here or as `--max-usd` |
 | `workflow.phase_record_compact` | `true`, `false` | `false` | When combined with the lightweight-phase bypass (1-plan trivial phases, which already skip per-phase research), plan-phase writes one `${N}-record.md` (goal, locked decisions, plan summary, must_haves) in place of a per-phase context.md; execution still writes each plan's summary.md. Substantive phases (more than one plan, or more than scaffolding, config, docs or a single-file feature) ignore this flag. |

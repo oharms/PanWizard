@@ -1554,8 +1554,10 @@ async function main() {
         U.cmdUatRecord(cwd, args[2], { test: getArgValue(args, '--test'), result: getArgValue(args, '--result'), reported: getArgValue(args, '--reported'), severity: getArgValue(args, '--severity'), reason: getArgValue(args, '--reason') }, raw);
       } else if (subcommand === 'status') {
         U.cmdUatStatus(cwd, args[2], raw);
+      } else if (subcommand === 'evidence') {
+        require('./lib/browser-evidence.cjs').cmdUatEvidence(cwd, args[2], raw);
       } else {
-        error('Unknown uat subcommand. Available: record, status');
+        error('Unknown uat subcommand. Available: record, status, evidence');
       }
       break;
     }

@@ -76,6 +76,10 @@ function buildConfigDefaults(hasBraveSearch, userDefaults) {
       // and verify them once; `task` verifies each task before its commit. `group` since the
       // A/B of 2026-12-02 (46% fewer test runs, no outcome lost).
       test_cadence: 'group',
+      // R9a/R9b: browser evidence before UAT (a prober drives a browser MCP server the
+      // user registered); off by default. Screenshots stay off even when it is on.
+      browser_evidence: false,
+      browser_evidence_screenshots: false,
       // Right-sized ceremony (sizing.cjs): `auto` sizes each phase and quick task and gives a
       // small, well-specified one the lean path; `full` always runs the whole ceremony. The
       // `quality` profile also means full.

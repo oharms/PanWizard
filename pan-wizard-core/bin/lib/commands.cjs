@@ -985,6 +985,7 @@ function cmdTodoComplete(cwd, filename, raw) {
  * @returns {void}
  */
 function cmdScaffold(cwd, type, options, raw) {
+  let uatEvidence = null;
   const { phase, name } = options;
   const padded = phase ? normalizePhaseName(phase) : '00';
   const today = localDay();
@@ -1016,6 +1017,22 @@ function cmdScaffold(cwd, type, options, raw) {
     case 'uat': {
       filePath = path.join(phaseDir, `${padded}${UAT_SUFFIX}`);
       content = `---\nphase: "${padded}"\nname: "${name || phaseInfo?.phase_name || 'Unnamed'}"\ncreated: ${today}\nstatus: pending\n---\n\n# Phase ${phase}: ${name || phaseInfo?.phase_name || 'Unnamed'} -- User Acceptance Testing\n\n## Tests\n\n_One \`### N. <name>\` per user-observable truth, with \`expected:\` and \`result: [pending]\` (the walkthrough writes them; \`uat record\` fills the results)_\n\n## Gaps\n\n## Summary\n\n_Pending UAT_\n`;
+      // R9a: browser evidence, when the setting is on and the record is valid and current,
+      // turns into tests (judgment, failed, not checked) and a machine-checked list.
+      {
+        const BE = require('./browser-evidence.cjs');
+        let cfg = {};
+        try { cfg = JSON.parse(fs.readFileSync(planningPath(cwd, 'config.json'), 'utf8')); } catch { /* defaults */ }
+        const head = execGit(cwd, ['rev-parse', 'HEAD']);
+        const got = BE.readBrowserEvidence(phaseDir, padded, { head: head.exitCode === 0 ? head.stdout.trim() : null, settings: BE.browserEvidenceSettings(cfg) });
+        uatEvidence = got.evidence ? { used: true } : { used: false, ignored: got.ignored, ...(got.errors ? { errors: got.errors } : {}) };
+        if (got.evidence) {
+          const u = BE.evidenceForUat(got.evidence);
+          content = content.replace(/## Tests\n\n_One [^\n]*_\n/, () => `## Tests\n\n${u.testsBody ? `${u.testsBody}\n` : ''}`);
+          if (u.checkedSection) content = content.replace('\n## Gaps\n', () => `\n${u.checkedSection}\n## Gaps\n`);
+          uatEvidence = { used: true, tests: u.tests, machine_checked: u.checked };
+        }
+      }
       break;
     }
     case 'verification': {
@@ -1056,7 +1073,7 @@ function cmdScaffold(cwd, type, options, raw) {
     }
     error(`Failed to write scaffold: ${e.message}`);
   }
-  output({ created: true, path: relPath }, raw, relPath);
+  output({ created: true, path: relPath, ...(uatEvidence ? { browser_evidence: uatEvidence } : {}) }, raw, relPath);
 }
 
 /**
