@@ -5,7 +5,9 @@
  * Which of the installed commands and agents this project has used, from its own
  * files only: the cost ledger (`.planning/metrics/tokens.jsonl`: `command` and `agent`
  * per row) and the trace sessions (`.planning/optimization/traces/<sess>/session.json`:
- * `command`, `ended_at`). It reports what was used (calls, last use), what was never
+ * `command`, `ended_at`), and the command log (`.planning/metrics/commands.jsonl`: one row per
+ * PAN command turn, written by hooks/pan-stop-guard.js when the turn ends — the only source
+ * that sees a command which spawns no subagent). It reports what was used (calls, last use), what was never
  * used, and commands that were started but never finished: every trace session for
  * the command stopped without ending, the newest more than UNFINISHED_AFTER_MS ago.
  * Nothing leaves the machine.
@@ -58,6 +60,21 @@ function readInventory(root) {
   return { commands: [...commands].sort(), agents: [...new Set(agents)].sort() };
 }
 
+/** The command log's rows: `{v, ts, command, session, turn}` per PAN command turn. */
+function readCommandLog(cwd) {
+  let text = '';
+  try { text = fs.readFileSync(planningPath(cwd, 'metrics', 'commands.jsonl'), 'utf-8'); } catch { return []; }
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const r = JSON.parse(line);
+      if (r && typeof r === 'object' && typeof r.command === 'string') out.push(r);
+    } catch { /* torn or foreign line */ }
+  }
+  return out;
+}
+
 function readSessions(cwd) {
   const dir = planningPath(cwd, 'optimization', 'traces');
   let names = [];
@@ -77,7 +94,7 @@ function readSessions(cwd) {
 function usageCensus(cwd, opts = {}) {
   const inventory = opts.inv || readInventory(opts.inventory || DEFAULT_INVENTORY);
   const now = opts.now ? Date.parse(opts.now) : Date.now();
-  const cmds = new Map(inventory.commands.map((n) => [n, { name: n, calls: 0, last_used: null, sessions: 0, finished: 0, _lastStart: null }]));
+  const cmds = new Map(inventory.commands.map((n) => [n, { name: n, calls: 0, last_used: null, sessions: 0, finished: 0, turns: 0, _lastStart: null, _turnSessions: new Set() }]));
   const agents = new Map(inventory.agents.map((n) => [n, { name: n, calls: 0, last_used: null }]));
   const later = (a, b) => (!a || (b && b > a) ? b : a);
 
@@ -99,17 +116,25 @@ function usageCensus(cwd, opts = {}) {
     c._lastStart = later(c._lastStart, s.started_at || null);
     c.last_used = later(c.last_used, s.ended_at || s.started_at || null);
   }
-  const byUse = (a, b) => b.calls - a.calls || String(b.last_used).localeCompare(String(a.last_used)) || a.name.localeCompare(b.name);
-  const pub = ({ _lastStart, ...rest }) => rest;
+  const turnRows = readCommandLog(cwd).filter((r) => kept(r.ts));
+  for (const r of turnRows) {
+    const c = cmds.get(commandName(r.command));
+    if (!c) continue;
+    c.turns++;
+    if (r.session) c._turnSessions.add(String(r.session));
+    c.last_used = later(c.last_used, r.ts || null);
+  }
+  const byUse = (a, b) => (b.calls + b.turns) - (a.calls + a.turns) || String(b.last_used).localeCompare(String(a.last_used)) || a.name.localeCompare(b.name);
+  const pub = ({ _lastStart, _turnSessions, ...rest }) => ({ ...rest, turn_sessions: _turnSessions.size });
   const cmdList = [...cmds.values()];
-  const used = cmdList.filter((c) => c.calls > 0 || c.sessions > 0);
+  const used = cmdList.filter((c) => c.calls > 0 || c.sessions > 0 || c.turns > 0);
   const unfinished = used.filter((c) => c.sessions > 0 && c.finished === 0 && c._lastStart && now - Date.parse(c._lastStart) > UNFINISHED_AFTER_MS);
   const agentList = [...agents.values()];
   return {
     local_only: true,
     commands: {
       used: used.sort(byUse).map(pub),
-      never_used: cmdList.filter((c) => c.calls === 0 && c.sessions === 0).map((c) => c.name).sort(),
+      never_used: cmdList.filter((c) => c.calls === 0 && c.sessions === 0 && c.turns === 0).map((c) => c.name).sort(),
       unfinished: unfinished.sort(byUse).map(pub),
       installed: inventory.commands.length,
     },
@@ -118,7 +143,7 @@ function usageCensus(cwd, opts = {}) {
       never_used: agentList.filter((a) => a.calls === 0).map((a) => a.name).sort(),
       installed: inventory.agents.length,
     },
-    sources: { cost_rows: rows.length, trace_sessions: sessions.length },
+    sources: { cost_rows: rows.length, trace_sessions: sessions.length, command_turns: turnRows.length },
   };
 }
 

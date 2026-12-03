@@ -128,6 +128,35 @@ describe('usage census (L9)', () => {
     assert.deepEqual(U.readInventory(shared), { commands: ['quick'], agents: ['pan-planner'] });
   });
 
+  test('F6: a command that spawned no subagent is used when the command log records its turn', () => {
+    const d = path.join(dir, '.planning', 'metrics');
+    fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, 'commands.jsonl'), [
+      { v: 1, ts: '2026-10-12T10:00:00Z', command: 'quick', session: 's1', turn: 'u1' },
+      { v: 1, ts: '2026-10-14T10:00:00Z', command: 'quick', session: 's2', turn: 'u2' },
+      { v: 1, ts: '2026-10-15T10:00:00Z', command: 'quick', session: 's2', turn: 'u3' },
+      { v: 1, ts: '2026-10-15T10:00:00Z', command: 'not-installed', session: 's2', turn: 'u4' },
+    ].map((r) => JSON.stringify(r)).join('\n') + '\n{torn');
+    const r = U.usageCensus(dir, { inventory: inv, now: '2026-10-18T00:00:00Z' });
+    assert.deepEqual(r.commands.used.map((c) => [c.name, c.turns, c.turn_sessions, c.last_used]), [['quick', 3, 2, '2026-10-15T10:00:00Z']]);
+    assert.deepEqual(r.commands.never_used, ['army', 'exec-phase', 'plan-phase']);
+    assert.deepEqual(r.commands.unfinished, []);
+    assert.equal(r.sources.command_turns, 4);
+  });
+
+  test('F6: the since window applies to the command log', () => {
+    const d = path.join(dir, '.planning', 'metrics');
+    fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, 'commands.jsonl'), [
+      { v: 1, ts: '2020-01-01T00:00:00Z', command: 'quick', session: 's1', turn: 'u1' },
+      { v: 1, ts: '2026-10-20T00:00:00Z', command: 'army', session: 's2', turn: 'u2' },
+    ].map((r) => JSON.stringify(r)).join('\n') + '\n');
+    const r = U.usageCensus(dir, { inventory: inv, now: '2026-10-30T00:00:00Z', since: Date.parse('2026-10-01T00:00:00Z') });
+    assert.deepEqual(r.commands.used.map((x) => x.name), ['army']);
+    assert.ok(r.commands.never_used.includes('quick'));
+    assert.equal(r.sources.command_turns, 1);
+  });
+
   test('since: rows and sessions older than the window are left out', () => {
     ledger([{ ts: '2020-01-01T00:00:00Z', command: 'quick', agent: 'pan-planner' }, { ts: '2026-10-20T00:00:00Z', command: 'army' }]);
     session('sess_old', { command: 'exec-phase', started_at: '2020-01-01T00:00:00Z', ended_at: null });

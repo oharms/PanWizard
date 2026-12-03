@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`/pan:feedback` and `pan-tools usage` no longer report commands that just ran as never used.** The usage census counted a command only from the cost ledger and the trace sessions, so a command that runs entirely in the main session and spawns no subagent (`/pan:update`, `/pan:hygiene`, `/pan:feedback`) was never recorded: a field project showed "Commands used: none". The stop hook now appends the turn's PAN command, read from the session transcript, to `.planning/metrics/commands.jsonl` (once per command turn and session, only in an existing planning tree, never touching the stop decision), and the census counts it, inside the same `--days` window. OpenCode runs no command hooks, so there only commands that spawn a subagent are counted.
+
 ## [3.47.0] - 2026-12-03
 
 **Fixes from the field.** Learning reports from real projects showed agents losing turns to edits made without reading the file first, a test-edit warning that was mostly noise, and a learning report that counted every unplanned phase as a gate refusal. All three are fixed, every phase-gate refusal now names the one command to run next, and `hygiene scan --format md` lists each open phase with its next step. Also in this release: the context monitor follows Claude Code's earlier compaction on 1M-context models, Claude Code's new pricing keys are read, Copilot agents keep their MCP tools, plans flag a verification command that does not parse, the `--unified-skills` shared core is runtime-neutral, renamed commands' alias skills are small again, local offload never writes a credential file, and browser evidence can feed UAT (engine half, off by default).

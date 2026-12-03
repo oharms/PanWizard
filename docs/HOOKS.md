@@ -12,7 +12,7 @@ PAN ships a small set of built-in hooks that enhance the development experience 
 | `pan-guard.js` | `PreToolUse` (Gemini CLI: `BeforeTool`; Copilot CLI: `preToolUse`) | Checks each file a tool call is about to write: a credential in the written text, a direct write to PAN's own state (`state.md`, `findings.jsonl`, the token ledger), a judge agent writing outside the planning tree, a test file the phase in flight does not declare, and, with `instructions.routing: exclusive`, a write outside the planning tree while no PAN unit of work is in flight. `hooks.guard: report` (the default) logs each match to `.planning/guard.jsonl`; `enforce` also denies a credential write, a state write, a judge write and an unrouted write. |
 | `pan-cost-logger.js` | `SubagentStop` (Copilot CLI: `subagentStop`) | Appends per-spawn cost records to `.planning/metrics/tokens.jsonl` — consumed by `/pan:cost` |
 | `pan-trace-logger.js` | `SubagentStop` (Copilot CLI: `subagentStop`) | Appends decision/error/redundancy events to `.planning/optimization/traces/<session>/trace.jsonl` — consumed by `/pan:learn` and `/pan:learn --optimize`. Auto-creates a day-scoped session if no explicit `optimize trace init` is active. |
-| `pan-stop-guard.js` | `Stop` (Gemini CLI: `AfterAgent`; Copilot CLI: `agentStop`) | Blocks a session stop **once** when the auto-advance chain dropped at a phase boundary — autonomy armed on disk (`workflow.auto_advance` or `mode: yolo`), no failure/gaps/blocker recorded in `state.md`, roadmap phases unbuilt — and tells the agent to continue the chain (P-1809/P-1810/P-1812). |
+| `pan-stop-guard.js` | `Stop` (Gemini CLI: `AfterAgent`; Copilot CLI: `agentStop`) | Blocks a session stop **once** when the auto-advance chain dropped at a phase boundary — autonomy armed on disk (`workflow.auto_advance` or `mode: yolo`), no failure/gaps/blocker recorded in `state.md`, roadmap phases unbuilt — and tells the agent to continue the chain (P-1809/P-1810/P-1812). Also appends the turn's PAN command to `.planning/metrics/commands.jsonl` — consumed by `pan-tools usage` and `/pan:feedback` (F6). |
 | `pan-state-reinject.js` | `SessionStart`, matcher `compact` (Claude Code, Codex); `PreCompress` + `AfterTool` (Gemini CLI); `preCompact` + `postToolUse` (Copilot CLI) | After a context compaction, hands the model the phase, plan, status and stop point from `.planning/state.md` as `additionalContext`, so a summarised session resumes the work in flight instead of re-planning it. Silent without a current phase and an unbuilt roadmap phase; never writes into the project. |
 
 ### pan-statusline.js
@@ -315,6 +315,14 @@ Checked live on Copilot CLI 1.0.88 (`2026-10-03`): a manual `/compact` fired `pr
 
 **Loop safety:** the host sets `stop_hook_active` on stop attempts that follow a stop-hook block, and the guard always allows those. It fires at most once per stop chain — a user who genuinely wants to stop is delayed by exactly one continuation, never trapped. The block reason tells an agent that was asked to stop to end its turn again, and never to change `workflow.auto_advance`, `workflow.stop_guard` or `mode` to get past the guard: those are the user's settings and every later session reads them. To stop at each phase as a standing choice, change them yourself: Auto-advance in `/pan:settings`, or the escape hatch below, which also disarms a `mode: "yolo"` project.
 
+**Command census (F6):** on the same event the hook records which PAN command the turn ran, so `pan-tools usage` and `/pan:feedback` see commands that run entirely in the main session (`/pan:update`, `/pan:hygiene`, `/pan:feedback`). The cost ledger and the trace sessions only see a command that spawns a subagent, so such commands were reported as never used. The hook reads the tail of the session transcript (`transcript_path`, at most 256 KB) for the most recent typed user turn carrying `<command-name>/pan:x</command-name>` or `/pan-x` (tool results are skipped), the same rule the cost and trace loggers use, and appends one line to `.planning/metrics/commands.jsonl`:
+
+```json
+{"v":1,"ts":"2026-12-03T10:00:00.000Z","command":"update","session":"<session id>","turn":"<id of the command's user turn>"}
+```
+
+A command turn is recorded once per session: a later stop that still finds the same turn (a block's continuation, a plain follow-up prompt) adds nothing; the check reads the last 64 KB of the log. It writes only into an existing planning tree, never creates one, and runs in its own `try`: it never blocks, delays or changes a stop decision, and `workflow.stop_guard: false` does not turn it off. A runtime whose transcript does not carry the `<command-name>` tag records nothing here. OpenCode runs no command hooks and its plugin sees only the compaction event, so on OpenCode only commands that spawn a subagent are counted.
+
 **Escape hatch:** `workflow.stop_guard: false` in `.planning/config.json` disables the guard without disarming auto-advance.
 
 **Failure posture:** fail-open everywhere — missing `.planning/`, unparseable config/state/roadmap, or malformed stdin all allow the stop silently. A missed catch costs a re-run; a wrong block traps a session, so the guard never blocks on uncertainty.
@@ -396,6 +404,7 @@ Session stop (Claude Code / Codex Stop, Copilot agentStop, Gemini AfterAgent)
     v
 Stop Guard (pan-stop-guard.js, Stop / agentStop / AfterAgent)
     | at an auto-advance boundary: block once with a continue reason; otherwise allow
+    | appends the turn's PAN command → .planning/metrics/commands.jsonl ← consumed by pan-tools usage, /pan:feedback
 ```
 
 The hooks communicate through files rather than being directly coupled:

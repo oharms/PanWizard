@@ -364,6 +364,23 @@ describe('feedback report: the window applies to test runs, mutation reports and
   });
 });
 
+describe('feedback report: commands that ran in the main session count as used (F6)', () => {
+  test('a command recorded only in the command log is used, inside the --days window only', () => {
+    const now = new Date();
+    const recentTs = new Date(now.getTime() - 86400000).toISOString();
+    const dir = bare({}, [], {
+      '.planning/metrics/commands.jsonl': [
+        { v: 1, ts: recentTs, command: 'update', session: 's1', turn: 'u1' },
+        { v: 1, ts: '2020-01-06T10:00:00.000Z', command: 'hygiene', session: 's0', turn: 'u0' },
+      ].map((r) => JSON.stringify(r)).join('\n') + '\n',
+    });
+    try {
+      assert.deepEqual(FB.collect(dir, { days: 30, now }).usage.commands_used, ['update']);
+      assert.deepEqual(FB.collect(dir, { days: 100000, now }).usage.commands_used, ['hygiene', 'update']);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
 describe('feedback report: the install it runs from', () => {
   const make = (rel, files) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-fb-i-'));

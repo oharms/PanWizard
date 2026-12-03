@@ -392,3 +392,124 @@ describe('hook process end to end', () => {
     }
   });
 });
+
+// ─── F6: command census at turn end ─────────────────────────────────────────
+// `pan-tools usage` and /pan:feedback read `.planning/metrics/commands.jsonl` to see
+// commands that run entirely in the main session (no subagent, so no cost row and no
+// trace session). The stop guard writes it, without touching its stop decision.
+describe('command census (F6): the stop hook records the turn\'s PAN command', () => {
+  const { readCommandTurnFromTranscript, recordCommandTurn } = require('../hooks/pan-stop-guard.js');
+
+  const typed = (text, uuid) => JSON.stringify({ type: 'user', uuid, message: { role: 'user', content: text } });
+  const panCommandTurn = (name, uuid) => typed(`<command-message>${name} is running…</command-message>\n<command-name>${name}</command-name>`, uuid);
+  const assistant = () => JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'done' }] } });
+
+  function project({ planning = true } = {}) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-stop-cmd-'));
+    if (planning) fs.mkdirSync(path.join(root, '.planning'), { recursive: true });
+    return root;
+  }
+  function transcript(root, lines) {
+    const p = path.join(root, 'transcript.jsonl');
+    fs.writeFileSync(p, lines.join('\n') + '\n');
+    return p;
+  }
+  const logPath = (root) => path.join(root, '.planning', 'metrics', 'commands.jsonl');
+  const logRows = (root) => {
+    try { return fs.readFileSync(logPath(root), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; }
+  };
+  function runHook(payload, cwd) {
+    return spawnSync(process.execPath, [HOOK_PATH], {
+      input: JSON.stringify(payload), cwd, encoding: 'utf8', timeout: 15000,
+      env: { ...process.env, TMPDIR: cwd, TEMP: cwd, TMP: cwd },
+    });
+  }
+
+  test('reads the most recent typed PAN command turn, both spellings, ignoring tool results', () => {
+    const root = project();
+    try {
+      const toolResult = JSON.stringify({ type: 'user', uuid: 'tr', message: { role: 'user', content: [{ type: 'tool_result', content: '<command-name>/pan:army</command-name>' }] } });
+      assert.deepEqual(readCommandTurnFromTranscript(transcript(root, [panCommandTurn('/pan:update', 'u1'), assistant(), toolResult])), { command: 'update', turn: 'u1' });
+      assert.deepEqual(readCommandTurnFromTranscript(transcript(root, [panCommandTurn('/pan-hygiene', 'u2')])), { command: 'hygiene', turn: 'u2' });
+      assert.equal(readCommandTurnFromTranscript(transcript(root, [typed('/model', 'u3'), typed('please fix the bug', 'u4')])), null);
+      assert.equal(readCommandTurnFromTranscript(path.join(root, 'missing.jsonl')), null);
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+
+  test('end to end: a /pan: command turn appends one {v, ts, command, session} line', () => {
+    const root = project();
+    try {
+      const t = transcript(root, [panCommandTurn('/pan:feedback', 'u1'), assistant()]);
+      const r = runHook({ hook_event_name: 'Stop', session_id: 'sess-1', transcript_path: t, cwd: root }, root);
+      assert.equal(r.status, 0);
+      assert.equal(r.stdout, '', 'no decision: an unarmed project stops normally');
+      const rows = logRows(root);
+      assert.equal(rows.length, 1);
+      assert.deepEqual([rows[0].v, rows[0].command, rows[0].session, rows[0].turn], [1, 'feedback', 'sess-1', 'u1']);
+      assert.ok(Number.isFinite(Date.parse(rows[0].ts)));
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+
+  test('a turn is recorded once per session: a later stop that still sees it adds nothing; a new command turn adds one', () => {
+    const root = project();
+    try {
+      const lines = [panCommandTurn('/pan:update', 'u1'), assistant()];
+      const payload = { hook_event_name: 'Stop', session_id: 'sess-1', transcript_path: transcript(root, lines), cwd: root };
+      runHook(payload, root);
+      runHook({ ...payload, stop_hook_active: true }, root);
+      lines.push(typed('thanks, and the readme?', 'u2'), assistant());
+      runHook({ ...payload, transcript_path: transcript(root, lines) }, root);
+      assert.equal(logRows(root).length, 1);
+      lines.push(panCommandTurn('/pan:update', 'u3'), assistant());
+      runHook({ ...payload, transcript_path: transcript(root, lines) }, root);
+      assert.deepEqual(logRows(root).map((r) => [r.command, r.turn]), [['update', 'u1'], ['update', 'u3']]);
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+
+  test('nothing is written for a turn with no PAN command, or outside a PAN project', () => {
+    const plain = project();
+    const outside = project({ planning: false });
+    try {
+      runHook({ hook_event_name: 'Stop', session_id: 's', transcript_path: transcript(plain, [typed('hello', 'u1'), assistant()]), cwd: plain }, plain);
+      assert.equal(fs.existsSync(logPath(plain)), false);
+      const r = runHook({ hook_event_name: 'Stop', session_id: 's', transcript_path: transcript(outside, [panCommandTurn('/pan:update', 'u1')]), cwd: outside }, outside);
+      assert.equal(r.status, 0);
+      assert.equal(fs.existsSync(path.join(outside, '.planning')), false, 'never creates a planning tree');
+    } finally {
+      fs.rmSync(plain, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  test('the stop decision is unchanged: an armed boundary drop still blocks, and the command is still recorded', () => {
+    const root = project();
+    try {
+      const planning = path.join(root, '.planning');
+      fs.writeFileSync(path.join(planning, 'config.json'), JSON.stringify(ARMED_CONFIG));
+      fs.writeFileSync(path.join(planning, 'state.md'), READY_STATE);
+      fs.writeFileSync(path.join(planning, 'roadmap.md'), PARTIAL_ROADMAP);
+      const payload = { hook_event_name: 'Stop', session_id: 'sess-1', transcript_path: transcript(root, [panCommandTurn('/pan:exec-phase', 'u1')]), cwd: root };
+      const r = runHook(payload, root);
+      assert.equal(r.status, 0);
+      assert.equal(JSON.parse(r.stdout).decision, 'block');
+      assert.deepEqual(logRows(root).map((x) => x.command), ['exec-phase']);
+      const again = runHook({ ...payload, stop_hook_active: true }, root);
+      assert.equal(again.stdout, '', 'one-shot unchanged');
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+
+  test('an unreadable transcript or command log is swallowed: no throw, no record, exit 0', () => {
+    const root = project();
+    try {
+      const dirAsTranscript = path.join(root, 'a-directory');
+      fs.mkdirSync(dirAsTranscript);
+      const r = runHook({ hook_event_name: 'Stop', session_id: 's', transcript_path: dirAsTranscript, cwd: root }, root);
+      assert.equal(r.status, 0);
+      assert.equal(r.stdout, '');
+      assert.equal(fs.existsSync(logPath(root)), false);
+      // A directory where the log should be: the append fails and is swallowed.
+      fs.mkdirSync(logPath(root), { recursive: true });
+      assert.equal(recordCommandTurn({ projectDir: root, transcriptPath: transcript(root, [panCommandTurn('/pan:update', 'u1')]), sessionId: 's' }), null);
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+});
