@@ -130,10 +130,14 @@ describe('memory prune archives what memory no longer injects', () => {
   let tmp;
   beforeEach(() => { tmp = createTempProject(); });
   afterEach(() => cleanup(tmp));
+  // `memory prune` runs as a child process on the real clock, so these entries are dated
+  // from today, not from NOW: dated from NOW, "keep me" aged past the expiry window once
+  // the calendar passed early December 2026 and the test failed on a clean tree.
+  const today = (offset) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10);
   const seed = () => write(tmp, '.planning/memory/pan-executor.md', log([
-    `${day(-1)}: keep me`,
-    `${day(-1)}: stale <!-- cites: gone.js -->`,
-    `${day(-400)}: expired`,
+    `${today(-1)}: keep me`,
+    `${today(-1)}: stale <!-- cites: gone.js -->`,
+    `${today(-400)}: expired`,
   ]) + '\n## Notes\n\nhand-written notes stay\n');
 
   test('the dry run writes nothing; --apply archives first, then removes only those lines', () => {
@@ -152,7 +156,7 @@ describe('memory prune archives what memory no longer injects', () => {
     assert.match(after, /## Notes\n\nhand-written notes stay/);
     const archive = fs.readFileSync(path.join(tmp, '.planning', 'memory', 'archive', 'pan-executor.md'), 'utf8');
     assert.match(archive, /- \S+: stale <!-- cites: gone\.js -->\n {2}- pruned: cited code gone: gone\.js \(file not found\)/);
-    assert.match(archive, new RegExp(`- ${day(-400)}: expired\\n {2}- pruned: not used since ${day(-400)}`));
+    assert.match(archive, new RegExp(`- ${today(-400)}: expired\\n {2}- pruned: not used since ${today(-400)}`));
     assert.equal(listMemoryAgents(tmp).agents.length, 1, 'the archive folder is not an agent log');
   });
 

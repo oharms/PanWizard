@@ -41,3 +41,14 @@ Gates for accepting B: the `install-matrix` and `runtime-roundtrip` scenarios gr
 If A: nothing changes; RC18 stays an accepted cost and is recorded here so the next review does not rediscover it.
 
 If B: one engine version per project, one MCP server per project, a smaller footprint, and a migration path that every existing local install will walk once. Global installs keep the per-runtime layout, so the installer carries both layouts indefinitely — the documentation must say which layout a given install has and why.
+
+## Re-examined `2026-12-02`
+
+The December reality check (R7 of [market-delta-2026-12-superplan.md](../specs/market-delta-2026-12-superplan.md)) measured five-runtime installs built from a packed tarball, with and without `--unified-skills`, and the decision stands: one core per runtime.
+
+- **The cores are not identical trees.** The non-markdown files (engine, MCP bridge, plugin) are byte-identical across runtimes, but most markdown files in each core differ, because the installer applies that runtime's path prefix, commit attribution, `pan-tools` rewrite and converters to every workflow, template and reference. Sharing them first means making them runtime-neutral.
+- **More than paths depend on the per-runtime core:** runtime detection reads the core's own location (`hostRuntime()` in `core.cjs`), OpenCode's read permission is granted for its own core directory, and every MCP registration names the runtime's own `pan-tools.cjs`. Global installs cannot share in any case.
+- **Linking identical files** (hard links between cores) would save only the non-markdown share, is invisible to the manifests, decays on each reinstall, and lets an in-place edit leak into every runtime — the trap this ADR and MI-014 already record.
+- **One defect found and fixed:** under `--unified-skills` the shared `.agents/pan-wizard-core` was rewritten with the prefix of whichever runtime installed last; it is now runtime-neutral (R11), and a test checks that the shared core is identical whatever the install order.
+
+Re-open only on the recorded triggers: a user report of install size, a runtime that refuses the nested core path, or a second runtime-neutral consumer of the core. If one fires, the work is extra-large, not large: the core's markdown must become runtime-neutral before anything can be shared.

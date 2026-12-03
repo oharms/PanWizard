@@ -738,11 +738,16 @@ function copySharedCore(srcDir, destDir, corePrefix, runtimePathPrefix, runtime)
         try {
           // Shared with the Agent Plugins bundle builder (install-lib) — see
           // rewriteSharedCoreMarkdown for the rewrite order and rationale.
+          // The shared core is read by every runtime of the project, and each runtime's
+          // install rewrites it again: a runtime's own prefix here made the last
+          // installer's paths win for all of them (`./.github/settings.json` for Claude).
+          // Residual config-dir paths become the runtime-neutral tokens the Agent
+          // Plugins bundle already uses; the unified skill header defines them.
           const content = lib.rewriteSharedCoreMarkdown(fs.readFileSync(srcPath, 'utf8'), {
             corePrefix,
-            pathPrefix: runtimePathPrefix,
-            projectDirPrefix: `./${dirName}/`,
-            attribution: getCommitAttribution(runtime),
+            pathPrefix: `${lib.AGENT_PLUGIN_RUNTIME_HOME_TOKEN}/`,
+            projectDirPrefix: `${lib.AGENT_PLUGIN_RUNTIME_DIR_TOKEN}/`,
+            attribution: undefined,
           });
           fs.writeFileSync(destPath, content);
         } catch (err) {

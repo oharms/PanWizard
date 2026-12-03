@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The shared core of a `--unified-skills` install no longer points runtimes at another runtime's files.** Each runtime's install rewrote `.agents/pan-wizard-core` with its own config-directory paths, so the last one installed won for all of them (Claude was sent to `./.github/settings.json`). Those paths are now runtime-neutral placeholders that each skill's header defines, and the shared core is the same whatever the install order.
+- **Renamed commands' alias skills are small again.** An alias that selects one route of its target (the `/pan:focus-*` steps of `/pan:focus-auto`) carries only that route instead of a full copy of the target command.
 - **The context monitor follows Claude Code's 400K compaction on 1M-context models.** Claude Code `2.1.334` compacts most 1M sessions near 367K tokens; the monitor still measured against about 967K, so its checkpoint notes never fired before compaction. The default on a 1M window is now 400K, and a session past it without compacting is measured against the full window as before. `CLAUDE_CODE_AUTO_COMPACT_WINDOW` accepts `k`/`M` suffixes.
 - **Managed `modelPricing` rows with Claude Code's new cache-write keys are priced.** `cacheWrite5m` and `cacheWrite1h` are read (each falling back to `cacheWrite`); a row written with only the new keys was dropped, and the one-hour rate is now kept separately.
 - **Copilot agents keep their MCP tools.** The emitted tool lists name MCP tools as `<server>/<tool>`; Copilot CLI `1.0.117` enforces custom agents' tool lists, and the Claude-style `mcp__context7__*` dropped context7 from the research and planning agents.

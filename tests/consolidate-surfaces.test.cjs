@@ -228,3 +228,39 @@ describe('next-action through the CLI (L7)', () => {
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 });
+
+// R8 (docs/specs/market-delta-2026-12-superplan.md): a routed alias carries only the
+// route it runs, not a copy of the whole target command.
+describe('routed aliases are thin', () => {
+  const lib = require('../bin/install-lib.cjs');
+  const { COMMAND_ALIASES } = require('../pan-wizard-core/bin/lib/constants.cjs');
+  const read = (n) => fs.readFileSync(path.join(__dirname, '..', 'commands', 'pan', `${n}.md`), 'utf8');
+
+  test('every alias whose preset selects a <routes> line renders that line and nothing of the target body', () => {
+    let routed = 0;
+    for (const [old, alias] of Object.entries(COMMAND_ALIASES)) {
+      const target = read(alias.to);
+      const routes = (target.match(/<routes>([\s\S]*?)<\/routes>/) || [])[1] || '';
+      const line = alias.args && routes.split(/\r?\n/).map((l) => l.trim()).find((l) => l.startsWith(`- \`${alias.args}\``));
+      const out = lib.renderCommandAlias(target, old, alias);
+      if (!line) {
+        assert.ok(out.length > target.length - 200, `${old}: no matching route keeps the full copy`);
+        continue;
+      }
+      routed++;
+      assert.ok(out.includes(line), `${old}: carries its route line`);
+      assert.match(out, /@~\/\.claude\/pan-wizard-core\/workflows\/[a-z0-9-]+\.md/, `${old}: the workflow @-path stays for the runtime rewrite`);
+      assert.match(out, new RegExp(`is now \`/pan:${alias.to} ${alias.args.replace(/[-]/g, '\-')}\``), `${old}: says what it is now`);
+      assert.match(out, /\$ARGUMENTS/, `${old}: passes the arguments on`);
+      assert.doesNotMatch(out, /<routes>/, `${old}: the target body is not copied`);
+      assert.ok(Buffer.byteLength(out) < lib.AGENT_PLUGIN_SKILL_MAX_BYTES, `${old}: under the Agent Plugins skill byte cap`);
+    }
+    assert.ok(routed >= 4, 'positive control: the focus step aliases are routed');
+  });
+
+  test('frontmatter keeps the old name and the "Renamed: now" description', () => {
+    const out = lib.renderCommandAlias(read('focus-auto'), 'focus-plan', COMMAND_ALIASES['focus-plan']);
+    assert.match(out, /^---\n[\s\S]*?name: focus-plan\n/);
+    assert.match(out, /description: "Renamed: now \/pan:focus-auto --step plan\. /);
+  });
+});

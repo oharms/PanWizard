@@ -604,6 +604,9 @@ User interaction (runtimes without a native question tool):
 - Ask one question at a time; show numbered options; mark the recommended option with **(recommended)**.
 - Accept numbers ("1"), labels, or free-text descriptions as valid answers.
 - Native interaction tools (e.g. AskUserQuestion blocks), where supported by your runtime, take precedence over this fallback.
+
+Paths in the shared core:
+- \`${AGENT_PLUGIN_RUNTIME_HOME_TOKEN}\` is your runtime's user-level configuration directory (for example \`~/.claude\`, \`~/.codex\`, \`~/.gemini\`, \`~/.config/opencode\`, \`~/.copilot\`) and \`${AGENT_PLUGIN_RUNTIME_DIR_TOKEN}\` its project-level directory (\`.claude\`, \`.codex\`, \`.gemini\`, \`.opencode\`, \`.github\`). Substitute the one that applies to the runtime you are.
 ${note ? `\n${note}\n` : ''}</pan_skill_adapter>`;
 }
 
@@ -760,9 +763,23 @@ function renderCommandAlias(targetContent, oldName, alias) {
     }
     return line;
   });
+  const body = targetContent.slice(m[0].length);
+  // A routed alias (R8, docs/specs/market-delta-2026-12-superplan.md): when the preset
+  // arguments select a route of the target's <routes> block, that route's workflow is
+  // all the alias ever runs, so it carries only that line instead of the whole target
+  // (a full /pan:focus-auto copy per focus-* alias, past Codex's skill byte budget).
+  if (alias.args) {
+    const routes = (body.match(/<routes>([\s\S]*?)<\/routes>/) || [])[1] || '';
+    const flag = alias.args.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const route = routes.split(/\r?\n/).find((l) => new RegExp(`^- \`${flag}\``).test(l.trim()));
+    if (route) {
+      const thin = `> \`/pan:${oldName}\` is now \`${now}\`. Follow the workflow below with the rest of the arguments (\`$ARGUMENTS\`) as its arguments, and stop when it ends.\n\n${route.trim()}\n`;
+      return `---\n${fm.join('\n')}\n---\n${thin}`;
+    }
+  }
   const preset = alias.args ? `${alias.args} $ARGUMENTS` : '$ARGUMENTS';
   const note = `> \`/pan:${oldName}\` is now \`${now}\`. Run the command below with the arguments \`${preset}\`.\n\n`;
-  return `---\n${fm.join('\n')}\n---\n${note}${targetContent.slice(m[0].length)}`;
+  return `---\n${fm.join('\n')}\n---\n${note}${body}`;
 }
 
 function rewriteAgentReferenceCopy(content, corePrefix) {

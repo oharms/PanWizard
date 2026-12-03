@@ -445,3 +445,41 @@ describe('unified skills: uninstall removes the shared tree (claude)', () => {
       'no pan-* skills should remain in the shared tree after uninstall');
   });
 });
+
+// R11 (docs/specs/market-delta-2026-12-superplan.md): the shared core is read by every
+// runtime of the project and rewritten by each runtime's install, so it must not carry
+// the installing runtime's paths. Before the fix the last installer won: Copilot's
+// install told Claude to look in `./.github/settings.json`.
+describe('the shared core does not depend on which runtime installed last', () => {
+  const lib = require('../bin/install-lib.cjs');
+  const installAll = (order) => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-r11-home-'));
+    const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-r11-proj-'));
+    for (const rt of order) {
+      execFileSync(process.execPath, [INSTALLER, `--${rt}`, '--local', '--unified-skills', '--skip-warnings'], {
+        cwd: proj, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'],
+        env: { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: path.join(home, '.claude') },
+      });
+    }
+    return { home, proj, core: path.join(proj, '.agents', 'pan-wizard-core') };
+  };
+  let a; let b;
+  before(() => { a = installAll(['claude', 'copilot']); b = installAll(['copilot', 'claude']); });
+  after(() => { for (const x of [a, b]) for (const d of [x && x.home, x && x.proj]) if (d) fs.rmSync(d, { recursive: true, force: true }); });
+
+  test('the shared core is byte-identical whichever runtime installed last', () => {
+    assert.ok(fs.existsSync(a.core) && fs.existsSync(b.core), 'positive control: both installs wrote a shared core');
+    assert.equal(lib.dirDigest(a.core), lib.dirDigest(b.core));
+  });
+
+  test("residual config-dir paths are the neutral tokens, not a runtime's own directory", () => {
+    const learn = fs.readFileSync(path.join(a.core, 'workflows', 'learn.md'), 'utf8');
+    assert.ok(learn.includes(`${lib.AGENT_PLUGIN_RUNTIME_HOME_TOKEN}/settings.json`), 'the user config dir is the token');
+    assert.doesNotMatch(learn, /\.(?:github|claude)\/settings\.json/, 'no runtime-specific settings path');
+  });
+
+  test('the unified skill header defines the tokens', () => {
+    const skill = fs.readFileSync(path.join(a.proj, '.agents', 'skills', 'pan-learn', 'SKILL.md'), 'utf8');
+    assert.ok(skill.includes(lib.AGENT_PLUGIN_RUNTIME_HOME_TOKEN) && skill.includes(lib.AGENT_PLUGIN_RUNTIME_DIR_TOKEN));
+  });
+});
