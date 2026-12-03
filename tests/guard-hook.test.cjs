@@ -29,6 +29,7 @@ const payload = (host) => JSON.parse(fs.readFileSync(path.join(FIX, `pretool-${h
   .split('{{PROJECT_DIR}}').join(dir.replace(/\\/g, '/')).split('{{SECRET}}').join(SECRET));
 const run = (host, body, args = ['--host', host]) => spawnSync(process.execPath, [HOOK, ...args], { cwd: dir, input: typeof body === 'string' ? body : JSON.stringify(body), encoding: 'utf8' });
 const guardLog = () => { try { return fs.readFileSync(path.join(dir, '.planning', 'guard.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)); } catch { return []; } };
+const onDisk = (...rels) => { for (const r of rels) { fs.mkdirSync(path.dirname(path.join(dir, r)), { recursive: true }); fs.writeFileSync(path.join(dir, r), 'x\n'); } };
 const config = (guard) => fs.writeFileSync(path.join(dir, '.planning', 'config.json'), JSON.stringify({ hooks: { guard } }));
 
 beforeEach(() => {
@@ -79,11 +80,87 @@ describe('the rules', () => {
     fs.writeFileSync(path.join(dir, '.planning', 'state.md'), '# State\n\n**Current Phase:** 3\n');
     fs.writeFileSync(path.join(dir, '.planning', 'phases', '03-auth', '03-01-plan.md'), '---\nphase: 03-auth\nfiles_modified: [src/login.js, tests/login.test.js]\n---\n');
     const write = (rel) => G.evaluate(G.normalise({ tool_name: 'Edit', tool_input: { file_path: path.join(dir, rel), new_string: 'x' } }), dir, '.planning').map((h) => h.rule);
+    onDisk('tests/login.test.js', 'tests/other.test.js');
     assert.deepEqual(write('tests/login.test.js'), [], 'a declared test');
     assert.deepEqual(write('tests/other.test.js'), ['undeclared_test_edit']);
     assert.deepEqual(write('src/other.js'), [], 'not a test file');
     fs.writeFileSync(path.join(dir, '.planning', 'phases', '03-auth', '03-01-summary.md'), '# done\n');
     assert.deepEqual(write('tests/other.test.js'), [], 'no unfinished plan: nothing in flight to compare with');
+  });
+});
+
+// Field reports (25 /pan:feedback reports, 2026-12) showed undeclared_test_edit about a
+// thousand times: the rule fired on new tests, on tests a task's <files> names, and on
+// paths the plan declared in a shape it did not read. Each case below was reported.
+describe('undeclared_test_edit reports an edit to an existing test only', () => {
+  const PLAN = path.join('.planning', 'phases', '03-auth', '03-01-plan.md');
+  const plan = (body) => {
+    fs.writeFileSync(path.join(dir, '.planning', 'state.md'), '# State\n\n**Current Phase:** 3\n');
+    fs.writeFileSync(path.join(dir, PLAN), body);
+  };
+  const edit = (rel, tool = 'Edit') => G.evaluate(G.normalise({ tool_name: tool, tool_input: { file_path: path.join(dir, rel), new_string: 'x', content: 'x' } }), dir, '.planning').map((h) => h.rule);
+  const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+
+  test('a new test file (not on disk yet) is not an edit of an existing test', () => {
+    plan('---\nfiles_modified: [src/login.js]\n---\n');
+    assert.deepEqual(edit('tests/new.test.js', 'Write'), []);
+    onDisk('tests/old.test.js');
+    assert.deepEqual(edit('tests/old.test.js', 'Write'), ['undeclared_test_edit'], 'overwriting an existing test still reports');
+  });
+
+  test('a Codex patch that adds a test file is new; one that updates an existing test reports', () => {
+    plan('---\nfiles_modified: [src/login.js]\n---\n');
+    onDisk('tests/old.test.js');
+    const patch = (verb, rel) => G.evaluate(G.normalise({ tool_name: 'apply_patch', tool_input: { command: `*** Begin Patch\n*** ${verb} File: ${rel}\n+x\n*** End Patch` } }), dir, '.planning').map((h) => h.rule);
+    assert.deepEqual(patch('Add', 'tests/old.test.js'), []);
+    assert.deepEqual(patch('Update', 'tests/old.test.js'), ['undeclared_test_edit']);
+  });
+
+  test('a test a task names in <files> is declared, even when files_modified leaves it out', () => {
+    plan('---\nfiles_modified: [src/login.js]\n---\n<task type="auto">\n  <name>t</name>\n  <files>src/login.js, tests/login.test.js</files>\n</task>\n<task type="auto">\n  <files>\n  - tests/session.test.js (extend)\n  </files>\n</task>\n');
+    onDisk('tests/login.test.js', 'tests/session.test.js', 'tests/other.test.js');
+    assert.deepEqual(edit('tests/login.test.js'), []);
+    assert.deepEqual(edit('tests/session.test.js'), []);
+    assert.deepEqual(edit('tests/other.test.js'), ['undeclared_test_edit']);
+  });
+
+  test('the legacy files-modified key, a block list, ./ prefixes and a declared directory', () => {
+    plan('---\nfiles-modified:\n  - ./tests/a.test.js\n  - tests/fixtures/\n---\n');
+    onDisk('tests/a.test.js', 'tests/fixtures/users.json', 'tests/b.test.js');
+    assert.deepEqual(edit('tests/a.test.js'), []);
+    assert.deepEqual(edit('tests/fixtures/users.json'), []);
+    assert.deepEqual(edit('tests/b.test.js'), ['undeclared_test_edit']);
+  });
+
+  test('an open quick task declares its own tests', () => {
+    plan('---\nfiles_modified: [src/login.js]\n---\n');
+    fs.mkdirSync(path.join(dir, '.planning', 'quick', '260101-fix'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.planning', 'quick', '260101-fix', '01-plan.md'), '---\nfiles_modified: [tests/quick.test.js]\n---\n');
+    onDisk('tests/quick.test.js');
+    assert.deepEqual(edit('tests/quick.test.js'), []);
+    fs.writeFileSync(path.join(dir, '.planning', 'quick', '260101-fix', '01-summary.md'), '# done\n');
+    assert.deepEqual(edit('tests/quick.test.js'), ['undeclared_test_edit'], 'a finished quick task declares nothing');
+  });
+
+  test('a file in the planning tree is never a test of the project', () => {
+    plan('---\nfiles_modified: [src/login.js]\n---\n');
+    onDisk('.planning/research/specs/auth.md');
+    assert.deepEqual(edit('.planning/research/specs/auth.md'), []);
+  });
+
+  test('a test created after the plan was written (its RED test, edited again) is new; one that existed then reports', (t) => {
+    if (git('--version').status !== 0) { t.skip('git is not installed'); return; }
+    git('init', '-q');
+    onDisk('tests/old.test.js');
+    git('add', '-A');
+    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'base');
+    const head = git('rev-parse', 'HEAD').stdout.trim();
+    plan(`---\nfiles_modified: [src/login.js]\nplanned_commit: ${head}\n---\n`);
+    onDisk('tests/red.test.js');
+    git('add', '-A');
+    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'test(03-01): red');
+    assert.deepEqual(edit('tests/red.test.js'), []);
+    assert.deepEqual(edit('tests/old.test.js'), ['undeclared_test_edit']);
   });
 });
 
@@ -145,8 +222,10 @@ describe('modes, through the hook process', () => {
     config('enforce');
     fs.writeFileSync(path.join(dir, '.planning', 'state.md'), '# State\n\n**Current Phase:** 3\n');
     fs.writeFileSync(path.join(dir, '.planning', 'phases', '03-auth', '03-01-plan.md'), '---\nphase: 03-auth\nfiles_modified: [src/login.js]\n---\n');
+    onDisk('tests/x.test.js');
     const r = run('claude', { cwd: dir, tool_name: 'Edit', tool_input: { file_path: path.join(dir, 'tests', 'x.test.js'), new_string: 'x' } });
     assert.equal(r.status, 0);
+    assert.deepEqual(guardLog().map((row) => [row.rule, row.action]), [['undeclared_test_edit', 'reported']]);
   });
 
   test('off: nothing at all', () => {

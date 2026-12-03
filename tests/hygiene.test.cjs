@@ -714,3 +714,44 @@ describe('hygiene — cache-context lifetime recommendation', () => {
     assert.equal(checkCachedContext(tmp).findings.some(x => /subagentPromptCacheTtl/.test(x.detail)), false);
   });
 });
+
+// ─── phase-state (field reports on 3.45.0) ──────────────────────────────────
+
+describe('hygiene — phase-state: each open phase and the one command that moves it on', () => {
+  let tmp;
+  const w = (rel, text) => { const f = path.join(tmp, '.planning', rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+  beforeEach(() => {
+    tmp = createTempProject();
+    w('roadmap.md', '# Roadmap\n\n- [x] **Phase 1: One** - done\n- [ ] **Phase 2: Two** - open\n- [ ] **Phase 3: Three** - later\n');
+    w('phases/01-one/01-01-plan.md', '---\nphase: 01-one\nplan: 01\n---\n');
+    w('phases/02-two/02-01-plan.md', '---\nphase: 02-two\nplan: 01\n---\n');
+    w('phases/02-two/02-01-summary.md', '---\nphase: 02-two\nplan: 01\n---\n');
+    w('phases/03-three/.gitkeep', '');
+  });
+  afterEach(() => cleanup(tmp));
+
+  test('a planned, unverified phase is a warn naming verify-phase; an unplanned one is info naming plan or remove; a ticked one is absent', () => {
+    const found = scanHygiene(tmp, {}).findings.filter(f => f.check === 'phase-state');
+    assert.deepEqual(found.map(f => [f.phase, f.severity, f.state, f.next]), [
+      ['02', 'warn', 'blocked', '/pan:verify-phase 2'],
+      ['03', 'info', 'unplanned', '/pan:plan-phase 3 (or /pan:remove-phase 3 if the phase is no longer wanted)'],
+    ]);
+    assert.ok(found.every(f => f.fixable === false), 'never auto-fixed: planning or removing a phase is the user\'s call');
+  });
+
+  test('clean --apply never touches a phase directory', () => {
+    const before = fs.readdirSync(path.join(tmp, '.planning', 'phases')).sort();
+    cleanHygiene(tmp, { apply: true });
+    assert.deepEqual(fs.readdirSync(path.join(tmp, '.planning', 'phases')).sort(), before);
+    assert.ok(fs.existsSync(path.join(tmp, '.planning', 'phases', '03-three')));
+  });
+
+  test('scan --format md prints the phase-state table', () => {
+    const r = runPanTools('hygiene scan --format md', tmp);
+    assert.equal(r.success, true, r.error);
+    assert.match(r.output, /### Phase state/);
+    assert.match(r.output, /\| \(root\) \| 02 \| blocked \| no_verification \| \/pan:verify-phase 2 \|/);
+    assert.match(r.output, /\| \(root\) \| 03 \| unplanned \| no_plans \| \/pan:plan-phase 3 /);
+    assert.doesNotMatch(r.output, /\| 01 \|/, 'a ticked phase is done');
+  });
+});

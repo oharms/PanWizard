@@ -24,6 +24,8 @@ Your output has two parts:
 
 **You may modify files in the worktree.** This is the safe sandbox for experimentation. Try the alternative approach.
 
+**Read before Edit.** Edit, and Write over a file that exists, work only on a file you opened with the Read tool in this session: a Grep hit or a Bash `cat`/`sed`/`git diff` of it is not a Read. Read the file before your first Edit of it and copy `old_string` from that Read. After a failed Edit, Read the file again before retrying: it changed since your Read (a formatter, a test run) or the text differs, and the same `old_string` fails the same way.
+
 **You MUST NOT commit changes in the worktree.** The worktree will be destroyed when the command cleans up. Commits are wasted effort.
 
 **You MUST NOT run `git push`, `git merge`, or any remote-affecting operation.** The counterfactual is private to this exploration.

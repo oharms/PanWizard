@@ -312,3 +312,99 @@ describe('the engine\'s test run is a code fact (V2)', () => {
     assert.deepEqual(r.lowered_by, ['test_run']);
   });
 });
+
+describe('every refusal names the one command that moves the phase on (field reports on 3.45.0)', () => {
+  test('no_plans is the only refusal on an unplanned phase, and names plan-phase or remove-phase', () => {
+    fs.rmSync(path.join(phaseDir, '03-01-plan.md'));
+    fs.rmSync(path.join(phaseDir, '03-01-summary.md'));
+    fs.rmSync(path.join(phaseDir, '03-verification.md'));
+    const g = G.phaseGate(dir, '3');
+    assert.deepEqual(codes(g), ['no_plans'], 'no verification is not a second refusal: there is nothing to verify');
+    assert.equal(g.next, '/pan:plan-phase 3 (or /pan:remove-phase 3 if the phase is no longer wanted)');
+    assert.equal(g.reasons[0].next, g.next);
+  });
+
+  test('no_verification names /pan:verify-phase N', () => {
+    fs.rmSync(path.join(phaseDir, '03-verification.md'));
+    assert.equal(G.phaseGate(dir, '3').next, '/pan:verify-phase 3');
+  });
+
+  test('missing_summary names /pan:exec-phase N; a clean phase names phase complete', () => {
+    assert.equal(G.phaseGate(dir, '3').next, 'pan-tools phase complete 3');
+    fs.rmSync(path.join(phaseDir, '03-01-summary.md'));
+    assert.match(G.phaseGate(dir, '3').next, /^\/pan:exec-phase 3 /);
+  });
+
+  test('phase complete refuses with the next command in its reason and as `next`', () => {
+    fs.rmSync(path.join(phaseDir, '03-verification.md'));
+    const r = pan('phase', 'complete', '3', '--no-commit');
+    assert.equal(r.status, 1);
+    const out = JSON.parse(r.stdout);
+    assert.equal(out.next, '/pan:verify-phase 3');
+    assert.match(out.reason, /next: \/pan:verify-phase 3$/);
+  });
+
+  test('the MCP merge request carries the next command when the gate refuses', () => {
+    fs.rmSync(path.join(phaseDir, '03-verification.md'));
+    const r = require('../pan-wizard-core/mcp/merge-gate.cjs').requestMerge(dir, { branch: 'pan/phase-3', phase: '3' });
+    assert.equal(r.gate.next, '/pan:verify-phase 3');
+  });
+
+  test('every gate code has its own next step', () => {
+    const all = ['no_plans', 'missing_summary', 'no_verification', 'verification_unreadable', 'verification_failed', 'human_needed_unapproved', 'verification_stale', 'reconcile_contradiction', 'test_failed', 'open_findings', 'stubs_found', 'integrity_violation'];
+    for (const code of all) assert.doesNotMatch(G.nextStep({ code }, '7'), /^pan-tools phase gate/, code);
+  });
+});
+
+describe('verification_stale names the cheap remedy only when it applies', () => {
+  let hasGit = true;
+  const git = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'pipe', encoding: 'utf-8' }).trim();
+  beforeEach(() => {
+    try {
+      git('init', '-q', '--initial-branch=main');
+      git('config', 'user.email', 't@example.com');
+      git('config', 'user.name', 'T');
+      write('src/login.js', '// logs in\nmodule.exports = () => 1;\n');
+      git('add', '-A');
+      git('commit', '-q', '-m', 'chore: base');
+      verification('passed', ['test_gate: passed', `verified_commit: ${git('rev-parse', 'HEAD')}`]);
+    } catch { hasGit = false; }
+  });
+
+  test('a committed comment-only change: verify refresh, and the gate still refuses', (t) => {
+    if (!hasGit) { t.skip('git unavailable'); return; }
+    write('src/login.js', '// logs the user in\nmodule.exports = () => 1;\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'docs: comment');
+    const g = G.phaseGate(dir, '3');
+    assert.deepEqual(codes(g), ['verification_stale']);
+    assert.equal(g.ok, false, 'refresh is the remedy, not a pass');
+    assert.equal(g.reasons[0].comment_only, true);
+    assert.match(g.next, /^pan-tools verify refresh 3 --reason "/);
+  });
+
+  test('a code change: /pan:verify-phase N', (t) => {
+    if (!hasGit) { t.skip('git unavailable'); return; }
+    write('src/login.js', '// logs in\nmodule.exports = () => 2;\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'fix: later change');
+    const g = G.phaseGate(dir, '3');
+    assert.equal(g.reasons[0].comment_only, false);
+    assert.match(g.next, /^\/pan:verify-phase 3 /);
+  });
+});
+
+describe('phaseStates — the open phases, each with its next command', () => {
+  test('a ticked phase is completed, an unplanned one is unplanned, a refused one is blocked', () => {
+    write('.planning/phases/04-billing/.gitkeep', '');
+    write('.planning/phases/02-setup/02-01-plan.md', '---\nphase: 02-setup\nplan: 01\n---\n');
+    write('.planning/roadmap.md', '# Roadmap\n\n- [x] **Phase 2: Setup** - done\n- [ ] **Phase 3: Auth** - log in\n- [ ] **Phase 4: Billing** - pay\n');
+    fs.rmSync(path.join(phaseDir, '03-verification.md'));
+    const s = G.phaseStates(dir);
+    assert.equal(s.completed, 1);
+    assert.deepEqual(s.phases.map((p) => [p.phase, p.state, p.next]), [
+      ['03', 'blocked', '/pan:verify-phase 3'],
+      ['04', 'unplanned', '/pan:plan-phase 4 (or /pan:remove-phase 4 if the phase is no longer wanted)'],
+    ]);
+  });
+});

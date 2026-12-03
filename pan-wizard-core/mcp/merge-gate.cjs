@@ -74,7 +74,7 @@ function requestMerge(cwd, opts = {}) {
   let gate = null;
   if (opts.phase != null && String(opts.phase).trim() !== '') {
     const g = require('../bin/lib/phase-gate.cjs').phaseGate(cwd, String(opts.phase).trim());
-    gate = g.error ? { phase: String(opts.phase), error: g.error } : { phase: g.phase, ok: g.ok, reasons: g.reasons.map((r) => r.code) };
+    gate = g.error ? { phase: String(opts.phase), error: g.error } : { phase: g.phase, ok: g.ok, reasons: g.reasons.map((r) => r.code), ...(g.ok ? {} : { next: g.next }) };
     verifyPass = !g.error && g.ok;
   }
   const record = {

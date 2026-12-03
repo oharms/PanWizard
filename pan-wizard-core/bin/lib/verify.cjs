@@ -247,6 +247,31 @@ function cmdVerifyPlanStructure(cwd, filePath, raw) {
   output(r, raw, r.valid ? 'valid' : 'invalid');
 }
 
+/**
+ * The test files a task's <files> names that the plan's files_modified (or the legacy
+ * files-modified) does not list, a declared directory (trailing /) covering its files.
+ * Field reports showed the pre-tool guard's undeclared_test_edit about a thousand times,
+ * partly from plans that named a test in a task and nowhere in the frontmatter.
+ */
+function undeclaredTaskTests(taskContent, fm) {
+  const { isTestFile } = require('./verify-integrity.cjs');
+  const norm = (p) => toPosix(String(p).trim().replace(/^["'`]|["'`]$/g, '')).replace(/^\.\//, '');
+  const raw = fm.files_modified !== undefined ? fm.files_modified : fm['files-modified'];
+  const declared = (Array.isArray(raw) ? raw : (raw ? String(raw).replace(/^\[|\]$/g, '').split(',') : [])).map(norm).filter(Boolean);
+  const out = [];
+  for (const m of taskContent.matchAll(/<files>([\s\S]*?)<\/files>/g)) {
+    for (const item of m[1].split(/[,\n]/)) {
+      // `- tests/a.test.ts (extend)` → tests/a.test.ts: a bullet, then the first word.
+      const word = item.trim().replace(/^[-*][ \t]+/, '').split(/\s+/)[0];
+      const p = word ? norm(word) : '';
+      if (!p || !/[./]/.test(p) || /[<>[\]{}]/.test(p) || !isTestFile(p)) continue;
+      if (declared.some((d) => d === p || (d.endsWith('/') && p.startsWith(d)))) continue;
+      if (!out.includes(p)) out.push(p);
+    }
+  }
+  return out;
+}
+
 /** A plan's structure check (cmdVerifyPlanStructure without the output). Pure. */
 function planStructure(content) {
   const fm = extractFrontmatter(content);
@@ -304,6 +329,9 @@ function planStructure(content) {
     }
     if (!hasDone) warnings.push(`Task '${taskName}' missing <done>`);
     if (!hasFiles) warnings.push(`Task '${taskName}' missing <files>`);
+    for (const t of undeclaredTaskTests(taskContent, fm)) {
+      warnings.push(`Task '${taskName}' names test file ${t} in <files> but files_modified does not list it: the executor treats a test outside files_modified as read-only, and the guard reports every edit to it`);
+    }
 
     tasks.push({ name: taskName, type: taskType, hasFiles, hasAction, hasVerify, hasDone });
   }

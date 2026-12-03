@@ -504,3 +504,24 @@ describe('feedback command: the note never reaches the shell unquoted', () => {
     for (const l of commands) assert.doesNotMatch(l, /--tool-errors/);
   });
 });
+
+describe('feedback report: the gate counts open, planned phases only (field reports on 3.45.0)', () => {
+  test('unplanned future phases and ticked phases are counted apart, not as refusals', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-fb-gate-'));
+    try {
+      const w = (rel, text) => { const f = path.join(dir, '.planning', rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); };
+      w('roadmap.md', '# Roadmap\n\n- [x] **Phase 1: One** - done\n- [ ] **Phase 2: Two** - open\n- [ ] **Phase 3: Three** - later\n- [ ] **Phase 4: Four** - later\n');
+      w('phases/01-one/01-01-plan.md', '---\nphase: 01-one\nplan: 01\n---\n');
+      w('phases/02-two/02-01-plan.md', '---\nphase: 02-two\nplan: 01\n---\n');
+      w('phases/02-two/02-01-summary.md', '---\nphase: 02-two\nplan: 01\n---\n');
+      w('phases/03-three/.gitkeep', '');
+      w('phases/04-four/.gitkeep', '');
+      const m = FB.collect(dir);
+      assert.equal(m.gate.phases, '<3', 'one open, planned phase');
+      assert.equal(m.gate.completed, '<3');
+      assert.equal(m.gate.unplanned, '<3');
+      assert.deepEqual(Object.keys(m.gate.refusals), ['no_verification'], 'no no_plans refusal for a phase nobody has reached');
+      assert.match(FB.render(m), /1 open phases|<3 open phases/);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+});

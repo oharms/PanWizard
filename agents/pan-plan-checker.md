@@ -611,6 +611,7 @@ Map errors/warnings to verification dimensions:
 - Decision `auto_select` names no option (error) → `task_completeness`, blocker
 - Decision without `auto_select` (warning) → no issue by itself: auto mode stops there for a human. Raise it as a warning only when the decision is reversible and low-stakes, so a default would let an unattended run continue
 - Task embeds a long code block in `<action>` (warning) → `scope_sanity`, warning: plans record decisions, not code
+- Task names a test file in `<files>` that `files_modified` does not list (warning) → `task_completeness`, warning: the executor may not edit an undeclared test, so the planner adds it to `files_modified`
 
 ## Step 3: Parse must_haves
 

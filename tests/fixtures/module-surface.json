@@ -692,6 +692,7 @@
     "checkHostMemoryRouting:function",
     "checkLegacyUppercase:function",
     "checkMemoryLogs:function",
+    "checkPhaseState:function",
     "checkPlanningFragment:function",
     "checkStaleReports:function",
     "checkStaleTraces:function",
@@ -703,6 +704,7 @@
     "codexHookStates:function",
     "compareVersions:function",
     "hostMemoryDir:function",
+    "renderScanMarkdown:function",
     "scanHygiene:function"
   ],
   "init.cjs": [
@@ -964,8 +966,11 @@
     "MODES:object",
     "cmdPhaseGate:function",
     "gateMode:function",
+    "nextStep:function",
     "phaseGate:function",
-    "recordGateOverride:function"
+    "phaseStates:function",
+    "recordGateOverride:function",
+    "tickedPhases:function"
   ],
   "phase-remove.cjs": [
     "cmdPhaseRemove:function",
@@ -1416,6 +1421,7 @@
     "commentSyntax:function",
     "committedFiles:function",
     "coveredFiles:function",
+    "refreshCheck:function",
     "refreshVerification:function",
     "reviewScope:function",
     "scopePhase:function",

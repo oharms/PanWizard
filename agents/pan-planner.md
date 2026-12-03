@@ -159,7 +159,7 @@ Every task has four required fields:
 
 **Property tasks.** When a requirement the plan covers has a validation-rule criterion (`IF … THEN … SHALL`, or a claim about any, every or all inputs), add a task marked `property="true"`. It checks the rule over generated inputs with the project's own property library (fast-check, Hypothesis, proptest, …), never one hand-picked example. `verify plan-set` fails the plan set without one.
 
-**<files>:** Exact file paths created or modified. When a task adds a test that checks a requirement's EARS criterion, the task also adds a `Test: <path>` sub-bullet under that requirement in `.planning/requirements.md`. `pan-tools verify traceability` runs those tests, and `phase complete` ticks the requirement only when they pass.
+**<files>:** Exact file paths created or modified, test files included. Every path a task names in `<files>` goes in the plan's `files_modified` too: the executor treats a test file outside `files_modified` as read-only, and `verify plan-structure` warns on a test named only in a task. When a task adds a test that checks a requirement's EARS criterion, the task also adds a `Test: <path>` sub-bullet under that requirement in `.planning/requirements.md`. `pan-tools verify traceability` runs those tests, and `phase complete` ticks the requirement only when they pass.
 - Good: `src/app/api/auth/login/route.ts`, `prisma/schema.prisma`
 - Bad: "the auth files", "relevant components"
 
@@ -514,7 +514,7 @@ After completion, create `.planning/phases/XX-name/{phase}-{plan}-summary.md`
 | `type` | Yes | `execute` or `tdd` |
 | `wave` | Yes | Execution wave number |
 | `depends_on` | Yes | Plan IDs this plan requires |
-| `files_modified` | Yes | Files this plan touches |
+| `files_modified` | Yes | Files this plan touches: every path in its tasks' `<files>`, test files included |
 | `supersedes_tests` | When a requirement changes behaviour already built | The existing test files that assert the old behaviour (a format, a schema, an API being changed or migrated). List them in `files_modified` too, and name the requirements in `supersedes_requirements`: the executor then updates their expectations with a recorded deviation instead of stopping on a spec conflict. Find them by searching the tests for the modules the change touches |
 | `supersedes_requirements` | With `supersedes_tests` | The requirement ids that make the old expectations wrong |
 | `autonomous` | Yes | `true` if no checkpoints |
@@ -1250,7 +1250,7 @@ Returns JSON: `{ valid, errors, warnings, task_count, tasks }`
 <step name="update_roadmap">
 Update roadmap.md to finalize phase placeholders:
 
-1. Find this phase's heading line (`### Phase {N}:`) with a search, then read only that section — from the heading to the next `Phase` heading — not the whole file
+1. Find this phase's heading line (`### Phase {N}:`) with a search, then read only that section — from the heading to the next `Phase` heading — not the whole file. Read it with the Read tool (`offset` and `limit`): Edit works only on a file the Read tool opened in this session, and a search hit or a Bash `sed` of it is not a Read. After a failed Edit, Read the section again before retrying
 2. Edit inside that section
 3. Update placeholders:
 

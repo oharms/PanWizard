@@ -710,11 +710,11 @@ COMPLETION_EXIT=$?
 
 | Result | Action |
 |---|---|
-| exit 1, `error: phase_gate_refused` (`workflow.phase_gate: enforce`) | The phase was NOT marked complete. Show each `gate.reasons` entry (`code`: `detail`) with its fix, and stop: no commit, no auto-advance. The user may complete anyway with a reason (below) |
+| exit 1, `error: phase_gate_refused` (`workflow.phase_gate: enforce`) | The phase was NOT marked complete. Show each `gate.reasons` entry (`code`: `detail`) with its `next` command, then the top-level `next`, and stop: no commit, no auto-advance. Running `phase complete` again before that command has run meets the same refusal. The user may complete anyway with a reason (below) |
 | exit 0, `gate.ok` false (`workflow.phase_gate: warn`) | The phase was marked complete. Show the reasons as warnings, run the rest of this step, and do NOT auto-advance (`offer_next` reads `GATE_OK`) |
 | exit 0, `gate.ok` true | Continue |
 
-**A `verification_stale` refusal over comment edits.** When the files in `changed_since` changed only in comments or blank lines (a typo fixed in a comment after the verifier passed), move the verification forward instead of re-verifying, then run `phase complete` again:
+**A `verification_stale` refusal over comment edits.** When the reason carries `comment_only: true` (the files in `changed_since` changed only in comments or blank lines, committed: a typo fixed in a comment after the verifier passed), move the verification forward instead of re-verifying, then run `phase complete` again:
 ```bash
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs verify refresh "${PHASE_NUMBER}" --reason "<what the comment change was>"
 ```

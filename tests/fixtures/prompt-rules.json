@@ -1729,6 +1729,12 @@
    "baseline": false
   },
   {
+   "id": "commands/pan/hygiene:5db80ee2",
+   "file": "commands/pan/hygiene.md",
+   "text": "every open phase (not ticked in the roadmap) the phase gate would refuse, with the one command that moves it on (`phase-state`): no plans → `/pan:plan-phase N` or `/pan:remove-phase N`; plans without summaries → `/pan:exec-phase N`; no verification → `/pan:verify-phase N`; a stale verification → `pan-tools verify refresh N --reason \"…\"` when only comments changed, else `/pan:verify-phase N`. Report-only: hygiene never plans, removes or re-verifies a phase.",
+   "baseline": false
+  },
+  {
    "id": "commands/pan/hygiene:e0608fd9",
    "file": "commands/pan/hygiene.md",
    "text": "**Always state which trees were scanned** — read `roots_scanned[]` and name them. If `summary.total` is 0, report \"Project is clean and aligned\" *together with* the list of trees that were read. A clean verdict without its scope is what let stale debris hide in an unscanned track; never report one without the other.",
@@ -1747,9 +1753,9 @@
    "baseline": true
   },
   {
-   "id": "commands/pan/hygiene:a8a84847",
+   "id": "commands/pan/hygiene:fe43376b",
    "file": "commands/pan/hygiene.md",
-   "text": "Summarize: the trees scanned, fixes executed / failed / left manual (attributed per track), plus the installer command if version drift remains. If a `cache-context` finding appeared, state the token cost its detail names and who pays it: state.md is re-read on **every** agent call, the project's largest recurring expense, while roadmap.md and requirements.md cost only when the roadmapper or milestone work reads them whole. If a `host-memory` finding appeared, name the index and the lines it flags so the user can tidy them: Claude Code loads only the head of that index, and PAN never edits it. If a `host-memory-routing` finding appeared, name the file and suggest the user read it and delete what is out of date: such a note can outweigh the project's AGENTS.md. Recommend re-running `/pan:hygiene` after the installer to confirm alignment.",
+   "text": "Summarize: the trees scanned, the phases still waiting on a command (from `phase-state`), fixes executed / failed / left manual (attributed per track), plus the installer command if version drift remains. If a `cache-context` finding appeared, state the token cost its detail names and who pays it: state.md is re-read on **every** agent call, the project's largest recurring expense, while roadmap.md and requirements.md cost only when the roadmapper or milestone work reads them whole. If a `host-memory` finding appeared, name the index and the lines it flags so the user can tidy them: Claude Code loads only the head of that index, and PAN never edits it. If a `host-memory-routing` finding appeared, name the file and suggest the user read it and delete what is out of date: such a note can outweigh the project's AGENTS.md. Recommend re-running `/pan:hygiene` after the installer to confirm alignment.",
    "baseline": false
   },
   {

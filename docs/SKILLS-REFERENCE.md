@@ -422,7 +422,7 @@ Resume work from previous session with full context restoration
 | `/pan:feedback` | Bash | Print a privacy-safe report of what PAN learned on this project, to paste into a GitHub issue for the PAN developers (nothing is sent) |
 | `/pan:health` | Read, Bash, Write, AskUserQuestion | Diagnose planning directory health and optionally repair issues |
 | `/pan:help` | *(none)* | Show available PAN commands and usage guide |
-| `/pan:hygiene` | Read, Bash, AskUserQuestion | Scan the project for PAN version drift and stale artifacts (legacy filenames, memory bloat and stale entries, poisoned ledgers, trace debris, oversized planning files) and apply safe cleanups |
+| `/pan:hygiene` | Read, Bash, AskUserQuestion | Scan the project for PAN version drift, stale artifacts (legacy filenames, memory bloat and stale entries, poisoned ledgers, trace debris, oversized planning files) and phases the gate would refuse, and apply safe cleanups |
 | `/pan:local` | Bash, AskUserQuestion | Use a coding model on your own computer for PAN's code-writing (Ollama, LM Studio) |
 | `/pan:patches` | Read, Write, Edit, Bash, Glob, Grep, AskUserQuestion | Reapply local modifications after a PAN update |
 | `/pan:settings` | Read, Write, Bash, AskUserQuestion | Configure PAN workflow toggles and model profile |
@@ -480,7 +480,7 @@ Show available PAN commands and usage guide
 
 #### /pan:hygiene
 
-Scan the project for PAN version drift and stale artifacts (legacy filenames, memory bloat and stale entries, poisoned ledgers, trace debris, oversized planning files) and apply safe cleanups
+Scan the project for PAN version drift, stale artifacts (legacy filenames, memory bloat and stale entries, poisoned ledgers, trace debris, oversized planning files) and phases the gate would refuse, and apply safe cleanups
 
 ```text
 /pan:hygiene [--apply] [--trace-age-days N] [--all-tracks] [--track <name>]
@@ -488,7 +488,7 @@ Scan the project for PAN version drift and stale artifacts (legacy filenames, me
 
 **Tools:** Read, Bash, AskUserQuestion  
 **Group:** System  
-**Lines:** 84
+**Lines:** 95
 
 #### /pan:local
 

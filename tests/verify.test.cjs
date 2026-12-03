@@ -1343,6 +1343,44 @@ describe('verify plan-structure — decisions, not code (M32)', () => {
   });
 });
 
+// ── A test named in a task but not in files_modified (field reports, 2026-12) ──
+// The executor treats a test outside files_modified as read-only and the pre-tool guard
+// reports every edit to one; plans that named a test only in a task's <files> made both
+// misfire. The structure check warns so the planner declares it.
+describe('verify plan-structure: a task\'s test file must be in files_modified', () => {
+  let tmpDir;
+  beforeEach(() => { tmpDir = createTempProject(); });
+  afterEach(() => { cleanup(tmpDir); });
+
+  const planWith = (filesModified, files) => [
+    '---', 'phase: 01', 'plan: 01', 'type: execute', 'wave: 1', 'depends_on: []', `files_modified: ${filesModified}`,
+    'autonomous: true', 'must_haves:', '  truths: []', '---', '<tasks>', '<task type="auto">', '<name>Build the parser</name>',
+    `<files>${files}</files>`, '<action>Create parse().</action>', '<verify>npm test</verify>', '<done>parse() returns tokens</done>', '</task>', '</tasks>',
+  ].join('\n');
+  const check = (content) => {
+    const dir = path.join(tmpDir, '.planning', 'phases', '01-parse');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, '01-01-plan.md'), content);
+    return JSON.parse(runPanTools('verify plan-structure .planning/phases/01-parse/01-01-plan.md', tmpDir).output);
+  };
+  const undeclared = (out) => out.warnings.filter((w) => /in <files> but files_modified does not list it/.test(w));
+
+  test('a test file named only in <files> is a warning that names it', () => {
+    const out = check(planWith('[src/parse.ts]', 'src/parse.ts, tests/parse.test.ts'));
+    assert.strictEqual(out.valid, true, 'a warning, not an error');
+    const w = undeclared(out);
+    assert.strictEqual(w.length, 1, out.warnings.join('\n'));
+    assert.match(w[0], /Build the parser/);
+    assert.match(w[0], /tests\/parse\.test\.ts/);
+  });
+
+  test('a declared test, a declared test directory and a source-only task pass', () => {
+    assert.deepStrictEqual(undeclared(check(planWith('[src/parse.ts, ./tests/parse.test.ts]', 'src/parse.ts, tests/parse.test.ts'))), []);
+    assert.deepStrictEqual(undeclared(check(planWith('[src/parse.ts, tests/]', 'src/parse.ts, tests/parse.test.ts'))), []);
+    assert.deepStrictEqual(undeclared(check(planWith('[src/parse.ts]', 'src/parse.ts'))), []);
+  });
+});
+
 // ── Truncated plans (market-ideas M47, MI-130) ──────────────────────────────────
 // A runtime caps tool output, and a ~450-line plan was cut off mid-tag while the
 // write reported success (gsd-core v1.18.0). The structure check must call it broken.

@@ -1464,13 +1464,14 @@ async function main() {
         traceAgeDays: getArgValue(args, '--trace-age-days'),
         apply: args.includes('--apply'),
         allTracks,
+        format: getArgValue(args, '--format') || undefined,
       };
       if (subcommand === 'scan') {
         hygiene.cmdHygieneScan(cwd, hygieneOpts, raw);
       } else if (subcommand === 'clean') {
         hygiene.cmdHygieneClean(cwd, hygieneOpts, raw);
       } else {
-        error('Unknown hygiene subcommand. Available: scan, clean [--apply] [--trace-age-days N] [--all-tracks] [--track <name>]');
+        error('Unknown hygiene subcommand. Available: scan [--format md], clean [--apply] [--trace-age-days N] [--all-tracks] [--track <name>]');
       }
       break;
     }

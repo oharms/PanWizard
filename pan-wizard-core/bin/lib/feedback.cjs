@@ -212,27 +212,39 @@ function collectConfig(cwd) {
   return { values: out, other_keys: small(other) };
 }
 
-/** The phase gate as it stands now (not windowed), with the commit log read once for all phases. */
+/**
+ * The phase gate as it stands now (not windowed), with the commit log read once for all
+ * phases. Only open, planned phases count: a phase the roadmap has ticked is done (its
+ * verification going stale as later phases change the code is expected), and a phase
+ * with no plans is not started. On 3.45.0 both were counted as refusals, so a roadmap
+ * of unplanned future phases read as hundreds of `no_plans` and `no_verification`
+ * refusals nobody had met. They are counted as `completed` and `unplanned` instead.
+ */
 function collectGate(cwd, dirs) {
-  const { phaseGate } = require('./phase-gate.cjs');
+  const { phaseGate, tickedPhases } = require('./phase-gate.cjs');
   const { withCommitLogCache } = require('./verify-scope.cjs');
   const refusals = {};
   const notChecked = {};
+  const ticked = tickedPhases(cwd);
   let phases = 0;
   let ok = 0;
+  let completed = 0;
+  let unplanned = 0;
   withCommitLogCache(() => {
     for (const d of dirs.slice(0, 200)) {
       if (!d.num) continue;
+      if (ticked.has(d.num.replace(/^0+(?=\d)/, ''))) { completed++; continue; }
       let g;
       try { g = phaseGate(cwd, d.num, { mode: 'warn' }); } catch { continue; }
       if (!g || g.error) continue;
+      if (g.reasons.some((r) => r.code === 'no_plans')) { unplanned++; continue; }
       phases++;
       if (g.ok) ok++;
       for (const r of g.reasons || []) bump(refusals, inVocab(r.code, GATE_CODES));
       for (const n of g.not_checked || []) bump(notChecked, inVocab(n.check, GATE_CHECKS));
     }
   });
-  return { phases, ok, refusals, not_checked: notChecked };
+  return { phases, ok, completed, unplanned, refusals, not_checked: notChecked };
 }
 
 function collectJudges(cwd, agents, since) {
@@ -474,7 +486,7 @@ function collect(cwd, opts = {}) {
   };
   m.suggestions = suggestions(m);
   // Coarsen the counts the suggestions needed exact.
-  m.gate = { phases: small(m.gate.phases), ok: small(m.gate.ok), refusals: coarse(m.gate.refusals), not_checked: coarse(m.gate.not_checked) };
+  m.gate = { phases: small(m.gate.phases), ok: small(m.gate.ok), completed: small(m.gate.completed), unplanned: small(m.gate.unplanned), refusals: coarse(m.gate.refusals), not_checked: coarse(m.gate.not_checked) };
   for (const j of Object.values(m.judges)) {
     j.verdicts = small(j.verdicts); j.findings = small(j.findings); j.suppressed = small(j.suppressed); j.returned = small(j.returned);
     j.outcomes = coarse(j.outcomes); j.by_severity = coarse(j.by_severity); j.lowered_by = coarse(j.lowered_by);
@@ -499,8 +511,8 @@ function render(m, opts = {}) {
   L.push('', 'Built on your machine from counts, codes and PAN\'s own names only. Nothing was sent. Read it, then share it if you want to.', '');
   const cfg = Object.entries(m.config.values).map(([k, v]) => `${k}=${v}`).join(' · ');
   L.push(`**Settings:** ${cfg || 'defaults'}${m.config.other_keys ? ` · other keys set: ${m.config.other_keys}` : ''}`, '');
-  if (m.gate.phases) {
-    L.push('### Phase gate', `${m.gate.phases} phases, ${m.gate.ok} would complete now. Refusals: ${pairs(m.gate.refusals)}. Not checked: ${pairs(m.gate.not_checked)}.`, '');
+  if (m.gate.phases || m.gate.completed || m.gate.unplanned) {
+    L.push('### Phase gate', `${m.gate.phases} open phases, ${m.gate.ok} would complete now (${m.gate.completed || 0} completed, ${m.gate.unplanned || 0} not yet planned, not counted). Refusals: ${pairs(m.gate.refusals)}. Not checked: ${pairs(m.gate.not_checked)}.`, '');
   }
   const judgeRows = [];
   for (const [agent, j] of Object.entries(m.judges)) {
@@ -555,7 +567,7 @@ function templateWords() {
     env: { os: 'linux', node: 22 },
     window: { from: '2026-W01', to: '2026-W02', days: DEFAULT_DAYS },
     config: { values: { model_profile: 'balanced' }, other_keys: 3 },
-    gate: { phases: 3, ok: 3, refusals: { no_plans: 3 }, not_checked: { tests: 3 } },
+    gate: { phases: 3, ok: 3, completed: 3, unplanned: 3, refusals: { missing_summary: 3 }, not_checked: { tests: 3 } },
     judges: { 'pan-reviewer': { verdicts: 3, outcomes: counts, findings: 3, by_class: { quality: { total: 3, fixed: 3, deferred: 3, dismissed: 3, decision: 3, open: 3 } }, by_severity: counts, suppressed: 3, returned: 3, lowered_by: { test_gate: 3 } } },
     execution: { test: { runs: 3, by_status: { passed: 3 }, by_source: { config: 3 }, regressions: 3, preexisting: 3, timed_out: 3 }, mutation: { reports: 3, score: { '<50%': 3 } } },
     cost: { total: '$1–2', by_agent: { main: '$1–2' }, by_tier: { mid: '$1–2' }, budget: counts, forecast: { checked: 3, below_p10: 3, within: 3, above_p90: 3 } },

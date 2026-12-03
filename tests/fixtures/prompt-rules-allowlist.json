@@ -164,8 +164,12 @@
     "reason": "Project memory routing (ADR-0050): host-memory-routing is read-only in code; checkHostMemoryRouting writes nothing and returns fixable:false findings that name the file and rule ids, never the note text (tests/project-memory-routing.test.cjs, hygiene H-12)."
   },
   {
-    "id": "commands/pan/hygiene:a8a84847",
-    "reason": "The summary step gained the host-memory-routing sentence (ADR-0050); the \"PAN never edits it\" clause it already held is enforced in code: the host-memory checks only read (tests/hygiene.test.cjs host-memory, tests/project-memory-routing.test.cjs H-12)."
+    "id": "commands/pan/hygiene:fe43376b",
+    "reason": "The summary step gained the host-memory-routing sentence (ADR-0050); the \"PAN never edits it\" clause it already held is enforced in code: the host-memory checks only read (tests/hygiene.test.cjs host-memory, tests/project-memory-routing.test.cjs H-12). The phase-state clause added to it reports what scanHygiene returns: phase-state findings are fixable:false and cleanHygiene leaves every phase directory alone (tests/hygiene.test.cjs phase-state)."
+  },
+  {
+    "id": "commands/pan/hygiene:5db80ee2",
+    "reason": "Phase state (field reports on 3.45.0): the next command per refusal is produced in code by phase-gate.cjs nextStep and phaseStates, and \"report-only\" is enforced in code: checkPhaseState returns fixable:false findings and hygiene clean --apply leaves every phase directory alone (tests/phase-gate.test.cjs, tests/hygiene.test.cjs phase-state)."
   },
   {
     "id": "commands/pan/focus-auto:b393bb2b",

@@ -46,6 +46,8 @@ When multiple independent reads, greps, or analyses are needed BEFORE you edit, 
 - Shell commands that mutate state (git commits, file moves)
 
 Batch reads, serialize writes. One mutation at a time even when investigating in parallel.
+
+**Read before Edit.** Edit, and Write over a file that exists, work only on a file you opened with the Read tool in this session: a Grep hit or a Bash `cat`/`sed`/`git diff` of it is not a Read. Read the file before your first Edit of it and copy `old_string` from that Read. After a failed Edit, Read the file again before retrying: it changed since your Read (a formatter, a test run, another agent) or the text differs, and the same `old_string` fails the same way.
 </parallel_tool_use>
 
 <execution_flow>

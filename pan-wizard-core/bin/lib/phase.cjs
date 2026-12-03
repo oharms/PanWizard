@@ -1004,7 +1004,9 @@ function cmdPhaseComplete(cwd, phaseNum, raw, opts) {
   let gateOverride = null;
   if (!gate.error && !gate.ok) {
     if (gate.mode === 'enforce' && !force) {
-      output({ error: 'phase_gate_refused', reason: gate.reasons.map((r) => `${r.code}: ${r.detail}`).join(' | '), gate }, raw);
+      // `next` is the one command that moves the phase on; running `phase complete`
+      // again before it only meets the same refusal.
+      output({ error: 'phase_gate_refused', reason: `${gate.reasons.map((r) => `${r.code}: ${r.detail}`).join(' | ')} — next: ${gate.next}`, next: gate.next, gate }, raw);
       return;
     }
     if (force) gateOverride = recordGateOverride(cwd, gate, forceReason);

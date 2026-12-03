@@ -15,8 +15,10 @@
 //   judge_write           a judge (verifier, reviewer, plan-checker, design-checker)
 //                         writing outside the planning tree; the payload names the
 //                         agent (`agent_type`) only on hosts that say so
-//   undeclared_test_edit  a test file the phase in flight does not declare in any
-//                         unfinished plan's files_modified
+//   undeclared_test_edit  an existing test file the phase in flight does not declare:
+//                         not in any unfinished plan's files_modified or task <files>
+//                         (nor an open quick task's); a new test (absent on disk, or
+//                         absent at the plans' planned_commit) is not an edit of one
 //   unrouted_write        only when config.json `instructions.routing` is `exclusive`: a
 //                         write outside the planning tree while no PAN unit of work is in
 //                         flight (no unfinished plan in the current phase, no open quick
@@ -137,8 +139,8 @@ function normalise(payload) {
   if (/\*\*\* (?:Add|Update) File: /.test(command)) {
     let cur = null;
     for (const line of command.split(/\r?\n/)) {
-      const m = line.match(/^\*\*\* (?:Add|Update) File: (.+)$/);
-      if (m) { cur = { path: m[1].trim(), text: '' }; writes.push(cur); continue; }
+      const m = line.match(/^\*\*\* (Add|Update) File: (.+)$/);
+      if (m) { cur = { path: m[2].trim(), text: '', add: m[1] === 'Add' }; writes.push(cur); continue; }
       if (cur && line.startsWith('+')) cur.text += line.slice(1) + '\n';
     }
   }
@@ -157,8 +159,53 @@ function isTestFile(r) {
   return TEST_PATH_RE.test(r) || TEST_FILE_RE.test(r);
 }
 
-/** files_modified of the unfinished plans of the phase state.md names, or null when none is in flight. */
-function declaredFiles(projectDir, planningRel) {
+/** A declared path as the guard compares it: POSIX, no leading `./`, no quotes or backticks. */
+function normDeclared(p) {
+  return String(p).trim().replace(/^["'`]|["'`]$/g, '').replace(/\\/g, '/').replace(/^\.\//, '');
+}
+
+/**
+ * The files one plan declares: frontmatter `files_modified` (or the legacy
+ * `files-modified`), inline or as a block list, and every task's `<files>` entry.
+ * A planner that lists a test only in a task's <files> still declared it: the guard
+ * reported every edit to such a test before it read <files>.
+ */
+function planDeclares(text, out) {
+  const fm = text.match(/^---\n([\s\S]*?)\n---/);
+  if (fm) {
+    const inline = fm[1].match(/^files[_-]modified:[ \t]*\[([^\]]*)\]/m);
+    if (inline) inline[1].split(',').map(normDeclared).filter(Boolean).forEach((x) => out.add(x));
+    const block = fm[1].match(/^files[_-]modified:[ \t]*\n((?:[ \t]+-.*\n?)+)/m);
+    if (block) block[1].split('\n').map((l) => normDeclared(l.replace(/^[ \t]+-[ \t]*/, ''))).filter(Boolean).forEach((x) => out.add(x));
+  }
+  for (const m of text.matchAll(/<files>([\s\S]*?)<\/files>/g)) {
+    for (const item of m[1].split(/[,\n]/)) {
+      // `- src/a.ts (new)` → src/a.ts: a bullet, then the first word.
+      const word = item.trim().replace(/^[-*][ \t]+/, '').split(/\s+/)[0];
+      const p = word ? normDeclared(word) : '';
+      if (p && /[./]/.test(p) && !/[<>[\]{}]/.test(p)) out.add(p);
+    }
+  }
+  const pc = fm && fm[1].match(/^planned_commit:[ \t]*["']?([0-9a-f]{7,40})\b/mi);
+  return pc ? pc[1] : null;
+}
+
+/** The unfinished plans (a plan file with no summary) of one directory, as their texts. */
+function unfinishedPlans(dir) {
+  const names = fs.readdirSync(dir);
+  // Any case: an older layout wrote -PLAN.md / -SUMMARY.md.
+  const done = new Set(names.filter((n) => /-summary\.md$/i.test(n)).map((n) => n.toLowerCase().replace(/-summary\.md$/, '')));
+  return names.filter((x) => /-plan\.md$/i.test(x) && !done.has(x.toLowerCase().replace(/-plan\.md$/, '')))
+    .map((n) => fs.readFileSync(path.join(dir, n), 'utf8').replace(/\r\n/g, '\n'));
+}
+
+/**
+ * The phase in flight: `{declared, commits}` over the unfinished plans of the phase
+ * state.md names, or null when none is in flight. `declared` also takes in what the
+ * open quick tasks (focus cycles among them) declare, since their executor works in
+ * the same tree; `commits` are the plans' `planned_commit`s.
+ */
+function phaseInFlight(projectDir, planningRel) {
   let state;
   try { state = fs.readFileSync(path.join(projectDir, planningRel, 'state.md'), 'utf8'); } catch { return null; }
   // Every decimal level and a letter suffix (29.4.1, 12A): a nested phase is a phase of its own,
@@ -171,24 +218,56 @@ function declaredFiles(projectDir, planningRel) {
   let dir;
   try { dir = fs.readdirSync(phasesDir).find((d) => { const n = d.match(/^(\d+[A-Z]?(?:\.\d+)*)-/i); return n && canon(n[1]) === want; }); } catch { return null; }
   if (!dir) return null;
-  const full = path.join(phasesDir, dir);
-  const names = fs.readdirSync(full);
-  // Any case: an older layout wrote -PLAN.md / -SUMMARY.md.
-  const done = new Set(names.filter((n) => /-summary\.md$/i.test(n)).map((n) => n.toLowerCase().replace(/-summary\.md$/, '')));
-  const out = new Set();
-  let plans = 0;
-  for (const n of names.filter((x) => /-plan\.md$/i.test(x))) {
-    if (done.has(n.toLowerCase().replace(/-plan\.md$/, ''))) continue;
-    plans++;
-    const text = fs.readFileSync(path.join(full, n), 'utf8').replace(/\r\n/g, '\n');
-    const fm = text.match(/^---\n([\s\S]*?)\n---/);
-    if (!fm) continue;
-    const inline = fm[1].match(/^files_modified:[ \t]*\[([^\]]*)\]/m);
-    if (inline) inline[1].split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean).forEach((f) => out.add(f.replace(/^\.\//, '')));
-    const block = fm[1].match(/^files_modified:[ \t]*\n((?:[ \t]+-.*\n?)+)/m);
-    if (block) block[1].split('\n').map((l) => l.replace(/^[ \t]+-[ \t]*/, '').trim().replace(/^["']|["']$/g, '')).filter(Boolean).forEach((f) => out.add(f.replace(/^\.\//, '')));
+  const plans = unfinishedPlans(path.join(phasesDir, dir));
+  if (!plans.length) return null;
+  const declared = new Set();
+  const commits = [];
+  for (const text of plans) { const c = planDeclares(text, declared); if (c) commits.push(c); }
+  const quick = path.join(projectDir, planningRel, 'quick');
+  let tasks = [];
+  try { tasks = fs.readdirSync(quick); } catch { /* no quick tasks */ }
+  for (const t of tasks) {
+    let open = [];
+    try { open = unfinishedPlans(path.join(quick, t)); } catch { continue; }
+    for (const text of open) planDeclares(text, declared);
   }
-  return plans ? out : null;
+  return { declared, commits };
+}
+
+/** files_modified of the unfinished plans of the phase state.md names, or null when none is in flight. */
+function declaredFiles(projectDir, planningRel) {
+  const f = phaseInFlight(projectDir, planningRel);
+  return f ? f.declared : null;
+}
+
+function isDeclared(r, declared) {
+  for (const d of declared) if (d === r || (d.endsWith('/') && r.startsWith(d))) return true;
+  return false;
+}
+
+/**
+ * Whether a test file is new to the work in flight, so writing it weakens nothing: a
+ * Codex patch that adds it, a file not on disk yet, or one absent at every
+ * `planned_commit` of the unfinished plans (the plan's own RED test, edited again in
+ * GREEN). Anything it cannot read counts as an existing test: the rule only reports.
+ */
+function isNewTest(projectDir, r, w, commits) {
+  if (w.add) return true;
+  if (!fs.existsSync(path.join(projectDir, r))) return true;
+  if (!commits.length) return false;
+  try {
+    const input = commits.map((c) => `${c}^{commit}\n${c}:./${r}\n`).join('');
+    const res = require('child_process').spawnSync('git', ['cat-file', '--batch-check'], { cwd: projectDir, input, encoding: 'utf8', timeout: 3000, windowsHide: true });
+    if (res.status !== 0 || typeof res.stdout !== 'string') return false;
+    const lines = res.stdout.trim().split(/\r?\n/);
+    let known = 0;
+    for (let i = 0; i < commits.length; i++) {
+      if (/ missing$/.test(lines[2 * i] || ' missing')) continue; // a planned_commit this clone lacks says nothing
+      known++;
+      if (!/ missing$/.test(lines[2 * i + 1] || ' missing')) return false; // the test existed when the plan was written
+    }
+    return known > 0;
+  } catch { return false; }
 }
 
 /** A routing_exempt glob as a RegExp over project-relative POSIX paths (`*`, `**`, `?`). */
@@ -240,7 +319,8 @@ function unroutedWrites(call, projectDir, planningRel, cfg) {
 /** The rule matches for one normalised call. */
 function evaluate(call, projectDir, planningRel, cfg = {}) {
   const hits = [];
-  const declared = call.writes.length ? declaredFiles(projectDir, planningRel) : null;
+  const flight = call.writes.length ? phaseInFlight(projectDir, planningRel) : null;
+  const inPlanning = (r) => r === planningRel || r.startsWith(`${planningRel}/`);
   const ownState = new Set([`${planningRel}/state.md`, `${planningRel}/findings.jsonl`, `${planningRel}/metrics/tokens.jsonl`]);
   for (const w of call.writes) {
     const r = rel(projectDir, w.path);
@@ -248,7 +328,9 @@ function evaluate(call, projectDir, planningRel, cfg = {}) {
     if (!r) continue;
     if (ownState.has(r)) hits.push({ rule: 'state_write', path: r });
     if (call.agent && JUDGES.has(call.agent) && !(r === planningRel || r.startsWith(`${planningRel}/`))) hits.push({ rule: 'judge_write', path: r, agent: call.agent });
-    if (declared && isTestFile(r) && !declared.has(r)) hits.push({ rule: 'undeclared_test_edit', path: r });
+    if (flight && isTestFile(r) && !inPlanning(r) && !isDeclared(r, flight.declared) && !isNewTest(projectDir, r, w, flight.commits)) {
+      hits.push({ rule: 'undeclared_test_edit', path: r });
+    }
   }
   hits.push(...unroutedWrites(call, projectDir, planningRel, cfg));
   return hits;
@@ -323,4 +405,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { normalise, evaluate, decide, hasSecret, declaredFiles, isTestFile, hostOf, deferToClaudeRegistration, workInFlight, globRe };
+module.exports = { normalise, evaluate, decide, hasSecret, declaredFiles, phaseInFlight, isNewTest, isTestFile, hostOf, deferToClaudeRegistration, workInFlight, globRe };

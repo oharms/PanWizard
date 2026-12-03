@@ -905,6 +905,35 @@ function roadmapCompactionAvailable(cwd) {
   return require('./roadmap-compact.cjs').roadmapCompactionAvailable(cwd);
 }
 
+/**
+ * Phase state: every open phase (not ticked in the roadmap) the phase gate would
+ * refuse, with the single command that moves it on. Report-only, never fixable:
+ * planning, removing or re-verifying a phase is the user's call, so `hygiene clean`
+ * never touches a phase. Field reports on 3.45.0 showed projects holding dozens of
+ * unplanned or unverified phase directories, each one a gate refusal waiting.
+ * A phase with no plans is `info` (it may simply not be reached yet); a planned
+ * phase the gate refuses is `warn`; a phase that would pass is `info` too, naming
+ * `phase complete`.
+ */
+function checkPhaseState(cwd) {
+  const findings = [];
+  let states;
+  try { states = require('./phase-gate.cjs').phaseStates(cwd); } catch { return { findings }; }
+  for (const s of states.phases) {
+    const severity = s.state === 'blocked' ? 'warn' : 'info';
+    const what = s.state === 'ready' ? 'ready to complete'
+      : s.state === 'unplanned' ? 'not planned'
+        : `blocked by ${s.blocked_by.join(', ')}`;
+    const f = mkFinding('phase-state', severity, planningRel('phases', s.directory), `phase ${s.phase}: ${what} — next: ${s.next}`, null);
+    f.phase = s.phase;
+    f.state = s.state;
+    f.blocked_by = s.blocked_by;
+    f.next = s.next;
+    findings.push(f);
+  }
+  return { findings };
+}
+
 /** H-7: fragment .planning — artifacts present but no project spine. Report-only. */
 function checkPlanningFragment(cwd) {
   const findings = [];
@@ -976,6 +1005,7 @@ function scanOneRoot(cwd, root, opts) {
       ...checkCachedContext(cwd).findings,
       ...checkFocusStale(cwd).findings,
       ...checkDurableState(cwd).findings,
+      ...checkPhaseState(cwd).findings,
     ];
     for (const f of findings) f.track = root.name;
     return { findings, planning_exists: fragment.planning_exists !== false };
@@ -1221,8 +1251,39 @@ function renderScope(result) {
   return `Scanned planning root: ${result.planning_root}${via}${missing}`;
 }
 
+/**
+ * The scan as markdown (`hygiene scan --format md`): the phase-state table first (one
+ * row per open phase, with the one command that moves it on), then the other findings.
+ * What `/pan:hygiene` shows.
+ */
+function renderScanMarkdown(result) {
+  const cell = (v) => String(v == null ? '' : v).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+  const L = ['## PAN hygiene scan', '', renderScope(result), ''];
+  const phases = result.findings.filter((f) => f.check === 'phase-state');
+  const rest = result.findings.filter((f) => f.check !== 'phase-state');
+  L.push('### Phase state', '');
+  if (phases.length) {
+    L.push('Each open phase the roadmap has not ticked, and the one command that moves it on. Nothing here is changed for you.', '');
+    L.push('| Track | Phase | State | Blocked by | Next |', '|---|---|---|---|---|');
+    for (const f of phases) L.push(`| ${cell(f.track || '(root)')} | ${cell(f.phase)} | ${cell(f.state)} | ${cell(f.blocked_by.join(', ') || '-')} | ${cell(f.next)} |`);
+  } else {
+    L.push('No open phase is waiting on anything.');
+  }
+  L.push('', '### Other findings', '');
+  if (rest.length) {
+    for (const f of rest) L.push(`- **${f.severity}** \`${f.check}\` ${f.track ? `[${f.track}] ` : ''}\`${f.path}\`: ${f.detail}${f.fixable ? ' (auto-fixable: `/pan:hygiene --apply`)' : ''}`);
+  } else {
+    L.push('None.');
+  }
+  return L.join('\n');
+}
+
 function cmdHygieneScan(cwd, opts, raw) {
   const result = scanHygiene(cwd, opts);
+  if (opts && opts.format === 'md') {
+    output(result, true, renderScanMarkdown(result));
+    return;
+  }
   if (raw) {
     const lines = [`Hygiene scan: ${result.summary.total} finding(s), ${result.summary.fixable} auto-fixable`];
     lines.push(renderScope(result));
@@ -1281,6 +1342,8 @@ module.exports = {
   checkCachedContext,
   checkPlanningFragment,
   checkDurableState,
+  checkPhaseState,
+  renderScanMarkdown,
   compareVersions,
   cmdHygieneScan,
   cmdHygieneClean,

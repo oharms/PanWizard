@@ -481,18 +481,14 @@ function commentOnlyDiff(diffText) {
 }
 
 /**
- * `verify refresh <phase> --reason R`: re-point a stale verification at HEAD when
- * the changes since its commit are comments only. Refuses uncommitted changes (the
- * new commit must hold them) and any change to code.
+ * Whether `verify refresh` would accept a stale verification, without writing
+ * anything: the changes since its commit are committed and touch comments only.
+ * The phase gate reads it to name the cheap remedy (refresh) or the real one
+ * (re-verify).
+ * @param {object} fresh - a `verificationFreshness` result in state `stale`
+ * @returns {{headSha, check}|{error, reason}}
  */
-function refreshVerification(cwd, phase, opts = {}) {
-  const reason = String(opts.reason || '').trim();
-  if (!reason) return { error: 'reason_required', reason: 'Usage: verify refresh <phase> --reason "<what changed>"' };
-  const info = findPhaseInternal(cwd, phase);
-  if (!info) return { error: 'phase_not_found', reason: `no phase directory for phase ${phase}` };
-  const fresh = verificationFreshness(cwd, phase, info);
-  if (fresh.state === 'fresh') return { phase: fresh.phase, refreshed: false, state: 'fresh', verified_commit: fresh.verified_commit, reason: 'the verification already describes the code' };
-  if (fresh.state !== 'stale') return { error: `verification_${fresh.state}`, reason: fresh.reason || 'the phase has no verification; run /pan:verify-phase' };
+function refreshCheck(cwd, fresh) {
   const head = execGit(cwd, ['rev-parse', 'HEAD']);
   if (head.exitCode !== 0) return { error: 'no_head', reason: 'git rev-parse HEAD failed' };
   const headSha = head.stdout.trim();
@@ -505,6 +501,25 @@ function refreshVerification(cwd, phase, opts = {}) {
   if (!check.ok) {
     return { error: 'code_changed', reason: 'more than comments changed since the verified commit; run /pan:verify-phase', phase: fresh.phase, verified_commit: fresh.verified_commit, code_changes: check.code_changes };
   }
+  return { headSha, check };
+}
+
+/**
+ * `verify refresh <phase> --reason R`: re-point a stale verification at HEAD when
+ * the changes since its commit are comments only. Refuses uncommitted changes (the
+ * new commit must hold them) and any change to code.
+ */
+function refreshVerification(cwd, phase, opts = {}) {
+  const reason = String(opts.reason || '').trim();
+  if (!reason) return { error: 'reason_required', reason: 'Usage: verify refresh <phase> --reason "<what changed>"' };
+  const info = findPhaseInternal(cwd, phase);
+  if (!info) return { error: 'phase_not_found', reason: `no phase directory for phase ${phase}` };
+  const fresh = verificationFreshness(cwd, phase, info);
+  if (fresh.state === 'fresh') return { phase: fresh.phase, refreshed: false, state: 'fresh', verified_commit: fresh.verified_commit, reason: 'the verification already describes the code' };
+  if (fresh.state !== 'stale') return { error: `verification_${fresh.state}`, reason: fresh.reason || 'the phase has no verification; run /pan:verify-phase' };
+  const pre = refreshCheck(cwd, fresh);
+  if (pre.error) return pre;
+  const { headSha, check } = pre;
   const file = path.join(cwd, fresh.verification);
   const { patchFrontmatter } = require('./frontmatter.cjs');
   const text = safeReadFile(file) || '';
@@ -525,4 +540,4 @@ function cmdVerifyRefresh(cwd, phase, opts, raw) {
   output(r, raw, r.error ? r.error : (r.refreshed ? 'refreshed' : r.state));
 }
 
-module.exports = { scopePhase, cmdVerifyScope, reviewScope, cmdReviewScope, workingTreeFiles, sectionBody, verificationFreshness, cmdVerifyStale, coveredFiles, committedFiles, withCommitLogCache, LOCKFILES, TEST_PATH_RE, TEST_FILE_RE, commentOnlyDiff, codeOfLine, commentSyntax, refreshVerification, cmdVerifyRefresh };
+module.exports = { scopePhase, cmdVerifyScope, reviewScope, cmdReviewScope, workingTreeFiles, sectionBody, verificationFreshness, cmdVerifyStale, coveredFiles, committedFiles, withCommitLogCache, LOCKFILES, TEST_PATH_RE, TEST_FILE_RE, commentOnlyDiff, codeOfLine, commentSyntax, refreshCheck, refreshVerification, cmdVerifyRefresh };

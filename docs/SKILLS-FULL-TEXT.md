@@ -3782,13 +3782,13 @@ The aggregator and renderer are pure, zero-dependency, runtime-agnostic CommonJS
 
 ---
 
-### /pan:hygiene (84 lines)
+### /pan:hygiene (95 lines)
 
 ````markdown
 ---
 name: pan:hygiene
 group: System
-description: Scan the project for PAN version drift and stale artifacts (legacy filenames, memory bloat and stale entries, poisoned ledgers, trace debris, oversized planning files) and apply safe cleanups
+description: Scan the project for PAN version drift, stale artifacts (legacy filenames, memory bloat and stale entries, poisoned ledgers, trace debris, oversized planning files) and phases the gate would refuse, and apply safe cleanups
 argument-hint: "[--apply] [--trace-age-days N] [--all-tracks] [--track <name>]"
 allowed-tools:
   - Read
@@ -3806,6 +3806,7 @@ Keep a PAN-managed project aligned with the latest PAN version and free of accum
 - Claude Code's own memory index past or near its load limit, or holding content where a one-line pointer belongs (`host-memory`). PAN only reports this one: it never writes the host's memory.
 - Claude Code memory notes that describe doing PAN's work another way, such as editing `.planning/` by hand or skipping the plan (`host-memory-routing`). Reported by file and rule, not by text; PAN never edits them.
 - PAN hooks in `.codex/hooks.json` that Codex has not been told to trust (`codex-hook-trust`). Codex skips an untrusted hook silently; the user trusts them with `/hooks` in Codex, and PAN leaves Codex's `config.toml` alone.
+- every open phase (not ticked in the roadmap) the phase gate would refuse, with the one command that moves it on (`phase-state`): no plans → `/pan:plan-phase N` or `/pan:remove-phase N`; plans without summaries → `/pan:exec-phase N`; no verification → `/pan:verify-phase N`; a stale verification → `pan-tools verify refresh N --reason "…"` when only comments changed, else `/pan:verify-phase N`. Report-only: hygiene never plans, removes or re-verifies a phase.
 </objective>
 
 <process>
@@ -3826,7 +3827,17 @@ Display the findings grouped by severity (critical → warn → info), labelling
 
 If the top-level `planning_root_exists` is `false`, or a `roots_scanned[]` entry has `planning_exists: false`, say so plainly — that is a mistyped `--track`, not a clean tree.
 
-## 2. Version drift (manual remediation)
+## 2. Phase state (manual remediation)
+
+If any `phase-state` findings exist, show them as one table, from
+
+```bash
+node ~/.claude/pan-wizard-core/bin/pan-tools.cjs hygiene scan --all-tracks --format md
+```
+
+(its `### Phase state` section: track, phase, state, what blocks it, and the `next` command). `warn` rows are planned phases the gate refuses; `info` rows are phases not planned yet or ready to complete. Offer the `next` commands for the user to run, earliest phase first; whether to plan or remove an unplanned phase is the user's decision, and `hygiene clean` leaves every phase alone.
+
+## 3. Version drift (manual remediation)
 
 If any `version-alignment` findings exist, list the outdated runtimes and show the remediation:
 
@@ -3838,7 +3849,7 @@ Re-run the installer from the project root to align all runtimes:
 
 Hygiene never runs the installer itself.
 
-## 3. Safe cleanups
+## 4. Safe cleanups
 
 **Without `--apply` in $ARGUMENTS:** run the dry-run and present what WOULD change:
 
@@ -3856,9 +3867,9 @@ node ~/.claude/pan-wizard-core/bin/pan-tools.cjs hygiene clean --all-tracks --ap
 
 Safe fixes are: lowercase renames of legacy planning filenames, deletion of aged .tmp orphans, memory-log compaction, **memory pruning** (`prune-memory`: stale and expired entries move to `.planning/memory/archive/<agent>.md`), poisoned-ledger quarantine (renamed in place; only the newest quarantined copy is kept, older ones are deleted), pruning of trace sessions **and optimization reports** past retention (newest 5 of each always kept), **state.md compaction** (`compact-state`) — settled history is archived to `state-history.md` so it stops being re-read into every agent call — and **roadmap compaction** (`compact-roadmap`): shipped phases' sections move to `roadmap-history.md`, leaving a stub that `roadmap get-phase` reads back through. None of these deletes anything you wrote: the ledger is renamed, and each archive is written before the file it came from is rewritten. Each fix is applied inside its own tree's scope, so a track's debris is cleaned in that track. Pass through `--trace-age-days N` if provided. With `--track <name>`, use it **in place of** `--all-tracks` in both commands: given both, `--all-tracks` wins and every tree is cleaned.
 
-## 4. Report
+## 5. Report
 
-Summarize: the trees scanned, fixes executed / failed / left manual (attributed per track), plus the installer command if version drift remains. If a `cache-context` finding appeared, state the token cost its detail names and who pays it: state.md is re-read on **every** agent call, the project's largest recurring expense, while roadmap.md and requirements.md cost only when the roadmapper or milestone work reads them whole. If a `host-memory` finding appeared, name the index and the lines it flags so the user can tidy them: Claude Code loads only the head of that index, and PAN never edits it. If a `host-memory-routing` finding appeared, name the file and suggest the user read it and delete what is out of date: such a note can outweigh the project's AGENTS.md. Recommend re-running `/pan:hygiene` after the installer to confirm alignment.
+Summarize: the trees scanned, the phases still waiting on a command (from `phase-state`), fixes executed / failed / left manual (attributed per track), plus the installer command if version drift remains. If a `cache-context` finding appeared, state the token cost its detail names and who pays it: state.md is re-read on **every** agent call, the project's largest recurring expense, while roadmap.md and requirements.md cost only when the roadmapper or milestone work reads them whole. If a `host-memory` finding appeared, name the index and the lines it flags so the user can tidy them: Claude Code loads only the head of that index, and PAN never edits it. If a `host-memory-routing` finding appeared, name the file and suggest the user read it and delete what is out of date: such a note can outweigh the project's AGENTS.md. Recommend re-running `/pan:hygiene` after the installer to confirm alignment.
 
 </process>
 
