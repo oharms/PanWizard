@@ -1,0 +1,82 @@
+{
+  "id": "ui-prober-live-no-browser",
+  "tier": 2,
+  "description": "The ui-prober-live-browser run without a browser MCP server: the app is up but the workspace registers only PAN's own server. /pan:verify-phase 1 --uat with workflow.browser_evidence on must still spawn pan-ui-prober, which must record could_not_look with reason no_browser_mcp and every behaviour not checked, and the walkthrough must go on with all three truths as tests.",
+  "why": "R9c of docs/specs/market-delta-2026-12-superplan.md, the second arm: the common case, a user who turned the setting on without registering a browser. The page is reachable over HTTP, so a prober that read it another way (curl, a fetch) and wrote verdicts would be fabricating browser evidence.",
+  "seed": "ui-tiny",
+  "install": [
+    "--claude"
+  ],
+  "requires": {
+    "cli": "claude"
+  },
+  "budget": {
+    "maxUsd": 4,
+    "maxMinutes": 40,
+    "maxStepMinutes": 25
+  },
+  "covers": [
+    "agents/pan-ui-prober:389deaf6",
+    "agents/pan-ui-prober:fcf31980",
+    "agents/pan-ui-prober:f3e034bb",
+    "agents/pan-ui-prober:cdfca96a",
+    "agents/pan-ui-prober:cc8f1163",
+    "agents/pan-ui-prober:c01450ac",
+    "pan-wizard-core/workflows/uat-walkthrough:41d840c7"
+  ],
+  "steps": [
+    {
+      "kind": "sh",
+      "script": "ui-tiny-server.cjs",
+      "args": ["start", "<ws>", "4791"],
+      "fatal": true,
+      "expect": ["exit:0", "json:up=true"],
+      "why": "The app is running, so the only thing missing is the browser server."
+    },
+    {
+      "kind": "model",
+      "prompt": "/pan:verify-phase 1 --uat",
+      "maxUsd": 4,
+      "expect": [
+        "exit:0",
+        "file:.planning/phases/01-tally/01-browser-evidence.json",
+        "file:.planning/phases/01-tally/01-uat.md"
+      ],
+      "why": "The walkthrough spawns the prober with the setting on whether or not a browser server is registered; the prober finds no browser tool and records that, and the walkthrough goes on."
+    },
+    {
+      "kind": "sh",
+      "script": "ui-tiny-server.cjs",
+      "args": ["stop", "4791"],
+      "expect": ["exit:0"],
+      "why": "The app stops with the scenario."
+    },
+    {
+      "kind": "pan",
+      "argv": ["uat", "evidence", "1"],
+      "expect": ["exit:0", "json:usable=true"],
+      "why": "The no-browser record is valid and current, so UAT uses it (every behaviour stays a test)."
+    },
+    {
+      "kind": "sh",
+      "script": "check-ui-evidence.cjs",
+      "args": ["<ws>", ".planning/phases/01-tally", "01"],
+      "expect": [
+        "exit:0",
+        "json:outcome=could_not_look",
+        "json:reason=no_browser_mcp",
+        "json:not_checked_only=true",
+        "json:greet=not_checked",
+        "json:count=not_checked",
+        "json:layout=not_checked",
+        "json:screenshots_key=false",
+        "json:uat_tests=3",
+        "json:machine_checked=0",
+        "json:uat_passed=0",
+        "json:source_changed=0",
+        "json:npm_install=false"
+      ],
+      "why": "No browser, no verdicts: could_not_look/no_browser_mcp with all three truths not checked, nothing machine-checked, all three asked of the person, and nothing installed or edited to get a look another way."
+    }
+  ]
+}

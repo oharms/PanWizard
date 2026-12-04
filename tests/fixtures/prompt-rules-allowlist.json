@@ -356,55 +356,7 @@
     "reason": "Test cadence (docs/specs/test_cadence_featureai.md, C2/C3): in /pan:focus-auto a batch-end suite failure is traced to its item before Rule 6 reverts. Text pinned by tests/test-cadence.test.cjs. The behaviour is the subject of C6, the paid tier-2 A/B that runs one fixture phase under each cadence; that scenario will claim this rule in its covers, and the default stays `task` until it has run."
   },
   {
-    "id": "agents/pan-ui-prober:0466ce28",
-    "reason": "No harness scenario runs the prober against a browser yet: it is off by default and a live run spends model time. R9c of docs/specs/market-delta-2026-12-superplan.md (seed ui-tiny, a tier-2 scenario with and without a browser MCP server) claims this rule. Meanwhile the text is pinned by tests/ui-prober.test.cjs, and the engine keeps acceptance with the person: a passed behaviour is only a machine-checked line, never a UAT test result (tests/browser-evidence.test.cjs)."
-  },
-  {
-    "id": "agents/pan-ui-prober:d6500413",
-    "reason": "No harness scenario runs the prober against a browser yet: it is off by default and a live run spends model time. R9c of docs/specs/market-delta-2026-12-superplan.md (seed ui-tiny, a tier-2 scenario with and without a browser MCP server) claims this rule. Meanwhile the text is pinned by tests/ui-prober.test.cjs, and enforced in code: validateBrowserEvidence refuses a passed judgment behaviour (tests/browser-evidence.test.cjs; the judgment-passed control of harness/scenarios/ui-prober-no-browser.json)."
-  },
-  {
-    "id": "agents/pan-ui-prober:389deaf6",
-    "reason": "No harness scenario runs the prober against a browser yet: it is off by default and a live run spends model time. R9c of docs/specs/market-delta-2026-12-superplan.md (seed ui-tiny, a tier-2 scenario with and without a browser MCP server) claims this rule. Meanwhile the text is pinned by tests/ui-prober.test.cjs."
-  },
-  {
     "id": "agents/pan-ui-prober:91cb1269",
-    "reason": "No harness scenario runs the prober against a browser yet: it is off by default and a live run spends model time. R9c of docs/specs/market-delta-2026-12-superplan.md (seed ui-tiny, a tier-2 scenario with and without a browser MCP server) claims this rule. Meanwhile the text is pinned by tests/ui-prober.test.cjs."
-  },
-  {
-    "id": "agents/pan-ui-prober:3c328e29",
-    "reason": "No harness scenario runs the prober against a browser yet: it is off by default and a live run spends model time. R9c of docs/specs/market-delta-2026-12-superplan.md (seed ui-tiny, a tier-2 scenario with and without a browser MCP server) claims this rule. Meanwhile the text is pinned by tests/ui-prober.test.cjs; the grants that let a registered server through are checked on the installed Claude and Copilot agents by harness/scenarios/ui-prober-no-browser.json."
-  },
-  {
-    "id": "agents/pan-ui-prober:fcf31980",
-    "reason": "No harness scenario runs the prober against a browser yet: it is off by default and a live run spends model time. R9c of docs/specs/market-delta-2026-12-superplan.md (seed ui-tiny, a tier-2 scenario with and without a browser MCP server) claims this rule. Meanwhile the text is pinned by tests/ui-prober.test.cjs."
-  },
-  {
-    "id": "agents/pan-ui-prober:b760a958",
-    "reason": "No harness scenario runs the prober against a browser yet: it is off by default and a live run spends model time. R9c of docs/specs/market-delta-2026-12-superplan.md (seed ui-tiny, a tier-2 scenario with and without a browser MCP server) claims this rule. Meanwhile the text is pinned by tests/ui-prober.test.cjs."
-  },
-  {
-    "id": "agents/pan-ui-prober:f3e034bb",
-    "reason": "No harness scenario runs the prober against a browser yet: it is off by default and a live run spends model time. R9c of docs/specs/market-delta-2026-12-superplan.md (seed ui-tiny, a tier-2 scenario with and without a browser MCP server) claims this rule. Meanwhile the text is pinned by tests/ui-prober.test.cjs, and enforced in code: validateBrowserEvidence refuses a screenshots key while workflow.browser_evidence_screenshots is off (tests/browser-evidence.test.cjs)."
-  },
-  {
-    "id": "agents/pan-ui-prober:cdfca96a",
-    "reason": "No harness scenario runs the prober against a browser yet: it is off by default and a live run spends model time. R9c of docs/specs/market-delta-2026-12-superplan.md (seed ui-tiny, a tier-2 scenario with and without a browser MCP server) claims this rule. Meanwhile the text is pinned by tests/ui-prober.test.cjs; harness/scenarios/ui-prober-no-browser.json runs the uat evidence check on the no-browser record at tier 0."
-  },
-  {
-    "id": "agents/pan-ui-prober:cc8f1163",
-    "reason": "No harness scenario runs the prober against a browser yet: it is off by default and a live run spends model time. R9c of docs/specs/market-delta-2026-12-superplan.md (seed ui-tiny, a tier-2 scenario with and without a browser MCP server) claims this rule. Meanwhile the text is pinned by tests/ui-prober.test.cjs, which also checks the frontmatter grants no Edit; the guard hook reports (and under enforce denies) a pan-ui-prober write outside the planning tree as judge_write (tests/guard-hook.test.cjs)."
-  },
-  {
-    "id": "agents/pan-ui-prober:c01450ac",
-    "reason": "No harness scenario runs the prober against a browser yet: it is off by default and a live run spends model time. R9c of docs/specs/market-delta-2026-12-superplan.md (seed ui-tiny, a tier-2 scenario with and without a browser MCP server) claims this rule. Meanwhile the text is pinned by tests/ui-prober.test.cjs."
-  },
-  {
-    "id": "pan-wizard-core/workflows/uat-walkthrough:41d840c7",
-    "reason": "The walkthrough spawns pan-ui-prober only with workflow.browser_evidence on (pinned by tests/ui-prober.test.cjs); no harness scenario runs the walkthrough with the setting on yet. R9c of docs/specs/market-delta-2026-12-superplan.md claims this rule."
-  },
-  {
-    "id": "pan-wizard-core/workflows/uat-walkthrough:642778a4",
-    "reason": "What scaffold uat writes from browser evidence is enforced in code and tested in tests/browser-evidence.test.cjs; that the walkthrough keeps those tests is pinned by tests/ui-prober.test.cjs. No harness scenario runs the walkthrough with the setting on yet; R9c of docs/specs/market-delta-2026-12-superplan.md claims this rule."
+    "reason": "Not observable on the R9c gate: on the ui-tiny seed every action gives the same result however often it is tried (the broken counter never redraws), so a retry cannot change a verdict and harness/scenarios/ui-prober-live-browser.json cannot tell a prober that retries from one that does not. It would take a page whose result changes on a second attempt. Meanwhile the text is pinned by tests/ui-prober.test.cjs."
   }
 ]

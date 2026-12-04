@@ -1,0 +1,10 @@
+{
+  "name": "ui-tiny-seed",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic one-page app for the PAN Harness browser-evidence gate.",
+  "scripts": {
+    "start": "node app/server.js",
+    "test": "node --test"
+  }
+}

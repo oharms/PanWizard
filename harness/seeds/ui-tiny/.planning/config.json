@@ -1,0 +1,10 @@
+{
+  "model_profile": "balanced",
+  "commit_docs": true,
+  "workflow": {
+    "auto_advance": false,
+    "parallelization": true,
+    "browser_evidence": true,
+    "browser_evidence_screenshots": false
+  }
+}
