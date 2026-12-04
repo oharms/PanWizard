@@ -164,6 +164,8 @@ const MODEL_PROFILES = {
   'pan-experiment-runner':    { quality: 'reasoning', balanced: 'mid', budget: 'fast' },
   // ADR-0033 bot-army — Release squad
   'pan-release':              { quality: 'reasoning', balanced: 'mid', budget: 'fast' },
+  // R9b browser evidence before UAT — records what the page showed, decides nothing
+  'pan-ui-prober':            { quality: 'reasoning', balanced: 'mid', budget: 'fast' },
 };
 
 // ─── Effort Profiles (2026-06, adaptive-thinking era) ───────────────────────
@@ -205,6 +207,7 @@ const AGENT_BASE_EFFORT = {
   'pan-distiller':            'medium',
   'pan-meta-reviewer':        'medium',
   'pan-reviewer':             'medium',
+  'pan-ui-prober':            'medium',
   // Mechanical documentation pass — fast and scoped
   'pan-document_code':        'low',
 };

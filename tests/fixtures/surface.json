@@ -750,6 +750,7 @@
       "pan-release.md",
       "pan-reviewer.md",
       "pan-roadmapper.md",
+      "pan-ui-prober.md",
       "pan-verifier.md"
     ],
     "pan-wizard-core/workflows": [

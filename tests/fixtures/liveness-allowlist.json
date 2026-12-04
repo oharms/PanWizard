@@ -470,9 +470,5 @@
   {
     "id": "command:local",
     "reason": "No harness scenario runs this command yet: it needs a local model server (Ollama or a double of its /v1/models, /api/tags and /api/show endpoints) inside the harness. The engine path it drives, delegate setup and delegate status, is covered by tests/delegate.test.cjs against a fake server."
-  },
-  {
-    "id": "caller:sub:uat evidence",
-    "reason": "No shipped prompt calls it yet: R9a of docs/specs/market-delta-2026-12-superplan.md ships the engine half of browser evidence first, and its caller is the pan-ui-prober agent prompt and the verify-phase wiring of R9b, the next item. Exercised by tests/browser-evidence.test.cjs. Remove this entry when R9b lands."
   }
 ]

@@ -51,6 +51,7 @@ PAN uses specialized agents, each running as a subagent in a fresh context windo
 | `pan-verifier` | Verifies phase delivered what it promised | `/pan:exec-phase` and the native `/pan-exec-waves` script on Claude Code (both skip it when `workflow.verifier` is false), autodev's `exec-lean` workflow (lean phase), `/pan:quick --full` | Read, Write, Bash, Grep, Glob | green |
 | `pan-reviewer` | Read-only code review (conventions, security, quality) | `/pan:exec-phase`, autodev's `exec-lean` workflow (lean phase), native `/pan-exec-waves` and `/pan-review-pipeline` scripts (Claude Code) | Read, Grep, Glob, Bash | yellow |
 | `pan-integration-checker` | Verifies cross-phase wiring and E2E flows | `/pan:milestone-audit` | Read, Bash, Grep, Glob | blue |
+| `pan-ui-prober` | Before UAT, checks a phase's interaction-level truths in the running app through a browser MCP server the user registered, and writes `{NN}-browser-evidence.json` (each behaviour `machine` or `judgment`, `passed`, `failed` or `not_checked`; a judgment behaviour is never passed). Never starts the app or a server; with no browser tool it records `could_not_look` | `/pan:verify-phase --uat` (the `uat-walkthrough` workflow), only with `workflow.browser_evidence` on | Read, Write, Bash, Grep, Glob, the `playwright` and `chrome-devtools` MCP servers' tools | blue |
 | `pan-debugger` | Systematic bug investigation with persistent state | `/pan:debug`, `/pan:verify-phase --uat` (the `diagnose-issues` workflow), native `/pan-diagnose-issues` script (Claude Code) | Read, Write, Edit, Bash, Grep, Glob, WebSearch | orange |
 
 ### Spec B v2 agents
@@ -93,7 +94,7 @@ For a bot-army campaign (`/pan:army`), the agents are organized into role-scoped
 |-------|------|------|--------|--------|
 | Architecture | Design before code, contract-first | reasoning | `read-only` | roadmapper, planner, designer, plan-checker, design-checker, project/phase researchers |
 | Build | Turn design into committed code | reasoning | `read-write-bash` | executor (one `army/<task>` branch + worktree per agent) |
-| Quality | Adversarially break what Build makes | mid | `read-only` | reviewer, hardener, meta-reviewer, verifier, integration-checker, debugger |
+| Quality | Adversarially break what Build makes | mid | `read-only` | reviewer, hardener, meta-reviewer, verifier, integration-checker, debugger, ui-prober |
 | Release | Ship safely behind a human gate | mid | `always-ask` | `pan-release` |
 
 **The `access` column is advisory, and does not always match the tool grant.** `squads.cjs` describes itself as "a registry + resolver only — it modifies no agent and changes no execution path", so these values are the contract the conductor's prompt is written around, not a sandbox the runtime imposes. Compare them against the real grants with `grep '^tools:' agents/*.md` and expect divergence: several agents in a `read-only` squad hold `Write` because they emit planning or verification artifacts. What the grants *do* enforce is delegation depth — `grep -l '^tools:.*Task' agents/*.md` names every agent able to spawn another, so squad members cannot fan out further.
@@ -630,6 +631,7 @@ Each agent is assigned a model tier based on the active profile in `.planning/co
 | pan-distiller | reasoning | mid | fast |
 | pan-experiment-runner | reasoning | mid | fast |
 | pan-release | reasoning | mid | fast |
+| pan-ui-prober | reasoning | mid | fast |
 
 **Resolution order** (`resolveModelDetailed()` in `core.cjs`): a `model_overrides` entry for the agent wins, then a per-phase tier from the roadmap, then the profile column above (an agent missing from the table gets `mid`, unadjusted). Only a profile-derived tier is then adjusted — by `routing.strategy: complexity`, by the capability hints below, and on a retry (`attempt > 1`) by escalation toward the agent's `quality` tier; a pinned tier is never adjusted.
 
@@ -668,6 +670,7 @@ Agents declare `effort:` in frontmatter (`low`/`medium`/`high`/`xhigh`) — the 
 | `pan-phase-researcher` | medium | At most five bounded questions for one phase |
 | `pan-project-researcher` | medium | At most five bounded questions for a project or milestone |
 | `pan-distiller` | medium | Judging flagged bloat spans only |
+| `pan-ui-prober` | medium | Recording what the page showed per behaviour; it decides nothing |
 | `pan-document_code` | low | Mechanical, scoped documentation pass |
 
 The table mirrors `AGENT_BASE_EFFORT` in `core.cjs`; an agent absent from it resolves to `medium` (`resolveEffortInternal`). The older `THINKING_BUDGETS` table in `constants.cjs` is no longer consumed by any code path.

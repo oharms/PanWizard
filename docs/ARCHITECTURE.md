@@ -315,6 +315,7 @@ Agents are Markdown files that define specialized AI roles. Each agent runs as a
 | `pan-distiller` | Read-only LLM judgment on AI code-bloat findings; receives only flagged spans (max 50 lines context); proposes minimal diff rewrite | `/pan:focus-auto --category distill` |
 | `pan-experiment-runner` | Observation-only watchdog that drives an external AI session against an isolated experiment folder; reports back to the orchestrator | — (no shipped command spawns it directly; `/pan:experiment run` drives the runtime through `runner.cjs`; listed among the tier-2 `workers` Mission Control may delegate to under `/pan:army`) |
 | `pan-release` | Release squad agent: prepares the squash-merge, surfaces an always-ask approval; a human merges to the protected branch | `/pan:army` (Release squad) |
+| `pan-ui-prober` | Checks a phase's interaction-level truths in the running app through a browser MCP server the user registered and writes the phase's browser-evidence record; never passes a judgment behaviour | `/pan:verify-phase --uat`, only with `workflow.browser_evidence` on |
 
 Every agent starts with zero context and receives only what it needs. This is PAN's key quality guarantee — agents never suffer from context degradation.
 

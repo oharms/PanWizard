@@ -20,7 +20,29 @@ node ~/.claude/pan-wizard-core/bin/pan-tools.cjs uat status "${PHASE_NUMBER}"
 
 - **A session exists with tests pending:** resume at the first pending test.
 - **A session exists and is complete:** show its summary. If it has gaps, go to `diagnose`; otherwise go to `done`.
-- **No session (`uat_not_found`):** go to `build_tests`.
+- **No session (`uat_not_found`):** go to `browser_evidence`.
+</step>
+
+<step name="browser_evidence">
+Only with browser evidence switched on; otherwise go straight to `build_tests`:
+
+```bash
+BROWSER_EVIDENCE=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-get workflow.browser_evidence 2>/dev/null || echo "false")
+SCREENSHOTS=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-get workflow.browser_evidence_screenshots 2>/dev/null || echo "false")
+```
+
+If `BROWSER_EVIDENCE` is not `true`, skip this step. Otherwise spawn the prober once, before the UAT file exists, so `scaffold uat` reads its record:
+
+```
+Task(
+  subagent_type="pan-ui-prober",
+  model="{prober_model from: node ~/.claude/pan-wizard-core/bin/pan-tools.cjs resolve-model pan-ui-prober --raw}",
+  prompt="Probe phase {phase_number} in the browser before UAT. Phase directory: {phase_dir}. padded_phase: {padded_phase}. workflow.browser_evidence_screenshots: {SCREENSHOTS}. Target URL: {the plans' ui_target, or the URL the user gave, or none}. Derive the interaction-level behaviours from the plans' must_haves truths, write {padded_phase}-browser-evidence.json in the phase directory, and check it with pan-tools uat evidence.",
+  description="UI probe: phase {phase_number}"
+)
+```
+
+PAN does not start the app or a browser server: when either is missing the prober records `could_not_look` and the walkthrough goes on with every behaviour as a test. Its reply is informational; do not retry it.
 </step>
 
 <step name="build_tests">
@@ -39,6 +61,8 @@ result: [pending]
 ```
 
 Keep to what a person can observe without reading the code. Write the test list once, in full, then leave every result to the engine.
+
+When the scaffold's JSON says `browser_evidence.used: true`, the browser evidence already filled `## Tests` (the behaviours it failed, could not check, or that need a person's judgment) and listed the ones it saw work under `## Machine-checked`, which is not a test. Keep those tests, number any truth the evidence does not cover after them, and do not turn a machine-checked line into a test or a pass.
 </step>
 
 <step name="walk">

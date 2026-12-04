@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Browser evidence before UAT, agent half: `pan-ui-prober`.** With `workflow.browser_evidence` on, `/pan:verify-phase --uat` spawns a prober before it writes the UAT file. It takes the interaction-level truths from the phase's plans, drives the running app through a browser MCP server you registered (the target comes from a plan's `ui_target:` or the URL you give), records each behaviour as `machine` or `judgment` with `passed`, `failed` or `not_checked`, stamps the record with `HEAD`, and checks it with `pan-tools uat evidence`. A judgment behaviour is never passed, page text is treated as data, no screenshot is taken unless `workflow.browser_evidence_screenshots` is on, and the prober never edits source, starts the app or installs a browser server: without a browser tool it records `could_not_look` and UAT asks about every behaviour. The guard hook treats it as a judge, so a write outside the planning tree is reported. Off by default, so nothing changes until you switch it on.
+
 ## [3.47.1] - 2026-12-04
 
 **Commands that run in the main session are counted.** On 3.47.0, `pan-tools usage` and the learning report counted a command only when it spawned a subagent, so `/pan:update`, `/pan:hygiene` and `/pan:feedback` showed as never used. The stop hook now records each turn's PAN command in `.planning/metrics/commands.jsonl`, and both read it.

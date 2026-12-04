@@ -1,0 +1,94 @@
+{
+  "id": "ui-prober-no-browser",
+  "tier": 0,
+  "description": "Install PAN for Claude Code and Copilot on the uat-pending seed and check pan-ui-prober ships with its browser grants in each runtime's own form, then switch workflow.browser_evidence on, write the record the prober writes when no browser MCP server reaches it (could_not_look, no_browser_mcp, every truth not checked, stamped with HEAD) and ask the engine whether UAT would use it.",
+  "why": "R9b of docs/specs/market-delta-2026-12-superplan.md. The prober is spawned only with workflow.browser_evidence on and only checks what a browser server the user registered can show, so the model-free part is what an install and the engine decide: the agent reaches both runtimes with the grants that let a registered server through (Claude's mcp__playwright__*, Copilot's playwright/*), and the no-browser record is one `uat evidence` accepts. The live prober, with and without a server, is R9c's paid gate.",
+  "seed": "uat-pending",
+  "install": [
+    "--claude",
+    "--copilot"
+  ],
+  "budget": {
+    "maxUsd": 0,
+    "maxMinutes": 5,
+    "maxStepMinutes": 2
+  },
+  "steps": [
+    {
+      "kind": "fs",
+      "read": ".claude/agents/pan-ui-prober.md",
+      "expect": [
+        "file:.claude/agents/pan-ui-prober.md",
+        "stdout~mcp__playwright__\\*",
+        "stdout~could_not_look",
+        "stdout~NEVER `passed`"
+      ],
+      "why": "The Claude install carries the prober with the Playwright grant, the no-browser path and the rule that a judgment behaviour is never passed."
+    },
+    {
+      "kind": "fs",
+      "read": ".github/agents/pan-ui-prober.agent.md",
+      "expect": [
+        "stdout~playwright/\\*"
+      ],
+      "why": "Copilot names an MCP tool <server>/<tool>; the Claude form would silently drop the browser tools there."
+    },
+    {
+      "kind": "pan",
+      "argv": [
+        "config-set",
+        "workflow.browser_evidence",
+        "true"
+      ],
+      "expect": [
+        "exit:0"
+      ],
+      "why": "The prober and the evidence are used only with the setting on."
+    },
+    {
+      "kind": "sh",
+      "script": "no-browser-evidence.cjs",
+      "args": [
+        "<ws>",
+        ".planning/phases/01-greetings",
+        "01"
+      ],
+      "expect": [
+        "exit:0",
+        "json:behaviors=3",
+        "file:.planning/phases/01-greetings/01-browser-evidence.json"
+      ],
+      "why": "The record the prober writes when no browser tool reaches it: the three truths of the seed's two plans, each not checked."
+    },
+    {
+      "kind": "pan",
+      "argv": [
+        "uat",
+        "evidence",
+        "1"
+      ],
+      "expect": [
+        "exit:0",
+        "json:usable=true"
+      ],
+      "why": "The engine accepts the no-browser record, so UAT keeps every behaviour as a test for the person."
+    }
+  ],
+  "controls": [
+    {
+      "id": "prober-missing",
+      "delete": ".claude/agents/pan-ui-prober.md",
+      "why": "Without the installed agent the first step cannot read it."
+    },
+    {
+      "id": "judgment-passed",
+      "after": 3,
+      "replace": {
+        "path": ".planning/phases/01-greetings/01-browser-evidence.json",
+        "find": "\"class\": \"machine\",\n      \"verdict\": \"not_checked\"",
+        "with": "\"class\": \"judgment\",\n      \"verdict\": \"passed\""
+      },
+      "why": "A judgment behaviour marked passed must make the record unusable, so the last step turns red."
+    }
+  ]
+}

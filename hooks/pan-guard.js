@@ -12,7 +12,8 @@
 //                         or a long key=value secret)
 //   state_write           a direct write to PAN's own state: state.md, findings.jsonl,
 //                         the token ledger (pan-tools owns those)
-//   judge_write           a judge (verifier, reviewer, plan-checker, design-checker)
+//   judge_write           a judge (verifier, reviewer, plan-checker, design-checker,
+//                         ui-prober)
 //                         writing outside the planning tree; the payload names the
 //                         agent (`agent_type`) only on hosts that say so
 //   undeclared_test_edit  an existing test file the phase in flight does not declare:
@@ -44,7 +45,7 @@ const TEST_PATH_RE = /(^|\/)(tests?|__tests__|specs?)\//i;
 const TEST_FILE_RE = /(\.(test|spec)\.[a-z0-9]+|(^|\/)test_[^/]+\.py|_test\.(py|go)|Tests?\.(java|kt|cs))$/i;
 const MODES = ['off', 'report', 'enforce'];
 // The agents that judge work and must not change it. Their reports go in the planning tree.
-const JUDGES = new Set(['pan-verifier', 'pan-reviewer', 'pan-plan-checker', 'pan-design-checker']);
+const JUDGES = new Set(['pan-verifier', 'pan-reviewer', 'pan-plan-checker', 'pan-design-checker', 'pan-ui-prober']);
 const DENIED = ['secret_write', 'state_write', 'judge_write', 'unrouted_write'];
 
 // ─── R39: one run per hook when Claude and Copilot share a project ───────────

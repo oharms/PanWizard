@@ -91,7 +91,7 @@ const SQUADS = Object.freeze({
     summary: 'Adversarially breaks what Build makes before users do.',
     agents: Object.freeze([
       'pan-reviewer', 'pan-hardener', 'pan-meta-reviewer',
-      'pan-verifier', 'pan-integration-checker', 'pan-debugger',
+      'pan-verifier', 'pan-integration-checker', 'pan-debugger', 'pan-ui-prober',
     ]),
   }),
   release: Object.freeze({
