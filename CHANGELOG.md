@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.47.1] - 2026-12-04
+
+**Commands that run in the main session are counted.** On 3.47.0, `pan-tools usage` and the learning report counted a command only when it spawned a subagent, so `/pan:update`, `/pan:hygiene` and `/pan:feedback` showed as never used. The stop hook now records each turn's PAN command in `.planning/metrics/commands.jsonl`, and both read it.
+
 ### Fixed
 
 - **`/pan:feedback` and `pan-tools usage` no longer report commands that just ran as never used.** The usage census counted a command only from the cost ledger and the trace sessions, so a command that runs entirely in the main session and spawns no subagent (`/pan:update`, `/pan:hygiene`, `/pan:feedback`) was never recorded: a field project showed "Commands used: none". The stop hook now appends the turn's PAN command, read from the session transcript, to `.planning/metrics/commands.jsonl` (once per command turn and session, only in an existing planning tree, never touching the stop decision), and the census counts it, inside the same `--days` window. OpenCode runs no command hooks, so there only commands that spawn a subagent are counted.
