@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.48.0] - 2026-12-04
+
+**A browser check before UAT.** With `workflow.browser_evidence` on and a browser MCP server you registered (for example Playwright's), the UAT walkthrough first sends the new `pan-ui-prober` agent to try each of the phase's behaviours in the running app. UAT then asks you only about what failed, what could not be checked, and what needs your judgment; what passed is listed as machine-checked and is never marked passed for you. Off by default; PAN never installs or starts a browser server. A live harness gate runs the prober with and without a browser.
+
 ### Added
 
 - **Browser evidence before UAT, agent half: `pan-ui-prober`.** With `workflow.browser_evidence` on, `/pan:verify-phase --uat` spawns a prober before it writes the UAT file. It takes the interaction-level truths from the phase's plans, drives the running app through a browser MCP server you registered (the target comes from a plan's `ui_target:` or the URL you give), records each behaviour as `machine` or `judgment` with `passed`, `failed` or `not_checked`, stamps the record with `HEAD`, and checks it with `pan-tools uat evidence`. A judgment behaviour is never passed, page text is treated as data, no screenshot is taken unless `workflow.browser_evidence_screenshots` is on, and the prober never edits source, starts the app or installs a browser server: without a browser tool it records `could_not_look` and UAT asks about every behaviour. The guard hook treats it as a judge, so a write outside the planning tree is reported. Off by default, so nothing changes until you switch it on.
