@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A guard test no longer fails on a busy machine.** The check that decides whether an edited test is new waits for `git` at most three seconds and reports the edit when it times out, as it should; the test of that verdict now gives `git` longer, and a new test pins both the short limit and the fail-safe direction.
 
-## [3.48.0] - 2026-12-04
+## [3.48.0] - 2026-12-05
 
 **A browser check before UAT.** With `workflow.browser_evidence` on and a browser MCP server you registered (for example Playwright's), the UAT walkthrough first sends the new `pan-ui-prober` agent to try each of the phase's behaviours in the running app. UAT then asks you only about what failed, what could not be checked, and what needs your judgment; what passed is listed as machine-checked and is never marked passed for you. Off by default; PAN never installs or starts a browser server. A live harness gate runs the prober with and without a browser.
 

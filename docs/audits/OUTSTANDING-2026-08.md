@@ -37,7 +37,7 @@ Three ledger entries were **not** tracked items — **L3** (found while re-verif
 
 ## Live ledger
 
-**L2 and L6 are open. L1, L4 and L5 are closed. L3 is closed as an *accepted residual*, not as a fix** — the guard written for it was reverted. Closed entries are retained with their evidence: an entry that was real and got fixed is worth more here than a deleted one, because the next pass needs to know the failure mode existed — and L3 is the sharper case, where knowing what was *tried and withdrawn* is the whole value.
+**L6 is open (its guard; the instance is closed). L1, L2, L4 and L5 are closed (L2 verified `2026-12-02`). L3 is closed as an *accepted residual*, not as a fix** — the guard written for it was reverted. Closed entries are retained with their evidence: an entry that was real and got fixed is worth more here than a deleted one, because the next pass needs to know the failure mode existed — and L3 is the sharper case, where knowing what was *tried and withdrawn* is the whole value.
 
 ### L1 · The bare-family model claim for Mission Control survives in the *generated* skills docs (Medium — closed)
 
