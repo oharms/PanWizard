@@ -252,13 +252,17 @@ function isDeclared(r, declared) {
  * `planned_commit` of the unfinished plans (the plan's own RED test, edited again in
  * GREEN). Anything it cannot read counts as an existing test: the rule only reports.
  */
+// How long the new-test check may wait for git. A hook must stay fast; a test on a busy
+// machine raises it (the check fails safe: a timeout reports the edit).
+const limits = { gitMs: 3000 };
+
 function isNewTest(projectDir, r, w, commits) {
   if (w.add) return true;
   if (!fs.existsSync(path.join(projectDir, r))) return true;
   if (!commits.length) return false;
   try {
     const input = commits.map((c) => `${c}^{commit}\n${c}:./${r}\n`).join('');
-    const res = require('child_process').spawnSync('git', ['cat-file', '--batch-check'], { cwd: projectDir, input, encoding: 'utf8', timeout: 3000, windowsHide: true });
+    const res = require('child_process').spawnSync('git', ['cat-file', '--batch-check'], { cwd: projectDir, input, encoding: 'utf8', timeout: limits.gitMs, windowsHide: true });
     if (res.status !== 0 || typeof res.stdout !== 'string') return false;
     const lines = res.stdout.trim().split(/\r?\n/);
     let known = 0;
@@ -406,4 +410,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { normalise, evaluate, decide, hasSecret, declaredFiles, phaseInFlight, isNewTest, isTestFile, hostOf, deferToClaudeRegistration, workInFlight, globRe };
+module.exports = { normalise, evaluate, decide, hasSecret, declaredFiles, phaseInFlight, isNewTest, isTestFile, hostOf, deferToClaudeRegistration, workInFlight, globRe, limits };

@@ -150,6 +150,11 @@ describe('undeclared_test_edit reports an edit to an existing test only', () => 
 
   test('a test created after the plan was written (its RED test, edited again) is new; one that existed then reports', (t) => {
     if (git('--version').status !== 0) { t.skip('git is not installed'); return; }
+    // A loaded CI machine can take longer than the hook's own git limit; the verdict, not the
+    // limit, is under test here.
+    const before = G.limits.gitMs;
+    G.limits.gitMs = 60000;
+    t.after(() => { G.limits.gitMs = before; });
     git('init', '-q');
     onDisk('tests/old.test.js');
     git('add', '-A');
@@ -161,6 +166,22 @@ describe('undeclared_test_edit reports an edit to an existing test only', () => 
     git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'test(03-01): red');
     assert.deepEqual(edit('tests/red.test.js'), []);
     assert.deepEqual(edit('tests/old.test.js'), ['undeclared_test_edit']);
+  });
+
+  test('the git check keeps a short limit, and a timeout reports the edit rather than hiding it', (t) => {
+    if (git('--version').status !== 0) { t.skip('git is not installed'); return; }
+    assert.equal(G.limits.gitMs, 3000);
+    git('init', '-q');
+    onDisk('tests/old.test.js');
+    git('add', '-A');
+    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'base');
+    const head = git('rev-parse', 'HEAD').stdout.trim();
+    plan(`---\nfiles_modified: [src/login.js]\nplanned_commit: ${head}\n---\n`);
+    onDisk('tests/red.test.js');
+    const before = G.limits.gitMs;
+    G.limits.gitMs = 1;
+    t.after(() => { G.limits.gitMs = before; });
+    assert.deepEqual(edit('tests/red.test.js'), ['undeclared_test_edit']);
   });
 });
 
