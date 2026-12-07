@@ -97,6 +97,7 @@ describe('local-ci: options and planning', () => {
     assert.equal(floor, NODE_VERSIONS[0], `engines.node is ${pkg.engines.node}; the oldest Node ci:local tests is ${NODE_VERSIONS[0]}`);
     const ciYml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
     const matrix = (ciYml.match(/^\s*node:\s*\[([^\]]+)\]/m) || [])[1];
+    assert.ok(matrix, 'ci.yml has no inline `node: [..]` matrix: keep it on one line, or update this test');
     assert.deepEqual(matrix.split(',').map(s => s.trim()), NODE_VERSIONS);
   });
 

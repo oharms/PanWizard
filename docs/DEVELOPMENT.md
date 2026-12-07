@@ -271,7 +271,7 @@ npm run test:mutate                         # Report-only: which deliberate brea
 | Gate | What it runs | Needs |
 |---|---|---|
 | `build-hooks` | `scripts/build-hooks.js`, first, whenever a host suite, harness or coverage gate will run (they read the gitignored `hooks/dist/`); reported only when it fails | — |
-| `host-node18`, `-20`, `-22` | The unit and scenario suite on the host, once per Node version | fnm with those versions; without fnm, the suite runs once on the current Node (`host-node<current>`) and the others are reported skipped |
+| `host-node18`, `-20`, `-22`, `-24` | The unit and scenario suite on the host, once per Node version | fnm with those versions; without fnm, the suite runs once on the current Node (`host-node<current>`) and the others are reported skipped |
 | `linux-node18`, `-20`, `-22`, `-24` | The suite in `node:<N>-bookworm` containers: the checkout is mounted read-only, copied in without `node_modules` and `.git`, given its own one-commit repo, then `npm ci`, `build:hooks` and `test:all` as the unprivileged `node` user (as root, the tests that force a failed write on a read-only file cannot fail the write) | Docker running |
 | `harness` | The PAN Harness at tier 0 with `--no-ledger`, requiring the double-backed scenarios to run (`--require-run`), so a missing Claude Code CLI fails instead of skipping | the Claude Code CLI |
 | `gitleaks` | `gitleaks detect` over the history with `.gitleaks.toml` | gitleaks |

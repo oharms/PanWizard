@@ -1,7 +1,7 @@
 name: CI
 
 # macOS only. Every other gate runs on the owner's machine: `npm run ci:local`
-# (scripts/local-ci.cjs) runs the suite on Windows under Node 18, 20 and 22 and on Linux in
+# (scripts/local-ci.cjs) runs the suite on Windows under Node 18, 20, 22 and 24 and on Linux in
 # node:*-bookworm containers, the harness at tier 0, gitleaks, npm audit, the links check,
 # the surface registry, the coverage gate and a clean-tree check, and `npm run land` lands a
 # branch only after it passed (docs/DEVELOPMENT.md, Local CI). There is no Mac there, and the
