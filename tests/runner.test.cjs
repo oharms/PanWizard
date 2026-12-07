@@ -85,7 +85,7 @@ describe('runExperiment — happy path', () => {
     const result = runner.runExperiment('happy-1', {
       root: tmpRoot,
       runtimeOverride: { bin: 'node', buildArgs: () => NODE_OK_ARGS },
-      timeoutMs: 5000,
+      timeoutMs: 30000, // a success path: the limit only matters when it fails, and a loaded gate took over 5s to start node
       prompt: '/pan:new-project --auto',
     });
 
@@ -120,7 +120,7 @@ describe('runExperiment — non-zero exit', () => {
     const result = runner.runExperiment('fail-1', {
       root: tmpRoot,
       runtimeOverride: { bin: 'node', buildArgs: () => NODE_FAIL_ARGS },
-      timeoutMs: 5000,
+      timeoutMs: 30000, // a success path: the limit only matters when it fails, and a loaded gate took over 5s to start node
       prompt: '/pan:new-project --auto',
     });
 
@@ -200,7 +200,7 @@ describe('tailExperimentState (snapshot read)', () => {
     runner.runExperiment('tail-1', {
       root: tmpRoot,
       runtimeOverride: { bin: 'node', buildArgs: () => NODE_OK_ARGS },
-      timeoutMs: 5000,
+      timeoutMs: 30000, // a success path: the limit only matters when it fails, and a loaded gate took over 5s to start node
     });
 
     const snapshot = runner.tailExperimentState('tail-1', { root: tmpRoot });
@@ -235,7 +235,7 @@ describe('stopExperiment', () => {
     runner.runExperiment('finished', {
       root: tmpRoot,
       runtimeOverride: { bin: 'node', buildArgs: () => NODE_OK_ARGS },
-      timeoutMs: 5000,
+      timeoutMs: 30000, // a success path: the limit only matters when it fails, and a loaded gate took over 5s to start node
     });
     // Already finished — stopExperiment should report as already-done, not error
     const result = runner.stopExperiment('finished', { root: tmpRoot });
@@ -274,7 +274,7 @@ describe('runExperiment — captureMetrics', () => {
     const result = runner.runExperiment('metrics-1', {
       root: tmpRoot,
       runtimeOverride: { bin: 'node', buildArgs: () => mockArgs },
-      timeoutMs: 5000,
+      timeoutMs: 30000, // a success path: the limit only matters when it fails, and a loaded gate took over 5s to start node
       prompt: '/pan:new-project --auto',
       captureMetrics: true,
     });
@@ -302,7 +302,7 @@ describe('runExperiment — captureMetrics', () => {
     const result = runner.runExperiment('metrics-2', {
       root: tmpRoot,
       runtimeOverride: { bin: 'node', buildArgs: () => NODE_OK_ARGS },
-      timeoutMs: 5000,
+      timeoutMs: 30000, // a success path: the limit only matters when it fails, and a loaded gate took over 5s to start node
       prompt: '/pan:new-project --auto',
       captureMetrics: true,
     });

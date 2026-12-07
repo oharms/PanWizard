@@ -7,8 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **PAN now needs Node 18 or later.** The declared floor was 16.7, which nothing tested; CI has run on 18, 20 and 22, and now on 24 as well, in the local gate (host and container) and on macOS.
+
 ### Fixed
 
+- **The performance scenario no longer fails on a busy machine.** Its time limits were a fixed five seconds per spawned command, and a full local gate running suites side by side pushed one over; each limit is now the larger of five seconds and six times a bare `pan-tools help` measured just before, so load slows both sides alike and a real regression still fails.
+- **The experiment-runner tests no longer fail on a busy machine.** Their success paths gave a trivial `node` five seconds, which a loaded gate exceeded; they now allow thirty, which costs nothing when they pass. The test of a hanging run keeps its short limit.
+- **Two local-executor timeout tests no longer fail on a busy machine.** They gave a spawned `node` one second before the verify timeout killed it, and under a loaded gate it had not started yet; they now allow three seconds, and the process still sleeps far longer, so the kill is still proven.
 - **A guard test no longer fails on a busy machine.** The check that decides whether an edited test is new waits for `git` at most three seconds and reports the edit when it times out, as it should; the test of that verdict now gives `git` longer, and a new test pins both the short limit and the fail-safe direction.
 
 ## [3.48.0] - 2026-12-05

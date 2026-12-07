@@ -6,9 +6,9 @@
  * staged so they do not starve each other: containers first, then the host runs one at a time):
  *
  *   host-node<N>    the unit + scenario suite on the host, once per Node version fnm
- *                  has installed (18, 20, 22); without fnm, once on the current Node
+ *                  has installed (18, 20, 22, 24); without fnm, once on the current Node
  *                  and the other versions are reported skipped
- *   linux-node<N>  the suite under Node 18, 20 and 22 in node:<N>-bookworm containers,
+ *   linux-node<N>  the suite under Node 18, 20, 22 and 24 in node:<N>-bookworm containers,
  *                  the repo mounted read-only and copied in (needs Docker)
  *   harness        the PAN Harness at tier 0 with --no-ledger
  *   gitleaks       secret scan of the history with .gitleaks.toml
@@ -53,7 +53,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
-const NODE_VERSIONS = ['18', '20', '22'];
+const NODE_VERSIONS = ['18', '20', '22', '24'];
 // Pinned like the CI actions are: a moving tag would change the scan under you.
 const SEMGREP_IMAGE = process.env.PAN_CI_SEMGREP_IMAGE || 'semgrep/semgrep:1.90.0';
 const CODE_EXT = /\.(c?js|mjs)$/;
@@ -510,6 +510,6 @@ function recordVerdict(root, report, env) {
   return file;
 }
 
-module.exports = { parseArgs, planGates, which, findCodeql, judgeSarif, treeState, lastSignal, verdictFile, scrubGitEnv, GIT_REPO_ENV, main };
+module.exports = { NODE_VERSIONS, parseArgs, planGates, which, findCodeql, judgeSarif, treeState, lastSignal, verdictFile, scrubGitEnv, GIT_REPO_ENV, main };
 
 if (require.main === module) main(process.argv.slice(2)).then(code => process.exit(code));

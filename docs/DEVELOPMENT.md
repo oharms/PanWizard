@@ -1,7 +1,7 @@
 # PAN Wizard Development Guide
 
 ## Prerequisites
-- Node.js >= 16.7.0 to run PAN (`engines` in `package.json`; `websearch` with a Brave key needs Node 18+ for the global `fetch` it calls); CI runs the test suite on Node 18, 20 and 22, and the coverage gate needs Node 22
+- Node.js 18 or later to run PAN (`engines` in `package.json`); CI runs the test suite on Node 18, 20, 22 and 24, and the coverage gate needs Node 22 or later
 - No other dependencies (zero runtime deps)
 
 ## Project Structure
@@ -272,7 +272,7 @@ npm run test:mutate                         # Report-only: which deliberate brea
 |---|---|---|
 | `build-hooks` | `scripts/build-hooks.js`, first, whenever a host suite, harness or coverage gate will run (they read the gitignored `hooks/dist/`); reported only when it fails | — |
 | `host-node18`, `-20`, `-22` | The unit and scenario suite on the host, once per Node version | fnm with those versions; without fnm, the suite runs once on the current Node (`host-node<current>`) and the others are reported skipped |
-| `linux-node18`, `-20`, `-22` | The suite in `node:<N>-bookworm` containers: the checkout is mounted read-only, copied in without `node_modules` and `.git`, given its own one-commit repo, then `npm ci`, `build:hooks` and `test:all` as the unprivileged `node` user (as root, the tests that force a failed write on a read-only file cannot fail the write) | Docker running |
+| `linux-node18`, `-20`, `-22`, `-24` | The suite in `node:<N>-bookworm` containers: the checkout is mounted read-only, copied in without `node_modules` and `.git`, given its own one-commit repo, then `npm ci`, `build:hooks` and `test:all` as the unprivileged `node` user (as root, the tests that force a failed write on a read-only file cannot fail the write) | Docker running |
 | `harness` | The PAN Harness at tier 0 with `--no-ledger`, requiring the double-backed scenarios to run (`--require-run`), so a missing Claude Code CLI fails instead of skipping | the Claude Code CLI |
 | `gitleaks` | `gitleaks detect` over the history with `.gitleaks.toml` | gitleaks |
 | `audit` | `npm audit --omit=dev --audit-level=high` | network |

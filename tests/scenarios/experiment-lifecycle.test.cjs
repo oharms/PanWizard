@@ -63,7 +63,7 @@ describe('experiment lifecycle: new -> run -> status -> harvest -> prune', () =>
         bin: 'node',
         buildArgs: () => ['-e', 'process.stdout.write("mock build done\\n"); process.exit(0)'],
       },
-      timeoutMs: 5000,
+      timeoutMs: 30000, // a success path: the limit only matters when it fails, and a loaded gate took over 5s to start node
       prompt: '/pan:new-project --auto',
     });
     assert.equal(result.error, undefined);

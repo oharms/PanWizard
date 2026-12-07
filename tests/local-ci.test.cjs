@@ -13,7 +13,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'local-ci.cjs');
-const { parseArgs, planGates, which, findCodeql, judgeSarif, lastSignal, verdictFile, scrubGitEnv, GIT_REPO_ENV } = require(SCRIPT);
+const { NODE_VERSIONS, parseArgs, planGates, which, findCodeql, judgeSarif, lastSignal, verdictFile, scrubGitEnv, GIT_REPO_ENV } = require(SCRIPT);
 
 function git(cwd, ...args) {
   const r = spawnSync('git', ['-c', 'user.email=t@local', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' });
@@ -91,12 +91,21 @@ describe('local-ci: options and planning', () => {
     assert.throws(() => parseArgs(['--bogus']), /unknown option/);
   });
 
+  test('the declared Node floor is the oldest Node the gate tests, and the macOS matrix tests the same versions', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    const floor = (pkg.engines.node.match(/^>=\s*(\d+)/) || [])[1];
+    assert.equal(floor, NODE_VERSIONS[0], `engines.node is ${pkg.engines.node}; the oldest Node ci:local tests is ${NODE_VERSIONS[0]}`);
+    const ciYml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+    const matrix = (ciYml.match(/^\s*node:\s*\[([^\]]+)\]/m) || [])[1];
+    assert.deepEqual(matrix.split(',').map(s => s.trim()), NODE_VERSIONS);
+  });
+
   test('every CI gate is planned, and codescan only behind its flag', () => {
     const ids = planGates(parseArgs(['--no-docker', '--root', ROOT])).map(g => g.id);
-    for (const id of ['harness', 'gitleaks', 'audit', 'links', 'surface', 'coverage', 'linux-node18', 'linux-node20', 'linux-node22']) {
+    for (const id of ['harness', 'gitleaks', 'audit', 'links', 'surface', 'coverage', 'linux-node18', 'linux-node20', 'linux-node22', 'linux-node24']) {
       assert.ok(ids.includes(id), `${id} missing from ${ids.join(', ')}`);
     }
-    for (const v of ['18', '20', '22']) assert.ok(ids.includes(`host-node${v}`), `host-node${v} missing — a version fnm lacks must still be listed, as skipped`);
+    for (const v of ['18', '20', '22', '24']) assert.ok(ids.includes(`host-node${v}`), `host-node${v} missing — a version fnm lacks must still be listed, as skipped`);
     assert.ok(!ids.includes('codescan'));
     assert.ok(planGates(parseArgs(['--no-docker', '--codescan=codeql', '--root', ROOT])).some(g => g.id === 'codescan'));
   });

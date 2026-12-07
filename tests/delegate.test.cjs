@@ -265,7 +265,9 @@ describe('runLocalTask', () => {
     // only the shell and leave it running, holding the project directory.
     const pidFile = path.join(dir, 'sleeper.pid');
     write('sleeper.js', `require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setTimeout(() => {}, 30000);\n`);
-    const v = D.runVerify(dir, `"${process.execPath}" sleeper.js`, 1);
+    // 3s, not 1s: under a loaded full gate Node took over a second to start, so the
+    // sleeper was killed before it wrote its pid. It sleeps 30s, so the kill is still proven.
+    const v = D.runVerify(dir, `"${process.execPath}" sleeper.js`, 3);
     assert.equal(v.timed_out, true);
     const pid = Number(fs.readFileSync(pidFile, 'utf-8'));
     const alive = () => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
@@ -363,13 +365,14 @@ describe('runLocalTask: no verify run without a write since the last one', () =>
   });
 
   test('a run that timed out is not reused: the next call runs again', async () => {
-    write('slow.js', "require('fs').appendFileSync(require('path').join(__dirname, 'runs.txt'), 'x');\nsetTimeout(() => {}, 5000);\n");
+    write('slow.js', "require('fs').appendFileSync(require('path').join(__dirname, 'runs.txt'), 'x');\nsetTimeout(() => {}, 20000);\n");
+    // A 3s limit, not 1s: Node must start and record its run before the kill, even on a loaded machine.
     const r = await run([
       say(call('write_file', { path: 'src/add.js', content: ADD })),
       say(call('run_verify', {}, 'v1')),
       say(call('run_verify', {}, 'v2')),
       say(call('finish', { status: 'blocked', summary: 'verification hangs' })),
-    ], { verify: `"${process.execPath}" slow.js`, cfg: { verify_timeout_s: 1 } });
+    ], { verify: `"${process.execPath}" slow.js`, cfg: { verify_timeout_s: 3 } });
     assert.equal(runsOnDisk(), 3, 'both calls ran, and the final check ran too: a timeout proves nothing');
     assert.deepEqual([r.verify_runs, r.verify_repeats, r.verify.reused], [3, 0, undefined]);
     assert.equal(r.status, 'blocked');
