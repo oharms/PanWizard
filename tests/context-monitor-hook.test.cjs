@@ -19,6 +19,8 @@ const {
   contextFromTranscript,
   parseModelId,
   modelWindowFor,
+  payloadWindow,
+  windowFor,
   metricsFromTranscript,
   transcriptForPayload,
   WARNING_THRESHOLD,
@@ -388,6 +390,34 @@ describe('pan-context-monitor — the model window from the model id (code.claud
     assert.equal(modelWindowFor('us.anthropic.claude-opus-4-7-v1:0', { used: 250000 }), 1000000);
     assert.equal(modelWindowFor('gpt-5'), null);
     assert.equal(modelWindowFor(null), null);
+  });
+});
+
+describe('pan-context-monitor — the window the payload carries (Claude Code 2.1.345+, captured 2026-12-15 on 2.1.348)', () => {
+  test('reads context_window.context_window_size, and nothing that is not a positive number', () => {
+    assert.equal(payloadWindow({ model: 'claude-opus-5-5', context_window: { context_window_size: 1000000 } }), 1000000);
+    for (const data of [null, {}, { context_window: null }, { context_window: 1000000 }, { context_window: {} },
+      { context_window: { context_window_size: '1000000' } }, { context_window: { context_window_size: 0 } }, { context_window: { context_window_size: -1 } }]) {
+      assert.equal(payloadWindow(data), null, JSON.stringify(data));
+    }
+  });
+
+  test('on the main thread it wins over the model table, and fills in a window the table does not know', () => {
+    assert.equal(windowFor('claude-opus-5-5', { hostSize: 200000, used: 1000 }), 200000);
+    assert.equal(windowFor('claude-opus-5-5', { hostSize: 1000000, env: { CLAUDE_CODE_USE_BEDROCK: '1' } }), 1000000);
+    assert.equal(windowFor('some-other-model', { hostSize: 400000 }), 400000);
+  });
+
+  test('in a subagent the table wins, and the payload only fills a gap', () => {
+    assert.equal(windowFor('claude-haiku-4-5', { hostSize: 1000000, subagent: true }), 200000);
+    assert.equal(windowFor('claude-opus-5-5', { hostSize: 1000000, subagent: true, env: { CLAUDE_CODE_USE_BEDROCK: '1' } }), 1000000);
+  });
+
+  test('a figure smaller than the context in use is ignored, and without one the table decides', () => {
+    assert.equal(windowFor('claude-opus-5-5', { hostSize: 200000, used: 250000 }), 1000000);
+    assert.equal(windowFor('some-other-model', { hostSize: 100000, used: 150000 }), null);
+    assert.equal(windowFor('claude-opus-5-5'), 1000000);
+    assert.equal(windowFor('some-other-model'), null);
   });
 });
 

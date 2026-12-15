@@ -16,7 +16,8 @@
 // record carries the usage of the API call that issued this tool call, and its
 // input + cache-read + cache-write tokens are what the status line reports as
 // `total_input_tokens` (code.claude.com/docs/en/statusline). The model id on that
-// record gives the window. A tool call inside a subagent is measured against the
+// record gives the window, unless the payload carries it (Claude Code 2.1.345 and later;
+// see windowFor). A tool call inside a subagent is measured against the
 // subagent's own transcript, never the main session's: the payload carries
 // `agent_id` and still names the MAIN transcript (Claude Code 2.1.288, captured
 // 2026-10-04). Only a bounded tail of the file is read.
@@ -343,14 +344,39 @@ function modelWindowFor(modelId, { env = {}, settings = [], used = 0 } = {}) {
 }
 
 /**
+ * Pure: the model window the payload carries (`context_window.context_window_size`,
+ * Claude Code 2.1.345 and later), or null. Captured 2026-12-15 on 2.1.348: it is the
+ * MODEL's window (1M in a session whose status line counted against about 400K), so the
+ * compaction point is still worked out from it.
+ */
+function payloadWindow(data) {
+  const w = data && data.context_window;
+  const size = w && typeof w === 'object' ? w.context_window_size : null;
+  return typeof size === 'number' && Number.isFinite(size) && size > 0 ? size : null;
+}
+
+/**
+ * Pure: the model window to measure against. On the main thread the host's own figure
+ * wins over the model table. In a subagent the table wins and the host's figure only
+ * fills a gap: the payload's `model` is the subagent's, but both windows were 1M in the
+ * capture, so whose window it carries is not proven. A figure smaller than the context
+ * already in use cannot be right and is ignored.
+ */
+function windowFor(modelId, { hostSize = null, subagent = false, env = {}, settings = [], used = 0 } = {}) {
+  const host = hostSize && hostSize >= used ? hostSize : null;
+  if (host && !subagent) return host;
+  return modelWindowFor(modelId, { env, settings, used }) || host;
+}
+
+/**
  * Metrics shaped like the bridge's, from a transcript: the tokens in context, the
  * model window and the model id. Null when the transcript, its usage or the window
  * cannot be known.
  */
-function metricsFromTranscript(file, { env = {}, settings = [], skipSidechain = true, tailBytes, maxBytes } = {}) {
+function metricsFromTranscript(file, { env = {}, settings = [], skipSidechain = true, hostSize = null, tailBytes, maxBytes } = {}) {
   const ctx = contextFromTranscript(file, { skipSidechain, tailBytes, maxBytes });
   if (!ctx) return null;
-  const window = modelWindowFor(ctx.model, { env, settings, used: ctx.used });
+  const window = windowFor(ctx.model, { hostSize, subagent: !skipSidechain, env, settings, used: ctx.used });
   if (!window) return null;
   return {
     total_input_tokens: ctx.used,
@@ -525,7 +551,7 @@ function main() {
         } catch { /* no bridge: no status line, or not PAN's */ }
       }
       if (!metrics && source) {
-        metrics = metricsFromTranscript(source.file, { env: process.env, settings, skipSidechain: !source.subagent });
+        metrics = metricsFromTranscript(source.file, { env: process.env, settings, skipSidechain: !source.subagent, hostSize: payloadWindow(data) });
       }
       if (!metrics) process.exit(0);
 
@@ -589,6 +615,8 @@ module.exports = {
   contextFromTranscript,
   parseModelId,
   modelWindowFor,
+  payloadWindow,
+  windowFor,
   metricsFromTranscript,
   transcriptForPayload,
   WARNING_THRESHOLD,

@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Interrupted turns are recorded (Claude Code).** When you press Esc, or another session or a hook stops a turn, the trace log now gets one event saying who stopped it and why; before, such a turn left no trace. `/pan:learn --optimize` counts them. It uses the `Interrupt` hook event of Claude Code 2.1.335; earlier versions ignore it, and no other runtime has one.
 
+### Changed
+
+- **The context note uses the window size Claude Code reports.** Without PAN's status line (in `claude -p`, for example), the note worked out the model's window from a built-in list, and stayed silent when it could not, as on Bedrock, Google Cloud and Foundry. Claude Code 2.1.345 and later send the window to hooks, and the note now uses it. Inside a subagent it only fills in a window the list does not know.
+
 ## [3.49.0] - 2026-12-15
 
 The context bar and the context note are right again on Claude Code 2.1.336 and later, and PAN now needs Node 18.

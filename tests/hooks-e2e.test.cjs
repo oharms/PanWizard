@@ -530,6 +530,21 @@ function driveContextFromTranscript(runtime, script, project, baseEnv, bridge) {
   compacted.writeMain(760000);
   fs.appendFileSync(compacted.mainPath, JSON.stringify(substitute(fixture('context-transcript-claude.json'), baseMap(project, compacted.id, compacted.mainPath)).compact_boundary) + '\n', 'utf-8');
   assert.equal(note(spawnHook(script, compacted.mainPayload, project, env), 'just compacted'), '', 'after a compaction boundary: no note until the next call measures');
+
+  // The payload's own window (Claude Code 2.1.345+; shape captured 2026-12-15 on 2.1.348).
+  const hostSize = (payload, size) => ({ ...payload, context_window: { context_window_size: size } });
+  const sized = session(5);
+  sized.writeMain(150000);
+  assert.match(note(spawnHook(script, hostSize(sized.mainPayload, 200000), project, env), 'host says 200K'), /^PAN context note /,
+    '150K is near compaction in the 200K window the host reports, though the model table says 1M');
+  // On Bedrock the model table does not know the window: the payload's is used, in the main thread and in a subagent.
+  const bedrock = session(6);
+  const bedrockEnv = { ...env, CLAUDE_CODE_USE_BEDROCK: '1', CLAUDE_CODE_AUTO_COMPACT_WINDOW: '100000' };
+  bedrock.writeMain(60000);
+  bedrock.writeAgent(60000);
+  assert.equal(note(spawnHook(script, bedrock.mainPayload, project, bedrockEnv), 'unknown window'), '', 'no window anywhere: no note');
+  assert.match(note(spawnHook(script, hostSize(bedrock.mainPayload, 1000000), project, bedrockEnv), 'Bedrock main'), /^PAN context note /);
+  assert.match(note(spawnHook(script, hostSize(bedrock.agentPayload, 1000000), project, bedrockEnv), 'Bedrock subagent'), /^PAN context note /);
 }
 
 function driveCostLogger(runtime) {
