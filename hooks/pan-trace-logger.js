@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pan-trace-logger — SubagentStop hook (v3.5+).
+// pan-trace-logger — SubagentStop hook (v3.5+), and Interrupt on Claude Code.
 //
 // Fires alongside pan-cost-logger on every SubagentStop event. In a PAN project
 // (see isPanProject — M62) it ensures a day-scoped trace session exists and
@@ -14,6 +14,9 @@
 //     with similar token counts (rough heuristic for repeated work)
 //   - tool_error: a failed tool call inside the subagent's own transcript
 //     (evidence loop, ADR-0049), grouped per spawn, redacted, capped
+//
+// Logged per interrupted turn (Claude Code 2.1.335+, main conversation only):
+//   - interrupt: who stopped the turn (user, session, system) and why
 //
 // Errors are swallowed — this hook must never block the main agent loop.
 
@@ -1343,6 +1346,40 @@ function buildTraceEvents(data, sessionId, cwd) {
   return events;
 }
 
+// Claude Code's documented Interrupt input values (code.claude.com/docs/en/hooks, read
+// 2026-12-15). A value outside its list is recorded as 'other', never copied as it came.
+const INTERRUPT_SOURCES = ['user', 'session', 'system'];
+const INTERRUPT_REASONS = ['stop', 'permission_denied', 'rewind', 'other'];
+const INTERRUPT_VIAS = ['terminal', 'client'];
+
+/**
+ * The trace event for an interrupted turn (market-ideas MI-197), or [] for any other
+ * hook event. Without it an interrupted turn leaves no trace: no Stop fires for it.
+ * `agent` is null because the hook fires for the main conversation, never a subagent.
+ * @param {Object} data - Interrupt hook payload
+ * @param {string} sessionId
+ * @returns {Object[]}
+ */
+function buildInterruptEvents(data, sessionId) {
+  if (!data || data.hook_event_name !== 'Interrupt') return [];
+  const known = (value, list) => (list.includes(value) ? value : 'other');
+  const source = known(data.source, INTERRUPT_SOURCES);
+  const reason = known(data.reason, INTERRUPT_REASONS);
+  return [{
+    v: SCHEMA_V,
+    ts: new Date().toISOString(),
+    session: sessionId,
+    type: 'interrupt',
+    category: 'turn_interrupted',
+    agent: null,
+    description: `Turn interrupted by ${source} (${reason})`,
+    context: { source, reason, via: data.via ? known(data.via, INTERRUPT_VIAS) : null },
+    impact: 'trivial',
+    correction: null,
+    tokens_wasted: null,
+  }];
+}
+
 /**
  * Append trace events to the active session.
  * Returns true if written, false if no session or write failed.
@@ -1436,7 +1473,9 @@ if (require.main === module) {
       // In a PAN project, ensure a session exists — creates a day-scoped
       // auto-session if needed.
       const sessionId = ensureSessionId(cwd, typeof normalized.session_id === 'string' ? normalized.session_id : null);
-      const events = buildTraceEvents(data, sessionId, cwd);
+      const events = data.hook_event_name === 'Interrupt'
+        ? buildInterruptEvents(data, sessionId)
+        : buildTraceEvents(data, sessionId, cwd);
       appendTraceEvents(cwd, events, sessionId);
     } catch {
       // Silent fail
@@ -1449,6 +1488,7 @@ module.exports = {
   normalizeHookPayload,
   isHostInternalAgent,
   buildTraceEvents,
+  buildInterruptEvents,
   appendTraceEvents,
   resolveAgentTranscript,
   getCurrentSessionId,

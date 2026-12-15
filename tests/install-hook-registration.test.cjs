@@ -126,7 +126,7 @@ describe('hook registration across every runtime in HOOK_EVENT_MAP', () => {
     assert.deepEqual(WITH_HOOKS, ['claude', 'codex', 'copilot', 'gemini'],
       'four runtimes register hooks; a fifth must be added to the table AND to the installer');
     assert.deepEqual(WITHOUT_HOOKS, ['opencode'], 'OpenCode is the only runtime with no hook system');
-    // claude: SessionStart + PostToolUse + 2 x SubagentStop + Stop + statusline;
+    // claude: SessionStart + PostToolUse + 2 x SubagentStop + Stop + Interrupt (MI-197) + statusline;
     // plus the compact SessionStart re-injection (M10);
     // codex: SessionStart + 2 x SubagentStop + Stop (M14) + compact SessionStart (M10),
     // and no context monitor (M50: it cannot measure on Codex);
@@ -135,11 +135,11 @@ describe('hook registration across every runtime in HOOK_EVENT_MAP', () => {
     // AfterAgent, plus the re-injection's PreCompress marker and AfterTool inject (M33)
     // — Gemini has no event the context monitor or the loggers could run on, and no
     // statusline command. Plus the pre-tool guard on all four (A7).
-    assert.equal(ROWS.length, 27, `expected 27 runtime x hook rows, got ${ROWS.length}: ${ROWS.map((r) => `${r.runtime}/${r.hook}`).join(', ')}`);
+    assert.equal(ROWS.length, 28, `expected 28 runtime x hook rows, got ${ROWS.length}: ${ROWS.map((r) => `${r.runtime}/${r.hook}`).join(', ')}`);
     for (const runtime of WITH_HOOKS) {
       const spec = lib.HOOK_EVENT_MAP[runtime];
       assert.ok(spec.sessionStart, `${runtime}: every hook runtime runs the update check at session start`);
-      for (const slot of ['postToolUse', 'subagentStop', 'stop']) {
+      for (const slot of ['postToolUse', 'subagentStop', 'stop', 'interrupt']) {
         assert.ok(typeof spec[slot] === 'string' || spec[slot] === null,
           `${runtime}.${slot} must name an event or be null (a deliberate "not on this runtime"), got ${spec[slot]}`);
       }

@@ -53,7 +53,7 @@ const GUARD_RULES = ['secret_write', 'state_write', 'judge_write', 'undeclared_t
 const GUARD_ACTIONS = ['reported', 'denied'];
 const TOOL_ERROR_CLASSES = ['exit_code', 'permission_denied', 'edit_precondition', 'not_found', 'network_or_timeout', 'user_rejected', 'tool_input', 'other'];
 const HOST_TOOLS = ['Bash', 'Read', 'Write', 'Edit', 'MultiEdit', 'Glob', 'Grep', 'LS', 'WebFetch', 'WebSearch', 'Task', 'Agent', 'NotebookEdit', 'TodoWrite', 'Skill', 'shell', 'apply_patch', 'read_file', 'write_file', 'run_shell_command'];
-const TRACE_CATEGORIES = ['phase_gate_forced', 'verdict_passed', 'verdict_failed', 'verdict_needs_human', 'verdict_retry', 'tool_error', 'agent_completion', 'uncached_heavy_run', 'wave_complete', 'plans_created', 'plan_check_overridden', 'phase_complete', 'context', 'skip', 'argument', 'security', 'process', 'quality', 'architecture', 'accessibility', 'memory_recorded'];
+const TRACE_CATEGORIES = ['phase_gate_forced', 'verdict_passed', 'verdict_failed', 'verdict_needs_human', 'verdict_retry', 'tool_error', 'agent_completion', 'uncached_heavy_run', 'wave_complete', 'plans_created', 'plan_check_overridden', 'phase_complete', 'context', 'skip', 'argument', 'security', 'process', 'quality', 'architecture', 'accessibility', 'memory_recorded', 'turn_interrupted'];
 // Config values that are reported as they are; any other value of these keys reads `set`.
 const CONFIG_ENUMS = {
   model_profile: ['quality', 'balanced', 'budget'],

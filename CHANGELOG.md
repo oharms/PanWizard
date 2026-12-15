@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Interrupted turns are recorded (Claude Code).** When you press Esc, or another session or a hook stops a turn, the trace log now gets one event saying who stopped it and why; before, such a turn left no trace. `/pan:learn --optimize` counts them. It uses the `Interrupt` hook event of Claude Code 2.1.335; earlier versions ignore it, and no other runtime has one.
+
 ## [3.49.0] - 2026-12-15
 
 The context bar and the context note are right again on Claude Code 2.1.336 and later, and PAN now needs Node 18.

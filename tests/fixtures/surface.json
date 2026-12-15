@@ -474,6 +474,12 @@
       "surface": "settings.json"
     },
     {
+      "runtime": "claude",
+      "hook": "pan-trace-logger.js",
+      "event": "Interrupt",
+      "surface": "settings.json"
+    },
+    {
       "runtime": "codex",
       "hook": "pan-check-update.js",
       "event": "SessionStart",

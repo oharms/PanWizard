@@ -65,7 +65,7 @@ Window `2026-12-02` → `2026-12-07`, delta only. Ledger rows MI-195 to MI-201. 
 | W1 | P1 | M | 4 | Context % meaning since Claude Code 2.1.336 (MI-195) | `hooks/pan-statusline.js`, `hooks/pan-context-monitor.js` | fixture test feeding both meanings; a live statusline sample on the current Claude Code | done `2026-12-14` |
 | W2 | P3 | S | 2 | `omitClaudeMd` on read-only judges (MI-040) | `agents/pan-plan-checker.md` and the other judges, `bin/install-lib.cjs` frontmatter emission | MI-022 live check, install test per runtime (Claude only) | open |
 | W3 | P2 | S | 2 | Codex guard fails closed with `onFailure: block` (MI-196) | `bin/install-lib.cjs` Codex hook merge | Codex docs read first; `tests/fixtures/hook-vocabulary.json`; Codex hook test | open |
-| W4 | P3 | S | 2 | Record interrupted turns from the `Interrupt` event (MI-197) | `hooks/pan-trace-logger.js`, `HOOK_EVENT_MAP` | hook-vocabulary fixture from the docs; trace-logger test | open |
+| W4 | P3 | S | 2 | Record interrupted turns from the `Interrupt` event (MI-197) | `hooks/pan-trace-logger.js`, `HOOK_EVENT_MAP` | hook-vocabulary fixture from the docs; trace-logger test | built `2026-12-15`, `[Unreleased]` |
 
 Hand-offs to `/reality-check`: hooks and statusline can now come from Claude Code managed settings (2.1.336), which can override PAN's registrations; cloud sessions refuse plugin hooks that reach outside the plugin with `../` (2.1.335); OpenCode also loads `~/.config/opencode/.opencode` (2.4.5) and its repository moved to `anomalyco/opencode`.
 

@@ -3165,6 +3165,7 @@ function install(isGlobal, runtime = 'claude') {
       { slot: 'subagentStop', hook: 'pan-cost-logger', command: costLoggerCommand, label: 'cost logger hook' },
       { slot: 'subagentStop', hook: 'pan-trace-logger', command: traceLoggerCommand, label: 'trace logger hook' },
       { slot: 'stop', hook: 'pan-stop-guard', command: stopGuardCommand, label: 'auto-advance stop guard hook' },
+      { slot: 'interrupt', hook: 'pan-trace-logger', command: traceLoggerCommand, label: 'trace logger hook (interrupted turns)' },
       { slot: 'compact', hook: 'pan-state-reinject', command: stateReinjectCommand, label: 'state re-injection hook (after compaction)' },
       // Gemini (M33): no start event follows a compaction, so a marker before it and
       // the block on the next tool result.

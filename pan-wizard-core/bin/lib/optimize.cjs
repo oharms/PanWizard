@@ -22,7 +22,7 @@ const OPT_SESSION_FILE = 'session.json';
 const APPLIED_LOG = 'applied.jsonl';
 
 // Event types the trace system recognizes
-const EVENT_TYPES = ['decision', 'error', 'gap', 'correction', 'redundancy', 'memory_hit', 'memory_miss', 'surprise'];
+const EVENT_TYPES = ['decision', 'error', 'gap', 'correction', 'redundancy', 'memory_hit', 'memory_miss', 'surprise', 'interrupt'];
 // Impact levels
 const IMPACT_LEVELS = ['critical', 'major', 'minor', 'trivial'];
 
@@ -553,6 +553,8 @@ function analyzeEvents(events, sessionMeta) {
   const decisions = events.filter(e => e.type === 'decision');
   const corrections = events.filter(e => e.type === 'correction');
   const memoryMisses = events.filter(e => e.type === 'memory_miss');
+  // Turns that ended in an interrupt, as the trace hook records them on Claude Code.
+  const interrupts = events.filter(e => e.type === 'interrupt');
   // The legacy category, or the reviewer's failed verdict as the findings ledger logs it.
   const reviewerCorrections = events.filter(e => e.type === 'error'
     && (e.category === 'reviewer_correction' || (e.category === 'verdict_failed' && ((e.context && e.context.agent) || e.agent) === 'pan-reviewer')));
@@ -622,7 +624,8 @@ function analyzeEvents(events, sessionMeta) {
 
   // Per-agent intervals: time between consecutive events of the same agent
   const agentIntervals = {};
-  const sorted = [...events].filter(e => e.ts).sort((a, b) => a.ts.localeCompare(b.ts));
+  // An interrupt belongs to no agent, so it must not split an agent's interval in two.
+  const sorted = [...events].filter(e => e.ts && e.type !== 'interrupt').sort((a, b) => a.ts.localeCompare(b.ts));
   for (let i = 1; i < sorted.length; i++) {
     const gap = new Date(sorted[i].ts) - new Date(sorted[i - 1].ts);
     const agent = sorted[i].agent || 'unknown';
@@ -685,6 +688,8 @@ function analyzeEvents(events, sessionMeta) {
       wasted_tokens: wastedTokens,
       reviewer_corrections: reviewerCorrections.length,
       memory_primed_count: memoryPrimed.length,
+      interrupted_turns: interrupts.length,
+      interrupted_by_user: interrupts.filter(e => e.context && e.context.source === 'user').length,
       tool_errors: toolPatterns.reduce((n, p) => n + p.occurrences, 0),
       tool_error_patterns: toolPatterns.length,
       spawns_measured: measuredSpawns.length,

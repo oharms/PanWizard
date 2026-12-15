@@ -11,7 +11,7 @@ PAN ships a small set of built-in hooks that enhance the development experience 
 | `pan-check-update.js` | `SessionStart` (Copilot CLI: `sessionStart`) | Checks for PAN updates in the background, caches result |
 | `pan-guard.js` | `PreToolUse` (Gemini CLI: `BeforeTool`; Copilot CLI: `preToolUse`) | Checks each file a tool call is about to write: a credential in the written text, a direct write to PAN's own state (`state.md`, `findings.jsonl`, the token ledger), a judge agent writing outside the planning tree, a test file the phase in flight does not declare, and, with `instructions.routing: exclusive`, a write outside the planning tree while no PAN unit of work is in flight. `hooks.guard: report` (the default) logs each match to `.planning/guard.jsonl`; `enforce` also denies a credential write, a state write, a judge write and an unrouted write. |
 | `pan-cost-logger.js` | `SubagentStop` (Copilot CLI: `subagentStop`) | Appends per-spawn cost records to `.planning/metrics/tokens.jsonl` — consumed by `/pan:cost` |
-| `pan-trace-logger.js` | `SubagentStop` (Copilot CLI: `subagentStop`) | Appends decision/error/redundancy events to `.planning/optimization/traces/<session>/trace.jsonl` — consumed by `/pan:learn` and `/pan:learn --optimize`. Auto-creates a day-scoped session if no explicit `optimize trace init` is active. |
+| `pan-trace-logger.js` | `SubagentStop` (Copilot CLI: `subagentStop`); also `Interrupt` on Claude Code | Appends decision/error/redundancy events to `.planning/optimization/traces/<session>/trace.jsonl` — consumed by `/pan:learn` and `/pan:learn --optimize`. Auto-creates a day-scoped session if no explicit `optimize trace init` is active. |
 | `pan-stop-guard.js` | `Stop` (Gemini CLI: `AfterAgent`; Copilot CLI: `agentStop`) | Blocks a session stop **once** when the auto-advance chain dropped at a phase boundary — autonomy armed on disk (`workflow.auto_advance` or `mode: yolo`), no failure/gaps/blocker recorded in `state.md`, roadmap phases unbuilt — and tells the agent to continue the chain (P-1809/P-1810/P-1812). Also appends the turn's PAN command to `.planning/metrics/commands.jsonl` — consumed by `pan-tools usage` and `/pan:feedback` (F6). |
 | `pan-state-reinject.js` | `SessionStart`, matcher `compact` (Claude Code, Codex); `PreCompress` + `AfterTool` (Gemini CLI); `preCompact` + `postToolUse` (Copilot CLI) | After a context compaction, hands the model the phase, plan, status and stop point from `.planning/state.md` as `additionalContext`, so a summarised session resumes the work in flight instead of re-planning it. Silent without a current phase and an unbuilt roadmap phase; never writes into the project. |
 
@@ -165,7 +165,9 @@ Notes on the fields that are not self-evident:
 
 ### pan-trace-logger.js
 
-**Event:** `SubagentStop` (runs alongside pan-cost-logger when a Task-spawned sub-agent finishes)
+**Event:** `SubagentStop` (runs alongside pan-cost-logger when a Task-spawned sub-agent finishes), and on Claude Code `Interrupt` (runs when something stops a turn of the main conversation)
+
+**Interrupted turns.** On `Interrupt` (Claude Code 2.1.335 and later; earlier versions ignore the registration) the hook appends one `interrupt` event, category `turn_interrupted`, with who stopped the turn (`user`, `session` or `system`), the reason and where it came from. It records nothing about what the turn was doing. `optimize learn` counts them as `interrupted_turns` and `interrupted_by_user`. No other runtime documents such an event.
 
 **What it does:**
 1. No-ops unless the project already has a planning tree — same gate as the cost logger, for the same reason

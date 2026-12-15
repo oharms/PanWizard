@@ -57,6 +57,7 @@ const EVENT_HOOKS = Object.freeze({
   preToolUse: ['pan-guard.js'],
   postToolUse: ['pan-context-monitor.js'],
   subagentStop: ['pan-cost-logger.js', 'pan-trace-logger.js'],
+  interrupt: ['pan-trace-logger.js'],
   compact: ['pan-state-reinject.js'],
   compactMark: ['pan-state-reinject.js'],
   compactInject: ['pan-state-reinject.js'],
@@ -571,7 +572,19 @@ function driveCostLogger(runtime) {
   assert.notEqual(row.input_tokens, payload.usage.input_tokens, 'the payload\'s cumulative usage must never reach the row');
 }
 
-function driveTraceLogger(runtime) {
+/** An interrupted turn (Claude Code, MI-197): one event, naming who stopped it. */
+function driveTraceInterrupt(runtime) {
+  const script = installedHook(runtime, 'pan-trace-logger.js');
+  const project = planningProject(`interrupt-${runtime}`);
+  const payload = { session_id: 's-1', cwd: project, hook_event_name: 'Interrupt', source: 'user', reason: 'stop', via: 'terminal' };
+  const result = spawnHook(script, payload, project);
+  assert.deepEqual([result.status, result.stdout, result.stderr], [0, '', '']);
+  const { events } = readTrace(project);
+  assert.deepEqual(events.map((e) => [e.category, e.context]), [['turn_interrupted', { source: 'user', reason: 'stop', via: 'terminal' }]]);
+}
+
+function driveTraceLogger(runtime, row) {
+  if (row && row.event === HOOK_EVENT_MAP[runtime].interrupt) { driveTraceInterrupt(runtime); return; }
   const script = installedHook(runtime, 'pan-trace-logger.js');
   const project = planningProject(`trace-${runtime}`);
   const sessionId = `trace-${runtime}-0001`;
