@@ -21,10 +21,11 @@
 // `agent_id` and still names the MAIN transcript (Claude Code 2.1.288, captured
 // 2026-10-04). Only a bounded tail of the file is read.
 //
-// What it measures (O7). Claude Code's percentages are against the full model
-// window, but the host compacts earlier: about 33K short of the auto-compact window
-// (CLAUDE_CODE_AUTO_COMPACT_WINDOW, then `autoCompactWindow` in settings, per model
-// or for all, else the model window; on a 1M model the default is a 400K window since
+// What it measures (O7). The host compacts about 33K short of its auto-compact window.
+// Since Claude Code 2.1.336 the status line's percentage counts against that window, so
+// the bridge carries the window itself (`compact_window`) and it is used as it is. Without
+// it (an older host, or the transcript) the window is worked out from the settings
+// (CLAUDE_CODE_AUTO_COMPACT_WINDOW, then `autoCompactWindow` in settings, per model or for all, else the model window; on a 1M model the default is a 400K window since
 // Claude Code 2.1.334, about 367K, and the full ~967K once a session is past that) — or at
 // CLAUDE_AUTOCOMPACT_PCT_OVERRIDE's share of the window when that is lower. With
 // token counts, the room left is measured against that point; without them,
@@ -152,6 +153,9 @@ const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/; // session and agent ids n
  *   settings    — settings objects, highest precedence first (local, project, user)
  *   used        — tokens in context now, if known: past the 400K default's trigger
  *                 with no compaction, the session has the full window
+ *   hostWindow  — the window the host itself counts against, if the bridge carries it:
+ *                 it already reflects the settings, the rollout and the session, so it
+ *                 replaces working the window out
  */
 /** A window value: a plain integer, or one with a `k` or `M` suffix (`400k`, `1M`); else null. */
 function parseWindow(v) {
@@ -161,14 +165,16 @@ function parseWindow(v) {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 
-function compactTrigger({ modelWindow, modelId, env = {}, settings = [], used = null }) {
+function compactTrigger({ modelWindow, modelId, env = {}, settings = [], used = null, hostWindow = null }) {
   if (!Number.isFinite(modelWindow) || modelWindow <= 0) return null;
   if (env.DISABLE_AUTO_COMPACT === '1') return null;
   for (const s of settings) if (s && s.autoCompactEnabled === false) return null;
   const clamp = (n) => Math.min(modelWindow, Math.max(MIN_COMPACT_WINDOW, Math.min(MAX_COMPACT_WINDOW, n)));
   let window = null;
   const fromEnv = parseWindow(env.CLAUDE_CODE_AUTO_COMPACT_WINDOW);
-  if (fromEnv != null) {
+  if (Number.isFinite(hostWindow) && hostWindow > 0) {
+    window = Math.min(modelWindow, hostWindow);
+  } else if (fromEnv != null) {
     window = clamp(fromEnv);
   } else {
     for (const s of settings) {
@@ -192,17 +198,20 @@ function compactTrigger({ modelWindow, modelId, env = {}, settings = [], used = 
 
 /**
  * The room left before compaction, as a percentage, and what it was measured
- * against. Falls back to the model window's remaining_percentage when the bridge
- * carries no token counts or the host does not compact.
+ * against. Falls back to the model window when the host does not compact, and to the
+ * host's own remaining_percentage when the bridge carries no token counts.
  */
 function roomLeft(metrics, opts = {}) {
   const used = Number(metrics.total_input_tokens);
   const trigger = Number.isFinite(used)
-    ? compactTrigger({ modelWindow: Number(metrics.context_window_size), modelId: metrics.model_id, env: opts.env || {}, settings: opts.settings || [], used })
+    ? compactTrigger({ modelWindow: Number(metrics.context_window_size), modelId: metrics.model_id, env: opts.env || {}, settings: opts.settings || [], used, hostWindow: metrics.compact_window })
     : null;
   if (trigger) return { remaining: Math.max(0, Math.min(100, ((trigger - used) / trigger) * 100)), basis: 'compact-window' };
-  const r = Number(metrics.remaining_percentage);
-  return { remaining: r, basis: 'model-window' };
+  // No compaction: count the tokens against the model window. The host's percentage may
+  // be against its auto-compact window, which does not apply here.
+  const size = Number(metrics.context_window_size);
+  if (Number.isFinite(used) && size > 0) return { remaining: Math.max(0, Math.min(100, ((size - used) / size) * 100)), basis: 'model-window' };
+  return { remaining: Number(metrics.remaining_percentage), basis: 'model-window' };
 }
 
 // ─── Without the status line: the transcript ─────────────────────────────────
@@ -572,6 +581,7 @@ module.exports = {
   deferToClaudeRegistration,
   buildContextWarning,
   compactTrigger,
+  COMPACT_MARGIN,
   roomLeft,
   readClaudeSettings,
   bridgeDir,

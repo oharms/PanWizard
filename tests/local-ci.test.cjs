@@ -13,7 +13,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'local-ci.cjs');
-const { NODE_VERSIONS, parseArgs, planGates, which, findCodeql, judgeSarif, lastSignal, verdictFile, scrubGitEnv, GIT_REPO_ENV } = require(SCRIPT);
+const { NODE_VERSIONS, parseArgs, planGates, runHeavy, which, findCodeql, judgeSarif, lastSignal, verdictFile, scrubGitEnv, GIT_REPO_ENV } = require(SCRIPT);
 
 function git(cwd, ...args) {
   const r = spawnSync('git', ['-c', 'user.email=t@local', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' });
@@ -99,6 +99,34 @@ describe('local-ci: options and planning', () => {
     const matrix = (ciYml.match(/^\s*node:\s*\[([^\]]+)\]/m) || [])[1];
     assert.ok(matrix, 'ci.yml has no inline `node: [..]` matrix: keep it on one line, or update this test');
     assert.deepEqual(matrix.split(',').map(s => s.trim()), NODE_VERSIONS);
+  });
+
+  test('--jobs caps the containers that run together; the host lane follows, one at a time', async () => {
+    const containers = ['c1', 'c2', 'c3', 'c4'];
+    const lane = ['h1', 'h2'];
+    const measure = async (jobs) => {
+      const live = new Set();
+      const seen = { containers: 0, lane: 0, mixed: false, done: [] };
+      await runHeavy(containers, lane, jobs, async (g) => {
+        live.add(g);
+        const c = [...live].filter(x => x[0] === 'c').length;
+        const h = live.size - c;
+        seen.containers = Math.max(seen.containers, c);
+        seen.lane = Math.max(seen.lane, h);
+        if (c && h) seen.mixed = true;
+        await new Promise(r => setImmediate(r));
+        live.delete(g);
+        seen.done.push(g);
+      });
+      return seen;
+    };
+    for (const [jobs, peak] of [[1, 1], [2, 2], [6, 4]]) {
+      const s = await measure(jobs);
+      assert.equal(s.containers, peak, `--jobs ${jobs}`);
+      assert.equal(s.lane, 1, 'host suites never overlap');
+      assert.equal(s.mixed, false, 'no host suite beside a container');
+      assert.deepEqual([...s.done].sort(), [...containers, ...lane]);
+    }
   });
 
   test('every CI gate is planned, and codescan only behind its flag', () => {

@@ -301,3 +301,76 @@ describe('pan-statusline — local executor offload (ADR-0053)', () => {
     assert.match(run(files({ [machine]: JSON.stringify({ enabled: true, model: 'a-very-long-local-model-name:latest' }) })), /⌂ a-very-long-local-model…/);
   });
 });
+
+describe('pan-statusline — the percentage counts against the auto-compact window since Claude Code 2.1.336', () => {
+  const { hostCompactWindow, COMPACT_MARGIN } = require('../hooks/pan-statusline.js');
+  const payload = (version, used, remaining, size = 1000000) => ({
+    version, model: { display_name: 'x' }, workspace: { current_dir: '/x' },
+    context_window: { total_input_tokens: used, remaining_percentage: remaining, context_window_size: size },
+  });
+  const shown = (data) => Number(buildStatuslineOutput(data, { ...mockDeps(), env: {} }).match(/[█░] (\d+)%/)[1]);
+
+  test('readings taken on 2.1.346 (2026-12-14) give the window the host uses', () => {
+    for (const [used, remaining, window] of [[290380, 27, 400000], [230896, 42, 400000], [914979, 9, 1000000], [267521, 73, 1000000]]) {
+      const w = hostCompactWindow(payload('2.1.346', used, remaining));
+      assert.ok(Math.abs(w - window) / window < 0.02, `${used} tokens, ${remaining}% left: ${w}, expected about ${window}`);
+    }
+  });
+
+  test('the bar reaches 100% where the host compacts, not at 80% of its window', () => {
+    assert.equal(shown(payload('2.1.346', 290380, 27)), 80, '290K of about 365K; the 80% scale showed 91%');
+    assert.equal(shown(payload('2.1.346', 914979, 9)), 95, '915K of about 967K; the 80% scale showed 100%');
+    assert.equal(shown(payload('2.1.346', 367000, 8)), 100);
+  });
+
+  test('an older host, or a payload with no token count or version, keeps the 80% scale', () => {
+    assert.equal(shown(payload('2.1.335', 290380, 71)), 36);
+    assert.equal(shown(payload(undefined, 290380, 71)), 36);
+    assert.equal(shown(payload('2.1.346', undefined, 28.5)), 89);
+    assert.equal(hostCompactWindow(payload('2.1.336', 100000, 50)), 200000);
+    assert.equal(hostCompactWindow(payload('2.2.0', 100000, 50)), 200000);
+    for (const remaining of [0, 100, null]) assert.equal(hostCompactWindow(payload('2.1.346', 400000, remaining)), null, `${remaining}% left`);
+  });
+
+  test('the bar ends where the monitor says the host compacts, whatever the override; at the model window when compaction is off', () => {
+    const { barEnd } = require('../hooks/pan-statusline.js');
+    const { compactTrigger } = require('../hooks/pan-context-monitor.js');
+    for (const [window, modelWindow] of [[200000, 200000], [400000, 1000000], [1000000, 1000000]]) {
+      for (const pct of [undefined, '50', '90', '99', '0', '100', 'x']) {
+        const env = pct === undefined ? {} : { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: pct };
+        assert.equal(barEnd({ window, modelWindow, env }), compactTrigger({ modelWindow, hostWindow: window, env }), `${window}, override ${pct}`);
+      }
+      assert.equal(barEnd({ window, modelWindow, env: { DISABLE_AUTO_COMPACT: '1' } }), modelWindow);
+      assert.equal(barEnd({ window, modelWindow, settings: [{}, { autoCompactEnabled: false }] }), modelWindow);
+    }
+  });
+
+  test('the status line applies the override and the compaction setting it finds', () => {
+    const data = payload('2.1.346', 100000, 50, 200000);
+    const bar = (out) => Number(out.match(/[█░] (\d+)%/)[1]);
+    assert.equal(bar(buildStatuslineOutput(data, { ...mockDeps(), env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50' } })), 100);
+    const scratch = fsReal.mkdtempSync(pathReal.join(os.tmpdir(), 'pan-w1off-'));
+    try {
+      const deps = { ...mockDeps(), fs: fsReal, path: pathReal, homeDir: scratch, tmpDir: scratch, skipBridge: true, env: {} };
+      assert.equal(bar(buildStatuslineOutput(data, deps)), 60);
+      fsReal.mkdirSync(pathReal.join(scratch, '.claude'));
+      fsReal.writeFileSync(pathReal.join(scratch, '.claude', 'settings.json'), '{"autoCompactEnabled": false}');
+      assert.equal(bar(buildStatuslineOutput(data, deps)), 50);
+    } finally { fsReal.rmSync(scratch, { recursive: true, force: true }); }
+  });
+
+  test('both hooks hold the same compaction margin', () => {
+    assert.equal(COMPACT_MARGIN, require('../hooks/pan-context-monitor.js').COMPACT_MARGIN);
+  });
+
+  test('the bridge carries the window, and the monitor says nothing in a 1M session at 267K', () => {
+    const scratch = fsReal.mkdtempSync(pathReal.join(os.tmpdir(), 'pan-w1-'));
+    try {
+      buildStatuslineOutput({ ...payload('2.1.346', 267521, 73), session_id: 'w1' }, { fs: fsReal, path: pathReal, homeDir: scratch, tmpDir: scratch });
+      const sub = fsReal.readdirSync(scratch).find(f => f.startsWith('pan-hooks-'));
+      const m = JSON.parse(fsReal.readFileSync(pathReal.join(scratch, sub, 'claude-ctx-w1.json'), 'utf8'));
+      assert.equal(m.compact_window, 990819);
+      assert.equal(buildContextWarning(m, null, m.timestamp, { env: {}, settings: [] }).action, 'exit');
+    } finally { fsReal.rmSync(scratch, { recursive: true, force: true }); }
+  });
+});

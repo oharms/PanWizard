@@ -36,12 +36,13 @@ When Claude Code's payload carries `rate_limits` (a subscription's 5-hour and 7-
   "used_pct": 89,
   "total_input_tokens": 143000,
   "context_window_size": 200000,
+  "compact_window": 200000,
   "model_id": "<model id>",
   "timestamp": 1708200000
 }
 ```
 
-> Note: `used_pct` is rescaled so 80% real usage displays as 100% — it will not equal `100 − remaining_percentage`.
+> Note: `used_pct` is what the bar shows, and it will not equal `100 − remaining_percentage`. Since Claude Code `2.1.336` the host's percentages count against its auto-compact window, so the hook works that window out from the token count (`compact_window`), and the bar shows 100% where the host compacts: about 33K tokens short of it, or at `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`'s share when that is lower. With auto-compaction off, 100% is the model window. On an older host, or without a token count, `compact_window` is absent and the bar is scaled so 80% real usage displays as 100%.
 
 ### pan-context-monitor.js
 
@@ -52,8 +53,9 @@ When Claude Code's payload carries `rate_limits` (a subscription's 5-hour and 7-
 2. Works out how much room is left before the host compacts the session
 3. If little is left, injects a note as `additionalContext` that the agent sees
 
-**What it measures against.** Claude Code's percentages are against the full model window, but the host compacts earlier. With token counts, from the bridge or the transcript, the room left is measured against the point the host compacts at:
-- **The window:** `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, then `autoCompactWindow` in settings — each settings file in turn, local, then project, then user, gives its per-model value under `modelSettings`, else its value for every model, and the first file that sets one wins — then the model window.
+**What it measures against.** The host compacts before its window is full. With token counts, from the bridge or the transcript, the room left is measured against the point the host compacts at:
+- **The window the host reports:** the bridge's `compact_window`, when it is there. It already reflects the settings, the rollout and the session, so nothing below is used to work the window out.
+- **Otherwise, the window:** `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, then `autoCompactWindow` in settings — each settings file in turn, local, then project, then user, gives its per-model value under `modelSettings`, else its value for every model, and the first file that sets one wins — then the model window.
 - **The trigger:** the host compacts about 33K tokens short of that window, whatever its size. On a native 1M window, Claude Code `2.1.334` and later default to a 400K window (`auto`, or no setting), so compaction comes near 367K; a session already past that without compacting (the rollout has not reached it, a resumed or scheduled session) is measured against the full window, about 967K. `CLAUDE_CODE_AUTO_COMPACT_WINDOW` takes a plain number or a `k`/`M` suffix (`400k`). On `2026-10-04` a 100K window compacted after a call that measured 67,032 tokens, and not after one that measured 54,371 (harness `context-note-headless`). `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` lowers the trigger to its percentage of the window when that is lower.
 - **No compaction:** with `DISABLE_AUTO_COMPACT=1` or `autoCompactEnabled: false` the host never compacts, so the model window applies.
 

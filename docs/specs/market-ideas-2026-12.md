@@ -62,7 +62,7 @@ Window `2026-12-02` → `2026-12-07`, delta only. Ledger rows MI-195 to MI-201. 
 
 | ID | Pri | Size | Pts | Title | Files | Gate / verify | Status |
 |---|---|---|---|---|---|---|---|
-| W1 | P1 | M | 4 | Context % meaning since Claude Code 2.1.336 (MI-195) | `hooks/pan-statusline.js`, `hooks/pan-context-monitor.js` | fixture test feeding both meanings; a live statusline sample on the current Claude Code | open |
+| W1 | P1 | M | 4 | Context % meaning since Claude Code 2.1.336 (MI-195) | `hooks/pan-statusline.js`, `hooks/pan-context-monitor.js` | fixture test feeding both meanings; a live statusline sample on the current Claude Code | done `2026-12-14` |
 | W2 | P3 | S | 2 | `omitClaudeMd` on read-only judges (MI-040) | `agents/pan-plan-checker.md` and the other judges, `bin/install-lib.cjs` frontmatter emission | MI-022 live check, install test per runtime (Claude only) | open |
 | W3 | P2 | S | 2 | Codex guard fails closed with `onFailure: block` (MI-196) | `bin/install-lib.cjs` Codex hook merge | Codex docs read first; `tests/fixtures/hook-vocabulary.json`; Codex hook test | open |
 | W4 | P3 | S | 2 | Record interrupted turns from the `Interrupt` event (MI-197) | `hooks/pan-trace-logger.js`, `HOOK_EVENT_MAP` | hook-vocabulary fixture from the docs; trace-logger test | open |
@@ -72,3 +72,18 @@ Hand-offs to `/reality-check`: hooks and statusline can now come from Claude Cod
 Convergence: the window's peer releases (BMAD's coverage audit and verbatim requirement IDs) move further toward PAN's traceable, gated loop; OpenSpec's unenforced lifecycle actions move the other way. The read from `2026-12-02` holds.
 
 Sources: Claude Code CHANGELOG and npm publish times; Codex, OpenCode, Copilot CLI and Gemini CLI releases APIs; code.claude.com sub-agents and agent-teams pages; spec-kit, BMAD-METHOD and OpenSpec releases APIs; anthropics/claude-plugins-official commits; MCP, Agent Skills and AGENTS.md repository commits. All read `2026-12-07`. Not read: Codex docs (hooks shape unverified), Antigravity, github.blog/changelog.
+
+## Addendum `2026-12-14` (weekly scan)
+
+Window `2026-12-07` → `2026-12-14`, delta only. Ledger rows MI-202 to MI-205. W1 was built in this run. W2 to W4 stay queued: W4's event is now documented, and W3's `onFailure` is still not on the Codex hooks page. No release: each lands in `[Unreleased]`.
+
+| ID | Pri | Size | Pts | Title | Files | Gate / verify | Status |
+|---|---|---|---|---|---|---|---|
+| W5 | P2 | S | 2 | The context monitor reads the window from the hook payload (MI-202) | `hooks/pan-context-monitor.js` | captured main, subagent and headless payloads as fixtures; the model table stays as the fallback | open |
+| W6 | P2 | S | 2 | Codex default model follow-up (MI-203) | `pan-wizard-core/bin/lib/core.cjs`, `cost.cjs`, `tests/fixtures/documented-default-models.json` | Codex docs and the OpenAI pricing page re-read the same day; the default-models test | open |
+
+Hand-offs to `/reality-check`: Claude Code skips a skill, command or agent whose frontmatter is over 64 KB (2.1.340), and `claude plugin validate --strict` no longer fails on a plugin's `bin/` folder (2.1.346).
+
+Convergence: peers keep adding isolation for parallel agents (OpenSpec's dedicated checkouts) and host tools keep exposing context accounting to hooks. Both move toward PAN's thesis; the read from `2026-12-02` holds.
+
+Not read: GitHub's changelog blog, Antigravity docs, OpenAI's pricing page.

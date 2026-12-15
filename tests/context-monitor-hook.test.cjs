@@ -199,6 +199,22 @@ describe('pan-context-monitor — measured against where the host compacts (O7)'
     assert.equal(buildContextWarning({ ...metrics }, null, NOW, { env: { DISABLE_AUTO_COMPACT: '1' } }).action, 'exit', 'no compaction: the model window applies');
   });
 
+  test('the window the host counts against, when the bridge carries it, replaces the guess', () => {
+    // Claude Code 2.1.346, 2026-12-14: a 1M session at 267,521 tokens reported 73% left, so its
+    // window is the full 1M. Guessing the 400K default called that "will compact soon".
+    const full = fresh({ remaining_percentage: 73, total_input_tokens: 267521, context_window_size: 1000000, compact_window: 990819 });
+    assert.equal(buildContextWarning(full, null, NOW, { env: {}, settings: [] }).action, 'exit');
+    // The same machine at 290,380 tokens with 27% left: a 400K window, about 21% before compaction.
+    const tuned = fresh({ remaining_percentage: 27, total_input_tokens: 290380, context_window_size: 1000000, compact_window: 397781 });
+    assert.equal(buildContextWarning(tuned, null, NOW, { env: {}, settings: [] }).level, 'critical');
+    assert.equal(compactTrigger({ modelWindow: 1000000, hostWindow: 500000, env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50' } }), 250000, 'the percentage override still lowers the trigger');
+  });
+
+  test('with compaction off, the tokens are measured against the model window, not the host\'s percentage', () => {
+    const m = fresh({ remaining_percentage: 27, total_input_tokens: 290000, context_window_size: 1000000, compact_window: 397781 });
+    assert.deepEqual(roomLeft(m, { env: { DISABLE_AUTO_COMPACT: '1' } }), { remaining: 71, basis: 'model-window' });
+  });
+
   test('without token counts on the bridge, the model window applies as before', () => {
     assert.deepEqual(roomLeft({ remaining_percentage: 30 }), { remaining: 30, basis: 'model-window' });
   });

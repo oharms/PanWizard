@@ -40,7 +40,8 @@
  *                                                 --codescan-all; CodeQL always scans the tree
  *   node scripts/local-ci.cjs --out <dir>         report, logs and lock there, not .ci-local/
  *   node scripts/local-ci.cjs --no-docker         skip the container gates
- *   node scripts/local-ci.cjs --jobs 4            at most 4 light gates at once (default 6)
+ *   node scripts/local-ci.cjs --jobs 4            at most 4 gates at once (default 6); with
+ *                                                 --jobs 1 the containers run one by one
  *   node scripts/local-ci.cjs --root <dir>        run against another checkout
  *   node scripts/local-ci.cjs --strict            a skipped gate fails the run
  */
@@ -371,6 +372,12 @@ async function pool(items, n, fn) {
   return out;
 }
 
+// The whole-suite runs: the containers, at most `jobs` at once, then the host lane one by one.
+async function runHeavy(containers, lane, jobs, run) {
+  await pool(containers, jobs, run);
+  for (const g of lane) await run(g);
+}
+
 function summary(report, out = '.ci-local') {
   const mark = { pass: 'PASS', fail: 'FAIL', skip: 'SKIP' };
   const w = Math.max(...report.gates.map(g => g.id.length), 8);
@@ -448,9 +455,10 @@ async function runAll(o, env, outDir, logDir) {
   if (!o.json) process.stderr.write(`local-ci: ${gates.filter(g => !g.skip).length} gate(s), ${o.jobs} at a time — logs in ${path.join(path.relative(o.root, outDir) || '.', 'logs')}\n`);
   // Whole-suite runs are heavy. Measured here: a host suite run beside another host suite, or
   // beside the three containers, times its 30-second setup hooks out; beside the harness alone
-  // it is fine. So the containers go first, together, and the host suite runs (one per Node
-  // version, then the coverage gate's) follow one at a time. The harness and the light gates
-  // run beside all of it.
+  // it is fine. So the containers go first, at most --jobs of them together (all
+  // at once is the run's peak memory use), and the host suite runs (one per Node version, then
+  // the coverage gate's) follow one at a time. The harness and the light gates run beside all
+  // of it.
   const one = async (g) => {
     const r = await runGate(g, o, env, logDir);
     if (!o.json && r.status !== 'skip') process.stderr.write(`  ${r.status === 'pass' ? 'pass' : r.status} ${r.id} (${fmtMs(r.durationMs)})\n`);
@@ -459,12 +467,8 @@ async function runAll(o, env, outDir, logDir) {
   const byGate = new Map();
   const containers = gates.filter(g => !g.skip && g.id.startsWith('linux-'));
   const lane = gates.filter(g => !g.skip && (g.id.startsWith('host-') || g.id === 'coverage'));
-  const heavy = async () => {
-    await Promise.all(containers.map(async g => byGate.set(g, await one(g))));
-    for (const g of lane) byGate.set(g, await one(g));
-  };
   const rest = gates.filter(g => !containers.includes(g) && !lane.includes(g));
-  await Promise.all([heavy(), pool(rest, Math.max(1, o.jobs - 1), async g => byGate.set(g, await one(g)))]);
+  await Promise.all([runHeavy(containers, lane, o.jobs, async g => byGate.set(g, await one(g))), pool(rest, Math.max(1, o.jobs - 1), async g => byGate.set(g, await one(g)))]);
   results.push(...gates.map(g => byGate.get(g)));
 
   if (wantsClean) {
@@ -510,6 +514,6 @@ function recordVerdict(root, report, env) {
   return file;
 }
 
-module.exports = { NODE_VERSIONS, parseArgs, planGates, which, findCodeql, judgeSarif, treeState, lastSignal, verdictFile, scrubGitEnv, GIT_REPO_ENV, main };
+module.exports = { NODE_VERSIONS, parseArgs, planGates, runHeavy, which, findCodeql, judgeSarif, treeState, lastSignal, verdictFile, scrubGitEnv, GIT_REPO_ENV, main };
 
 if (require.main === module) main(process.argv.slice(2)).then(code => process.exit(code));
