@@ -179,9 +179,22 @@ describe('undeclared_test_edit reports an edit to an existing test only', () => 
     plan(`---\nfiles_modified: [src/login.js]\nplanned_commit: ${head}\n---\n`);
     onDisk('tests/red.test.js');
     const before = G.limits.gitMs;
-    G.limits.gitMs = 1;
     t.after(() => { G.limits.gitMs = before; });
+    G.limits.gitMs = 30000; // a busy machine must not time out here
+    assert.deepEqual(edit('tests/red.test.js'), [], 'with git answering, the test is new');
+    // A stand-in git that would give the same answer, but only long after the limit: a real git can
+    // finish inside any limit short enough to test with, so a fast machine would see no timeout.
+    G.limits.gitMs = 200;
+    const cp = require('child_process');
+    const real = cp.spawnSync;
+    const results = [];
+    t.mock.method(cp, 'spawnSync', (_cmd, _args, opts) => {
+      const res = real(process.execPath, ['-e', "setTimeout(() => console.log('c commit 1\\nt missing'), 15000)"], opts);
+      results.push(res);
+      return res;
+    });
     assert.deepEqual(edit('tests/red.test.js'), ['undeclared_test_edit']);
+    assert.deepEqual(results.map((r) => r.error && r.error.code), ['ETIMEDOUT']);
   });
 });
 
