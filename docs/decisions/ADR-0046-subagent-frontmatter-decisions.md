@@ -25,6 +25,8 @@ Claude Code's subagent frontmatter grew a set of fields PAN's agents do not use:
 
 **D6 — `fork` spawn mode: declined for the planning chain, allowed nowhere by default.** Forking inherits the parent's full conversation and cache. That is the inverse of PAN's fresh-context guarantee for the planner, executor, verifier and reviewer. It suits a cheap same-context follow-up and nothing in PAN's chain is that.
 
+**D7 — `omitClaudeMd`: declined (added `2026-12-15`, owner decision).** The field starts a subagent without the user's, project's and local `CLAUDE.md`. It looked like a cheap saving on the read-only judges, but `pan-verifier`, `pan-plan-checker`, `pan-reviewer` and `pan-design-checker` are told to follow the project's `CLAUDE.md`. They would still open `./CLAUDE.md` themselves, and would lose what the host adds to it: imported files, local rules and the user's own rules. A judge that misses a rule passes work that breaks it. `pan-release` names no `CLAUDE.md` in its prompt, but branch and release rules often live there. That leaves `pan-distiller`, `pan-integration-checker` and `pan-experiment-runner`, which run rarely: a small saving for a Claude-only field that needs a paid live check and stripping on four runtimes. Revisit only on a new fact: a measurement on PAN's own judges (the seeded corpus, with and without the field) showing a material token saving and no loss in catch rate.
+
 ## Consequences
 
 - Nothing is emitted; ADR-0028's rule is untouched. The plan's item 7b ("adopt whatever 7a accepts") closes with no adoption, by decision rather than omission.
