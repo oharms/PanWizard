@@ -208,9 +208,10 @@ describe('cost — resolveRate', () => {
 
   test('gpt-5.6 tiers: the bare id is an alias of Sol; each tier has its own row (verified 2026-09-23)', () => {
     // OpenAI's gpt-5.6 page: "The gpt-5.6 alias routes requests to GPT-5.6 Sol". The
-    // bare row used to carry $5/$30, a price no page listed (R27).
+    // Sol's $4/$20 was a promotion that ended after 2026-11-21; the pricing page lists
+    // $5/$30 again (read 2026-12-15).
     const sol = resolveRate('gpt-5.6-sol', null, null);
-    assert.deepEqual(sol, { input: 4.0, output: 20.0, cache_read: 0.4, cache_write: 5.0 });
+    assert.deepEqual(sol, { input: 5.0, output: 30.0, cache_read: 0.5, cache_write: 6.25 });
     assert.deepEqual(resolveRate('gpt-5.6', null, null), sol, 'the alias prices as Sol');
     // Longest-prefix match must pick each tier's own row, even for versioned ids.
     const terra = resolveRate('gpt-5.6-terra-20260731', null, null);
@@ -226,8 +227,15 @@ describe('cost — resolveRate', () => {
       assert.equal(Number((r.cache_write / r.input).toFixed(6)), 1.25, `${id}: cache_write must be 1.25x input`);
       assert.equal(Number((r.cache_read / r.input).toFixed(6)), 0.1, `${id}: cache_read must be 0.1x input`);
     }
-    // Codex's documented default resolves exactly, not through a family prefix.
+    // GPT-6 Sol resolves exactly, not through a family prefix.
     assert.deepEqual(resolveRate('gpt-6-sol', null, null), { input: 2.0, output: 10.0, cache_read: 0.2, cache_write: 2.5 });
+  });
+
+  test('GPT-6.2 and GPT-6.3 have their own rows, Codex default included (MI-203, read 2026-12-15)', () => {
+    const astra = { input: 8.0, output: 40.0, cache_read: 0.4, cache_write: 10.0 };
+    assert.deepEqual(resolveRate('gpt-6.3-astra', null, null), astra);
+    assert.deepEqual(resolveRate('gpt-6.2-astra', null, null), astra);
+    assert.deepEqual(resolveRate('gpt-6.2-sol', null, null), { input: 2.0, output: 10.0, cache_read: 0.1, cache_write: 2.5 });
   });
 
   test('claude-opus-5-5 prices at its own row with the 0.05x cache-read multiplier (R25)', () => {

@@ -1340,7 +1340,7 @@ describe('PROVIDER_MODELS structure', () => {
   });
 
   test('openai tiers are real Codex model ids, not the tier names (R28)', () => {
-    assert.strictEqual(PROVIDER_MODELS.openai.mid, 'gpt-6-sol');
+    assert.strictEqual(PROVIDER_MODELS.openai.mid, 'gpt-6.2-sol');
     assert.strictEqual(PROVIDER_MODELS.openai.fast, 'gpt-6-luna');
   });
 
@@ -1399,7 +1399,7 @@ describe('resolveTierToModel', () => {
   });
 
   test('resolves mid for openai provider to a model id, never to the tier name (R28)', () => {
-    assert.strictEqual(resolveTierToModel('mid', 'openai'), 'gpt-6-sol');
+    assert.strictEqual(resolveTierToModel('mid', 'openai'), 'gpt-6.2-sol');
     assert.strictEqual(resolveTierToModel('fast', 'openai'), 'gpt-6-luna');
   });
 

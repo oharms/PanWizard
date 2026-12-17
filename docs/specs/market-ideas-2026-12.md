@@ -80,7 +80,7 @@ Window `2026-12-07` → `2026-12-14`, delta only. Ledger rows MI-202 to MI-205. 
 | ID | Pri | Size | Pts | Title | Files | Gate / verify | Status |
 |---|---|---|---|---|---|---|---|
 | W5 | P2 | S | 2 | The context monitor reads the window from the hook payload (MI-202) | `hooks/pan-context-monitor.js` | captured main, subagent and headless payloads as fixtures; the model table stays as the fallback | built `2026-12-15`, `[Unreleased]`; main and subagent payloads captured, headless not |
-| W6 | P2 | S | 2 | Codex default model follow-up (MI-203) | `pan-wizard-core/bin/lib/core.cjs`, `cost.cjs`, `tests/fixtures/documented-default-models.json` | Codex docs and the OpenAI pricing page re-read the same day; the default-models test | open |
+| W6 | P2 | S | 2 | Codex default model follow-up (MI-203) | `pan-wizard-core/bin/lib/core.cjs`, `cost.cjs`, `tests/fixtures/documented-default-models.json` | Codex docs and the OpenAI pricing page re-read the same day; the default-models test | built `2026-12-16`, `[Unreleased]` |
 
 Hand-offs to `/reality-check`: Claude Code skips a skill, command or agent whose frontmatter is over 64 KB (2.1.340), and `claude plugin validate --strict` no longer fails on a plugin's `bin/` folder (2.1.346).
 

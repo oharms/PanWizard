@@ -67,6 +67,20 @@
     },
     {
       "runtime": "codex",
+      "id": "gpt-6.3-astra",
+      "role": "the default model in Codex's bundled catalog (0.177.3 release note) and for new chats of eligible accounts with no model configured (0.178.0 release note)",
+      "source": "https://github.com/openai/codex/releases",
+      "read": "2026-12-15"
+    },
+    {
+      "runtime": "codex",
+      "id": "gpt-6.2-sol",
+      "role": "the model Codex's models page recommends for everyday work and its subagent docs for everyday agents",
+      "source": "https://learn.chatgpt.com/docs/models",
+      "read": "2026-12-15"
+    },
+    {
+      "runtime": "codex",
       "id": "gpt-6.1-sol",
       "role": "the model Codex's configuration docs set as the default (model = \"gpt-6.1-sol\" in config-basic, from Codex 0.159.1) and the subagent docs' starting model for demanding agents",
       "source": "https://learn.chatgpt.com/docs/config-file/config-basic",

@@ -60,7 +60,7 @@ describe('OPENCODE_MODELS', () => {
 
 describe('resolveTierToModel and detectProvider take the host into account', () => {
   test('under OpenCode every non-inherit tier is provider-qualified', () => {
-    assert.equal(core.resolveTierToModel('mid', 'openai', 'opencode'), 'openai/gpt-6-sol');
+    assert.equal(core.resolveTierToModel('mid', 'openai', 'opencode'), 'openai/gpt-6.2-sol');
     assert.equal(core.resolveTierToModel('haiku', 'anthropic', 'opencode'), 'anthropic/claude-haiku-5-5');
     assert.equal(core.resolveTierToModel('reasoning', 'google', 'opencode'), 'inherit');
   });
@@ -106,7 +106,7 @@ describe('an installed OpenCode copy resolves provider-qualified ids end to end'
   after(() => cleanup(dir));
 
   test('a budget-profile project gets OpenCode ids, not Claude aliases or bare ids', () => {
-    assert.equal(resolve('pan-executor'), 'openai/gpt-6-sol');
+    assert.equal(resolve('pan-executor'), 'openai/gpt-6.2-sol');
     assert.equal(resolve('pan-verifier'), 'openai/gpt-6-luna');
   });
 

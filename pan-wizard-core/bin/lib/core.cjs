@@ -41,19 +41,17 @@ const { planningPath, planningRel, extractField } = require('./utils.cjs');
 // budget-profile project on Codex or OpenCode was told to spawn a model called
 // "mid" (reality check R28).
 //   - openai: Codex's subagent docs (learn.chatgpt.com/docs/agent-configuration/
-//     subagents, re-read 2026-10-03) now start demanding agents on gpt-6.1-sol "when
-//     your signed-in account or workspace has access", and keep gpt-6-luna as the
-//     "faster, lower-cost option". The mid tier stays gpt-6-sol: GPT-6.1 Sol's launch
-//     keeps it off on Enterprise and Edu until an administrator enables it
-//     (learn.chatgpt.com/docs/models, read 2026-10-03), so pinning it would hand
-//     those users a model they cannot run. The inherit tier runs Codex's own
-//     default, which is gpt-6.1-sol where available. gpt-6-astra is the flagship.
+//     subagents, re-read 2026-12-15) name gpt-6.2-sol for "everyday agents that plan,
+//     use tools, and check their work" and gpt-6-luna for fast, narrowly scoped ones,
+//     so those are the mid and fast tiers. The models page says to choose 6.2 Sol "when
+//     available": an account without it needs a model override. The inherit tier runs
+//     Codex's own default, gpt-6.3-astra since 0.177.3 where the account has it.
 //   - google: the newest stable Flash and Flash-Lite on ai.google.dev's models page
 //     (read 2026-09-23). The 2.5 family these rows used is "not deprecated" but
 //     limited to users who have used it before, so a new project may not reach it.
 const PROVIDER_MODELS = {
   anthropic: { reasoning: 'inherit', mid: 'sonnet',                 fast: 'haiku' },
-  openai:    { reasoning: 'inherit', mid: 'gpt-6-sol',              fast: 'gpt-6-luna' },
+  openai:    { reasoning: 'inherit', mid: 'gpt-6.2-sol',            fast: 'gpt-6-luna' },
   google:    { reasoning: 'inherit', mid: 'gemini-3.8-flash',       fast: 'gemini-3.5-flash-lite' },
   default:   { reasoning: 'inherit', mid: 'sonnet',                 fast: 'haiku' },
 };
@@ -67,12 +65,12 @@ const PROVIDER_MODELS = {
 // PROVIDER_MODELS, provider-qualified; `default` is Anthropic as it is there.
 // Reality check R41. The Anthropic mid tier follows the `sonnet` alias, which
 // resolves to Sonnet 5.5 on the Anthropic API from Claude Code 2.1.284;
-// models.dev lists `anthropic/claude-sonnet-5-5` (api.json, read 2026-10-03). The fast
+// models.dev lists `anthropic/claude-sonnet-5-5` (api.json, read 2026-10-03), and `openai/gpt-6.2-sol` (read 2026-12-16). The fast
 // tier follows the `haiku` alias, which resolves to Haiku 5.5 on the Anthropic API from
 // Claude Code 2.1.293; models.dev lists `anthropic/claude-haiku-5-5` (read 2026-10-10).
 const OPENCODE_MODELS = {
   anthropic: { reasoning: 'inherit', mid: 'anthropic/claude-sonnet-5-5', fast: 'anthropic/claude-haiku-5-5' },
-  openai:    { reasoning: 'inherit', mid: 'openai/gpt-6-sol',            fast: 'openai/gpt-6-luna' },
+  openai:    { reasoning: 'inherit', mid: 'openai/gpt-6.2-sol',          fast: 'openai/gpt-6-luna' },
   google:    { reasoning: 'inherit', mid: 'google/gemini-3.8-flash',     fast: 'google/gemini-3.5-flash-lite' },
   default:   { reasoning: 'inherit', mid: 'anthropic/claude-sonnet-5-5', fast: 'anthropic/claude-haiku-5-5' },
 };

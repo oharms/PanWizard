@@ -132,11 +132,20 @@ const DEFAULT_RATES = {
   // every row, which had stopped being true — Terra and Luna writes were a fifth
   // low (R27). Longest-prefix match lets each tier key win over a shorter one.
   // GPT-6: Astra is the flagship; Sol and Luna were released 2026-09-22. GPT-6.1 Sol
-  // is Codex's default model from 0.159.1 (2026-09-29): `model = "gpt-6.1-sol"` in
+  // was Codex's default model from 0.159.1 (2026-09-29): `model = "gpt-6.1-sol"` in
   // config-basic, and the subagent docs' starting model for demanding agents, with
   // gpt-6-luna for lower-cost ones (learn.chatgpt.com/docs/config-file/config-basic,
   // /agent-configuration/subagents, both read 2026-10-03). Its row was read from the
   // pricing page on 2026-10-03: GPT-6 Sol's prices, except cached input at 0.05×.
+  // GPT-6.3 Astra is the default in Codex's bundled catalog from 0.177.3 (2026-12-11
+  // release note; `codex debug models` lists it first), and Codex's models page recommends
+  // it for demanding work and GPT-6.2 Sol for everyday work. Rows read from the pricing
+  // page on 2026-12-15. Above 272K input tokens GPT-6.3 Astra's long rates (2x input,
+  // 1.5x output) apply to the whole request; like the other OpenAI rows, these are the
+  // short-context rates.
+  'gpt-6.3-astra':      { input: 8.0,  output: 40.0, cache_read: 0.4,  cache_write: 10.0 },
+  'gpt-6.2-astra':      { input: 8.0,  output: 40.0, cache_read: 0.4,  cache_write: 10.0 },
+  'gpt-6.2-sol':        { input: 2.0,  output: 10.0, cache_read: 0.1,  cache_write: 2.5 },
   'gpt-6-astra':        { input: 10.0, output: 50.0, cache_read: 1.0,  cache_write: 12.5 },
   'gpt-6.1-sol':        { input: 2.0,  output: 10.0, cache_read: 0.1,  cache_write: 2.5 },
   'gpt-6-sol':          { input: 2.0,  output: 10.0, cache_read: 0.2,  cache_write: 2.5 },
@@ -145,11 +154,11 @@ const DEFAULT_RATES = {
   // (platform.openai.com/docs/pricing, the .md table) on 2026-11-07.
   'gpt-6.1-terra':      { input: 1.00, output: 5.00, cache_read: 0.05, cache_write: 1.25 },
   // GPT-5.6. The bare `gpt-5.6` id is an alias that "routes requests to GPT-5.6 Sol"
-  // (its model page, read 2026-09-23), so it carries Sol's row — not the $5/$30 it
-  // carried before, which no page listed. Sol's price is promotional "at least
-  // through November 21, 2026": re-read it after that date.
-  'gpt-5.6':            { input: 4.0,  output: 20.0, cache_read: 0.4,  cache_write: 5.0 },
-  'gpt-5.6-sol':        { input: 4.0,  output: 20.0, cache_read: 0.4,  cache_write: 5.0 },
+  // (its model page, read 2026-09-23), so it carries Sol's row. Sol's $4/$20 was
+  // promotional "at least through November 21, 2026"; the page lists $5/$30 again (read
+  // 2026-12-15). Rows booked during the promotion keep the cost they were booked at.
+  'gpt-5.6':            { input: 5.0,  output: 30.0, cache_read: 0.5,  cache_write: 6.25 },
+  'gpt-5.6-sol':        { input: 5.0,  output: 30.0, cache_read: 0.5,  cache_write: 6.25 },
   'gpt-5.6-terra':      { input: 2.0,  output: 12.0, cache_read: 0.2,  cache_write: 2.5 },
   'gpt-5.6-luna':       { input: 0.20, output: 1.20, cache_read: 0.02, cache_write: 0.25 },
   // Priced only in the page's separate "Cyber models" table, not in the Standard tiers.
