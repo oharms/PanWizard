@@ -235,6 +235,48 @@ const COMMAND_TAIL_BYTES = 262144;
 // so only these are attributed — a host UI command (`/model`, `/compact`) and a plain
 // typed prompt leave the row honestly unattributed instead of borrowing a name.
 const PAN_COMMAND_RE = /<command-name>\s*\/?pan[:-]([a-z0-9][a-z0-9-]*)\s*<\/command-name>/i;
+
+// A PAN command the model started itself, through the Skill tool, rather than one the
+// user typed: an assistant record whose tool_use is `Skill` with `skill: "pan:<name>"`.
+// Coordinators and lanes that work from a written brief never type a slash command, so
+// without this their work carried `command: null` (field reports 2026-12-23, F4/F5).
+// The plugin build namespaces its skills `pan-wizard:<name>`.
+const PAN_SKILL_RE = /^\/?(?:pan-wizard:|pan[:-])([a-z0-9][a-z0-9-]*)$/i;
+// A Skill call counts only when it ran: its tool_result came back without an error, and
+// the host did not report it as a reload that ran nothing. The transcript is read from
+// the end, so a call's result is seen before the call itself.
+const SKILL_NOOP_RE = /^\(?\s*Reload of\b|nothing was run/i;
+function blockText(c) {
+  if (typeof c === 'string') return c;
+  if (Array.isArray(c)) return c.filter((x) => x && x.type === 'text' && typeof x.text === 'string').map((x) => x.text).join('\n');
+  return '';
+}
+function noteSkillResults(rec, seen) {
+  if (!rec || rec.type !== 'user' || !rec.message) return;
+  const content = rec.message.content;
+  if (rec.isMeta && SKILL_NOOP_RE.test(blockText(content).trim())) seen.noop = true;
+  if (!Array.isArray(content)) return;
+  for (const b of content) {
+    if (!b || b.type !== 'tool_result' || typeof b.tool_use_id !== 'string') continue;
+    if (b.is_error === true || SKILL_NOOP_RE.test(blockText(b.content).trim())) seen.bad.add(b.tool_use_id);
+    else seen.ok.add(b.tool_use_id);
+  }
+}
+function panSkillCommand(rec, seen) {
+  if (!rec || rec.type !== 'assistant' || !rec.message || !Array.isArray(rec.message.content)) return null;
+  for (let j = rec.message.content.length - 1; j >= 0; j--) {
+    const b = rec.message.content[j];
+    if (!b || b.type !== 'tool_use' || b.name !== 'Skill' || !b.input) continue;
+    if (seen) {
+      const noop = seen.noop;
+      seen.noop = false;
+      if (noop || seen.bad.has(b.id) || !seen.ok.has(b.id)) continue;
+    }
+    const m = typeof b.input.skill === 'string' ? b.input.skill.trim().match(PAN_SKILL_RE) : null;
+    if (m) return m[1].toLowerCase();
+  }
+  return null;
+}
 // Autodev's lean execute unit types no slash command: its prompt names the exec-lean
 // workflow (autodev.cjs unitPrompt). Without this the lean sessions, most of a lean
 // project's spend, carried `command: null` (2026-10-25).
@@ -283,10 +325,14 @@ function readCommandFromTranscript(transcriptPath) {
     }
     const lines = text.split(/\r?\n/);
     if (partial) lines.shift(); // a mid-record first line
+    const skillSeen = { ok: new Set(), bad: new Set(), noop: false };
     for (let i = lines.length - 1; i >= 0; i--) {
       if (!lines[i]) continue;
       let rec;
       try { rec = JSON.parse(lines[i]); } catch { continue; }
+      noteSkillResults(rec, skillSeen);
+      const viaSkill = panSkillCommand(rec, skillSeen);
+      if (viaSkill) return viaSkill;
       if (!rec || rec.type !== 'user' || !rec.message) continue;
       const content = rec.message.content;
       let typed = null;

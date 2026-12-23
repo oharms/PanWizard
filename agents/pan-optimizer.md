@@ -124,7 +124,7 @@ Write the report as a markdown file at `.planning/optimization/reports/{session}
 **Date:** {YYYY-MM-DD}
 **Session:** {session_id}
 **Total events:** {N} ({errors} errors, {gaps} gaps, {redundancies} redundancies)
-**Optimization score:** {0-100, where 100 = no errors/gaps/redundancies}
+**Optimization score:** {summary.score from the analysis, 0-100; give score_basis.tool_error_rate when it is set}
 
 ---
 
@@ -240,5 +240,5 @@ Once a person applies these suggestions, expect:
 - For lessons: write the actual correction, not a placeholder
 - For prompt improvements: quote the exact current instruction that's failing, then show the replacement
 - Keep the Auto-Apply Actions JSON syntactically valid — the apply tool parses it with JSON.parse()
-- Score formula: `100 - (errors * 5) - (gaps * 3) - (redundancies * 2)`, minimum 0
+- Optimization score: quote `summary.score` from the analysis JSON and its `score_basis`; never compute it yourself. The engine scores rates (failed tool calls per measured call, other errors, gaps and redundancies per spawn), so a long or pooled session is not pinned at 0. `summary.expected_exits` counts searches that answered "no" (grep exit 1); they are not failures — never report them as errors
 - If the trace has fewer than 5 events, note that the sample is too small for reliable patterns

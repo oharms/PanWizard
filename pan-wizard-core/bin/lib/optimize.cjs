@@ -491,15 +491,16 @@ function toolErrorPatterns(toolErrors) {
     const key = [e.agent || 'unknown', c.tool || 'unknown', c.error_class || 'other', c.message_sig || c.message || ''].join('\u0000');
     let g = groups.get(key);
     if (!g) {
-      g = { agent: e.agent || 'unknown', tool: c.tool || 'unknown', error_class: c.error_class || 'other', exit_code: c.exit_code == null ? null : c.exit_code, message: c.message || '', occurrences: 0, spawns: new Set(), sessions: new Set() };
+      g = { agent: e.agent || 'unknown', tool: c.tool || 'unknown', error_class: c.error_class || 'other', exit_code: c.exit_code == null ? null : c.exit_code, message: c.message || '', commands: new Set(), occurrences: 0, spawns: new Set(), sessions: new Set() };
       groups.set(key, g);
     }
     g.occurrences += typeof c.count === 'number' && c.count > 0 ? c.count : 1;
+    if (typeof c.cmd_head === 'string' && c.cmd_head && g.commands.size < 3) g.commands.add(c.cmd_head);
     g.spawns.add(c.agent_id || `${e.session}|${e.ts}`);
     if (e.session) g.sessions.add(e.session);
   }
   return [...groups.values()]
-    .map((g) => ({ ...g, spawns: g.spawns.size, sessions: g.sessions.size }))
+    .map((g) => ({ ...g, commands: [...g.commands], spawns: g.spawns.size, sessions: g.sessions.size }))
     .sort((a, b) => b.spawns - a.spawns || b.occurrences - a.occurrences);
 }
 
@@ -544,6 +545,30 @@ function testCadenceStats(events) {
     s.runs_per_spawn = Math.round((s.test_runs / s.spawns) * 10) / 10;
   }
   return by;
+}
+
+/**
+ * The optimization score, 0-100, from rates rather than raw counts (field reports
+ * 2026-12-23, triage F3): the old `100 - 5 x errors` reached 0 at twenty errors, so a
+ * pooled or busy session scored 0 whatever its failure rate. Each part is capped, so
+ * no single kind of problem takes more than its share:
+ *   - failed tool calls per measured tool call, up to 60 points at a 20% failure rate
+ *     (exits that are a search's answer are not failures: the trace counts them apart);
+ *   - other recorded errors per spawn, up to 25 points at one per spawn;
+ *   - gaps per spawn, up to 10 points at one per spawn;
+ *   - redundancies per spawn, up to 5 points at one per spawn.
+ * With no measured tool calls the tool part falls back to tool_error events per spawn.
+ */
+function optimizationScore({ toolCalls, toolErrors, otherErrors, gaps, redundancies, spawns }) {
+  const per = Math.max(1, spawns || 0);
+  const cap = (x) => Math.max(0, Math.min(1, x));
+  const toolRate = toolCalls > 0 ? toolErrors / toolCalls : null;
+  const toolPart = toolRate != null ? cap(toolRate / 0.2) * 60 : cap(toolErrors / per) * 60;
+  const penalty = toolPart + cap(otherErrors / per) * 25 + cap(gaps / per) * 10 + cap(redundancies / per) * 5;
+  return {
+    score: Math.round(Math.max(0, 100 - penalty)),
+    basis: { tool_calls: toolCalls, tool_errors: toolErrors, tool_error_rate: toolRate != null ? Math.round(toolRate * 1000) / 1000 : null, other_errors: otherErrors, gaps, redundancies, spawns },
+  };
 }
 
 function analyzeEvents(events, sessionMeta) {
@@ -676,9 +701,25 @@ function analyzeEvents(events, sessionMeta) {
   if (costUsd != null) overhead.total_cost_usd = costUsd;
   if (commitCount != null) overhead.commit_count = commitCount;
 
+  const measuredCalls = measuredSpawns.reduce((n, e) => n + (typeof e.context.tool_calls === 'number' ? e.context.tool_calls : 0), 0);
+  const measuredErrors = measuredSpawns.reduce((n, e) => n + e.context.tool_errors, 0);
+  const expectedExits = measuredSpawns.reduce((n, e) => n + (typeof e.context.expected_exits === 'number' ? e.context.expected_exits : 0), 0);
+  const scored = optimizationScore({
+    toolCalls: measuredCalls,
+    toolErrors: measuredCalls > 0 ? measuredErrors : toolErrors.reduce((n, e) => n + (Number(e.context && e.context.count) || 1), 0),
+    otherErrors: errors.length - toolErrors.length,
+    gaps: gaps.length,
+    redundancies: redundancies.length,
+    spawns: completions.length,
+  });
+
   return {
     summary: {
       total_events: events.length,
+      score: scored.score,
+      score_basis: scored.basis,
+      tool_calls_measured: measuredCalls,
+      expected_exits: expectedExits,
       errors: errors.length,
       gaps: gaps.length,
       redundancies: redundancies.length,
@@ -1759,6 +1800,7 @@ function unpromotePattern(patternId, opts) {
 // ─── End W4 promote ──────────────────────────────────────────────────────────
 
 module.exports = {
+  optimizationScore,
   // Session management
   initTraceSession,
   getCurrentSessionId,

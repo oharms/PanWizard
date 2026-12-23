@@ -17,6 +17,7 @@ const path = require('path');
 const { output } = require('./core.cjs');
 const { readRecords } = require('./cost.cjs');
 const { planningPath } = require('./utils.cjs');
+const { COMMAND_ALIASES } = require('./constants.cjs');
 
 // A trace session still open after this long is not "running", it stopped.
 const UNFINISHED_AFTER_MS = 6 * 60 * 60 * 1000;
@@ -35,7 +36,11 @@ function inWindow(ts, since) {
 
 /** A command name as the inventory spells it: `/pan:quick`, `pan-quick`, `pan:quick` → `quick`. */
 function commandName(s) {
-  return String(s || '').trim().replace(/^\//, '').replace(/^pan[:-]/, '');
+  const n = String(s || '').trim().replace(/^\//, '').replace(/^pan[:-]/, '');
+  // An alias is the command it forwards to: `focus-exec` is a use of `focus-auto`, and
+  // the inventory lists the target once (field reports 2026-12-23, F5: every census read
+  // "of 60" where the aliases inflated the never-used list).
+  return Object.prototype.hasOwnProperty.call(COMMAND_ALIASES, n) ? COMMAND_ALIASES[n].to : n;
 }
 
 /**
@@ -57,7 +62,7 @@ function readInventory(root) {
   const agentFiles = (d) => list(d, /^pan-.*\.(md|toml)$/).map((f) => f.replace(/(\.agent)?\.(md|toml)$/, ''));
   let agents = agentFiles(path.join(root, 'agents'));
   if (!agents.length) agents = agentFiles(path.join(root, 'pan-wizard-core', 'agents'));
-  return { commands: [...commands].sort(), agents: [...new Set(agents)].sort() };
+  return { commands: [...commands].filter((n) => !Object.prototype.hasOwnProperty.call(COMMAND_ALIASES, n)).sort(), agents: [...new Set(agents)].sort() };
 }
 
 /** The command log's rows: `{v, ts, command, session, turn}` per PAN command turn. */

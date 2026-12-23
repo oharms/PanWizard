@@ -176,6 +176,24 @@ function durationFromSpan(firstTs, lastTs) {
 
 // Read a session's persisted command/phase (written by optimize.cjs
 // initTraceSession) so hook events can inherit them. Best-effort → {} on miss.
+/**
+ * The phase .planning/state.md names as current, padded as phase directories are
+ * (`7` -> `07`, `7.1` -> `07.1`), or null. Used only when neither the payload nor the
+ * trace session names a phase: the day-scoped auto session never does, so outside an
+ * explicit trace session every event carried `phase: null` (field reports 2026-12-23, F4).
+ */
+function readPhaseFromState(cwd) {
+  try {
+    if (!cwd) return null;
+    const text = fs.readFileSync(planningPath(cwd, 'state.md'), 'utf-8');
+    const m = text.match(/^\s*(?:\*\*)?Current Phase(?:\*\*)?:(?:\*\*)?\s*(\d+)([A-Za-z]?)((?:\.\d+)*)\b/mi);
+    if (!m) return null;
+    return m[1].padStart(2, '0') + m[2].toUpperCase() + m[3];
+  } catch {
+    return null;
+  }
+}
+
 function readSessionMetaById(cwd, sid) {
   try {
     const meta = JSON.parse(fs.readFileSync(path.join(getTracesDir(cwd), sid, 'session.json'), 'utf-8'));
@@ -228,6 +246,48 @@ const COMMAND_TAIL_BYTES = 262144;
 // so only these are attributed — a host UI command (`/model`, `/compact`) and a plain
 // typed prompt leave the row honestly unattributed instead of borrowing a name.
 const PAN_COMMAND_RE = /<command-name>\s*\/?pan[:-]([a-z0-9][a-z0-9-]*)\s*<\/command-name>/i;
+
+// A PAN command the model started itself, through the Skill tool, rather than one the
+// user typed: an assistant record whose tool_use is `Skill` with `skill: "pan:<name>"`.
+// Coordinators and lanes that work from a written brief never type a slash command, so
+// without this their work carried `command: null` (field reports 2026-12-23, F4/F5).
+// The plugin build namespaces its skills `pan-wizard:<name>`.
+const PAN_SKILL_RE = /^\/?(?:pan-wizard:|pan[:-])([a-z0-9][a-z0-9-]*)$/i;
+// A Skill call counts only when it ran: its tool_result came back without an error, and
+// the host did not report it as a reload that ran nothing. The transcript is read from
+// the end, so a call's result is seen before the call itself.
+const SKILL_NOOP_RE = /^\(?\s*Reload of\b|nothing was run/i;
+function blockText(c) {
+  if (typeof c === 'string') return c;
+  if (Array.isArray(c)) return c.filter((x) => x && x.type === 'text' && typeof x.text === 'string').map((x) => x.text).join('\n');
+  return '';
+}
+function noteSkillResults(rec, seen) {
+  if (!rec || rec.type !== 'user' || !rec.message) return;
+  const content = rec.message.content;
+  if (rec.isMeta && SKILL_NOOP_RE.test(blockText(content).trim())) seen.noop = true;
+  if (!Array.isArray(content)) return;
+  for (const b of content) {
+    if (!b || b.type !== 'tool_result' || typeof b.tool_use_id !== 'string') continue;
+    if (b.is_error === true || SKILL_NOOP_RE.test(blockText(b.content).trim())) seen.bad.add(b.tool_use_id);
+    else seen.ok.add(b.tool_use_id);
+  }
+}
+function panSkillCommand(rec, seen) {
+  if (!rec || rec.type !== 'assistant' || !rec.message || !Array.isArray(rec.message.content)) return null;
+  for (let j = rec.message.content.length - 1; j >= 0; j--) {
+    const b = rec.message.content[j];
+    if (!b || b.type !== 'tool_use' || b.name !== 'Skill' || !b.input) continue;
+    if (seen) {
+      const noop = seen.noop;
+      seen.noop = false;
+      if (noop || seen.bad.has(b.id) || !seen.ok.has(b.id)) continue;
+    }
+    const m = typeof b.input.skill === 'string' ? b.input.skill.trim().match(PAN_SKILL_RE) : null;
+    if (m) return m[1].toLowerCase();
+  }
+  return null;
+}
 // Autodev's lean execute unit types no slash command: its prompt names the exec-lean
 // workflow (autodev.cjs unitPrompt). Without this the lean sessions, most of a lean
 // project's spend, carried `command: null` (2026-10-25).
@@ -276,10 +336,14 @@ function readCommandFromTranscript(transcriptPath) {
     }
     const lines = text.split(/\r?\n/);
     if (partial) lines.shift(); // a mid-record first line
+    const skillSeen = { ok: new Set(), bad: new Set(), noop: false };
     for (let i = lines.length - 1; i >= 0; i--) {
       if (!lines[i]) continue;
       let rec;
       try { rec = JSON.parse(lines[i]); } catch { continue; }
+      noteSkillResults(rec, skillSeen);
+      const viaSkill = panSkillCommand(rec, skillSeen);
+      if (viaSkill) return viaSkill;
       if (!rec || rec.type !== 'user' || !rec.message) continue;
       const content = rec.message.content;
       let typed = null;
@@ -848,6 +912,57 @@ const ERROR_CLASSES = [
   ['user_rejected', /\binterrupted\b|\brejected\b|doesn't want to proceed/i],
   ['tool_input', /InputValidationError|Invalid tool parameters|invalid input/i],
 ];
+// A line of a failed shell result that reads as the failure itself.
+const ERROR_LINE_RE = /\b(?:error|fatal|failed|failure|not found|denied|refused|cannot|can't|unable to|no such file|unexpected|invalid|traceback|exception|panic|syntaxerror|enoent|eacces)\b/i;
+
+/**
+ * Whether exit 1 is the command's answer rather than a failure: its last pipeline
+ * segment is a search or comparison (grep finds nothing, diff finds a difference,
+ * test is false). Exit 2 and above still mean an error for these tools.
+ */
+function expectsNonZeroExit(cmd) {
+  if (typeof cmd !== 'string' || !cmd.trim()) return false;
+  const c = cmd.trim();
+  // Only a single command, or a pipeline whose earlier steps cannot fail on their own:
+  // after `&&`, `;`, `||` or a newline, or under pipefail, exit 1 may be another step's.
+  if (/\r|\n|&&|\|\||;|pipefail/.test(c)) return false;
+  const segs = c.split('|').map((x) => x.trim()).filter(Boolean);
+  const strip = (x) => x.replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/, '').replace(/^(?:!\s*|command\s+|exec\s+)/, '');
+  const BENIGN = /^(?:cat|echo|printf|ls|find|sort|uniq|head|tail|cut|tr|wc|jq|git\s+(?:log|show|status|ls-files|branch|diff|rev-parse|for-each-ref|tag))(?:\s|$)/;
+  if (!segs.slice(0, -1).every((x) => BENIGN.test(strip(x)))) return false;
+  const last = strip(segs[segs.length - 1] || '');
+  if (/^(?:grep|egrep|fgrep|rg|zgrep|diff|cmp|test|\[\[?)(?:\s|$)/.test(last)) return true;
+  return /^git\s+diff\b.*(?:--exit-code|--quiet)/.test(last);
+}
+
+/**
+ * A command line as a trace may keep it: everything redactErrorText removes, plus the
+ * credentials commands carry and error text rarely does (NAME_TOKEN=…, PGPASSWORD=…,
+ * -u user:pass, user:pass@ in a URL, -p<password>, --password …). Redacted whole,
+ * then cut, so a secret that straddles the cut is not left half-visible.
+ */
+function redactCommandText(cmd, home, projectDir) {
+  let t = String(cmd).replace(/\s+/g, ' ').trim();
+  t = t.replace(/\b([A-Za-z_][A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|PASS|PWD|KEY|AUTH|CREDENTIALS?)[A-Za-z0-9_]*)=("[^"]*"|'[^']*'|\S+)/gi, '$1=<redacted>');
+  t = t.replace(/(\s(?:-u|--user)\s+)("[^"]*"|'[^']*'|\S+)/g, (m, a, v) => (v.includes(':') ? a + '<redacted>' : m));
+  t = t.replace(/(:\/\/)[^\s\/@:]+:[^\s\/@]*@/g, '$1<redacted>@');
+  t = t.replace(/(\s--password(?:=|\s+))("[^"]*"|'[^']*'|\S+)/gi, '$1<redacted>');
+  t = t.replace(/(\s-p)(?=[^\s-])\S+/g, '$1<redacted>');
+  t = redactErrorText(t, home, projectDir);
+  return t.length > CMD_HEAD_MAX ? t.slice(0, CMD_HEAD_MAX - 1) + '…' : t;
+}
+
+/** What a failed call ran: a shell command, or the file an edit or read named. */
+function toolCallTarget(input) {
+  if (!input || typeof input !== 'object') return null;
+  for (const k of ['command', 'file_path', 'notebook_path', 'path', 'pattern', 'url']) {
+    if (typeof input[k] === 'string' && input[k].trim()) return input[k];
+  }
+  return null;
+}
+
+const CMD_HEAD_MAX = 120;
+
 const TOKEN_RE = /\b(?:sk-ant-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,})/g;
 const SECRET_KV_RE = /\b(api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|client[_-]?secret|token|secret|password|passwd|pwd|authorization)(["']?\s*[:=]\s*)(?!Bearer\s|<redacted>)("[^"]*"|'[^']*'|[^\s,;&]+)/gi;
 
@@ -913,13 +1028,18 @@ function redactErrorText(text, home = os.homedir(), projectDir = null) {
  * `> node --test`), which says nothing about the failure, so those lines are skipped.
  * The first real run on 2026-09-28 recorded exactly that echo as its message.
  */
-function classifyToolError(text) {
+function classifyToolError(text, cmd = null) {
   const lines = String(text == null ? '' : text).replace(/<\/?tool_use_error>/g, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const first = lines[0] || '';
   const exit = /^Exit code (\d+)$/.exec(first);
   if (exit) {
     const code = Number(exit[1]);
-    const said = lines.slice(1).find((l) => !/^> /.test(l));
+    const rest = lines.slice(1).filter((l) => !/^> /.test(l));
+    // The first line after the exit code is often output the command meant to print (a
+    // grep match, a table header, a date stamp, a lone `{`). A line that reads as an
+    // error says what failed; the first line is kept only when none does.
+    const said = rest.find((l) => ERROR_LINE_RE.test(l)) || rest[0];
+    if (code === 1 && expectsNonZeroExit(cmd)) return { errorClass: 'no_match', exitCode: code, message: said || 'exit code 1' };
     return { errorClass: 'exit_code', exitCode: code, message: said || `exit code ${code}` };
   }
   const probe = lines.slice(0, 3).join(' ');
@@ -934,6 +1054,7 @@ function classifyToolError(text) {
  */
 function extractToolFailures(records, home = os.homedir(), projectDir = null) {
   const names = new Map();
+  const targets = new Map();
   let toolCalls = 0;
   for (const r of records) {
     const content = r && r.message && r.message.content;
@@ -941,33 +1062,43 @@ function extractToolFailures(records, home = os.homedir(), projectDir = null) {
     for (const b of content) {
       if (b && b.type === 'tool_use' && typeof b.id === 'string') {
         names.set(b.id, typeof b.name === 'string' && b.name ? b.name.slice(0, 64) : 'unknown');
+        const target = toolCallTarget(b.input);
+        if (target) targets.set(b.id, target);
         toolCalls++;
       }
     }
   }
   const groups = new Map();
   let toolErrors = 0;
+  let expectedExits = 0;
   for (const r of records) {
     const content = r && r.message && r.message.content;
     if (!Array.isArray(content)) continue;
     for (const b of content) {
       if (!b || b.type !== 'tool_result' || b.is_error !== true) continue;
-      toolErrors++;
       const text = Array.isArray(b.content)
         ? b.content.filter((x) => x && x.type === 'text' && typeof x.text === 'string').map((x) => x.text).join('\n')
         : (typeof b.content === 'string' ? b.content : '');
       const tool = names.get(b.tool_use_id) || 'unknown';
-      const { errorClass, exitCode, message } = classifyToolError(text);
+      const target = targets.get(b.tool_use_id) || null;
+      const { errorClass, exitCode, message } = classifyToolError(text, target);
+      // An exit that is the command's answer (grep found nothing) is counted apart: it
+      // is not a failure, and a failure count that includes it misleads every reader.
+      if (errorClass === 'no_match') { expectedExits++; continue; }
+      toolErrors++;
       const redacted = redactErrorText(message, home, projectDir);
       const shape = redacted.replace(/\d+/g, 'N');
-      const key = `${tool}\u0000${errorClass}\u0000${shape}`;
+      let cmdHead = null;
+      if (target) cmdHead = redactCommandText(target, home, projectDir);
+      const cmdShape = cmdHead ? cmdHead.replace(/\d+/g, 'N') : '';
+      const key = `${tool}\u0000${errorClass}\u0000${cmdShape}\u0000${shape}`;
       const g = groups.get(key);
       if (g) g.count++;
-      else groups.set(key, { tool, errorClass, exitCode, message: redacted, messageSig: crypto.createHash('sha256').update(shape).digest('hex').slice(0, 12), count: 1 });
+      else groups.set(key, { tool, errorClass, exitCode, message: redacted, cmdHead, messageSig: crypto.createHash('sha256').update(shape).digest('hex').slice(0, 12), count: 1 });
     }
   }
   const all = [...groups.values()];
-  return { toolCalls, toolErrors, groups: all.slice(0, MAX_FAILURE_EVENTS), omitted: Math.max(0, all.length - MAX_FAILURE_EVENTS) };
+  return { toolCalls, toolErrors, expectedExits, groups: all.slice(0, MAX_FAILURE_EVENTS), omitted: Math.max(0, all.length - MAX_FAILURE_EVENTS) };
 }
 
 // ─── Test cadence (docs/specs/test_cadence_featureai.md, C0) ─────────────────
@@ -1240,7 +1371,9 @@ function buildTraceEvents(data, sessionId, cwd) {
   // (mirrors optimize.cjs logTraceEvent's W3 phase-inheritance, which the hook
   // path otherwise bypasses).
   const sessionMeta = cwd ? readSessionMetaById(cwd, sessionId) : {};
-  const phase = data.phase || sessionMeta.phase || null;
+  const statePhase = data.phase || sessionMeta.phase ? null : readPhaseFromState(cwd);
+  const phase = data.phase || sessionMeta.phase || statePhase || null;
+  const phaseSource = data.phase ? 'payload' : sessionMeta.phase ? 'session' : statePhase ? 'state' : null;
   // The day-scoped auto-session names no command (only a session opened by
   // `optimize trace init` or focus mode does); the parent transcript names it
   // instead (see readCommandFromTranscript).
@@ -1273,7 +1406,10 @@ function buildTraceEvents(data, sessionId, cwd) {
       // Tool calls and failed tool results in this spawn's own transcript slice;
       // null whenever the slice is not the agent's own (nothing is attributable).
       tool_calls: failures ? failures.toolCalls : null,
+      phase_source: phaseSource,
       tool_errors: failures ? failures.toolErrors : null,
+      // Exit 1 from a search or comparison (grep found nothing): not in tool_errors.
+      expected_exits: failures ? failures.expectedExits : null,
       // Test cadence in the same slice; null under the same rule.
       test_runs: testCadence ? testCadence.testRuns : null,
       test_ms: testCadence ? testCadence.testMs : null,
@@ -1335,7 +1471,7 @@ function buildTraceEvents(data, sessionId, cwd) {
         type: 'error',
         category: 'tool_error',
         description: `${agent}: ${g.tool} failed (${g.errorClass})${g.count > 1 ? ` x${g.count}` : ''}`,
-        context: { tool: g.tool, error_class: g.errorClass, exit_code: g.exitCode, message: g.message, message_sig: g.messageSig, count: g.count, command, agent_id: agentId },
+        context: { tool: g.tool, error_class: g.errorClass, exit_code: g.exitCode, message: g.message, cmd_head: g.cmdHead, message_sig: g.messageSig, count: g.count, command, agent_id: agentId },
         impact: 'minor',
         correction: null,
         tokens_wasted: null,
@@ -1501,6 +1637,9 @@ module.exports = {
   readTranscriptSlice,
   extractToolFailures,
   classifyToolError,
+  readPhaseFromState,
+  panSkillCommand,
+  expectsNonZeroExit,
   redactErrorText,
   errorCaptureEnabled,
   isTestRunCommand,

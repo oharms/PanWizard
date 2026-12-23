@@ -685,6 +685,12 @@
    "baseline": true
   },
   {
+   "id": "agents/pan-optimizer:eff96a2d",
+   "file": "agents/pan-optimizer.md",
+   "text": "Optimization score: quote `summary.score` from the analysis JSON and its `score_basis`; never compute it yourself. The engine scores rates (failed tool calls per measured call, other errors, gaps and redundancies per spawn), so a long or pooled session is not pinned at 0. `summary.expected_exits` counts searches that answered \"no\" (grep exit 1); they are not failures — never report them as errors",
+   "baseline": false
+  },
+  {
    "id": "agents/pan-phase-researcher:a8d09084",
    "file": "agents/pan-phase-researcher.md",
    "text": "You do not survey the phase's domain, list a standard stack, catalogue pitfalls or collect code examples: research that tried to be comprehensive never finished and grew the scope (2026-10-25), so your job is bounded by the list.",

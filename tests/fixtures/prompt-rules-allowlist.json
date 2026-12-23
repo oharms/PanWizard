@@ -358,5 +358,9 @@
   {
     "id": "agents/pan-ui-prober:91cb1269",
     "reason": "Not observable on the R9c gate: on the ui-tiny seed every action gives the same result however often it is tried (the broken counter never redraws), so a retry cannot change a verdict and harness/scenarios/ui-prober-live-browser.json cannot tell a prober that retries from one that does not. It would take a page whose result changes on a second attempt. Meanwhile the text is pinned by tests/ui-prober.test.cjs."
+  },
+  {
+    "id": "agents/pan-optimizer:eff96a2d",
+    "reason": "Field triage 2026-12-23 F3: the score is computed in code (optimize.cjs optimizationScore, tests/optimize-score.test.cjs), and tests/optimize-score.test.cjs pins that the prompt quotes summary.score and restates no formula."
   }
 ]

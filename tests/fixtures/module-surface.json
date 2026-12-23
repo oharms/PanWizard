@@ -931,6 +931,7 @@
     "listPromotedPatterns:function",
     "listTraceSessions:function",
     "logTraceEvent:function",
+    "optimizationScore:function",
     "parseAutoApplyBlock:function",
     "promotePattern:function",
     "readApplyLog:function",
