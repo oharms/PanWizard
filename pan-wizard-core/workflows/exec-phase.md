@@ -265,7 +265,7 @@ LOCAL_OFFLOAD=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs delegate status
      2>/dev/null || true
    ```
 
-   Check the phase's spend against its budget (`cost.phase_budget_usd`, default $20; it only warns):
+   Check the phase's spend against its budget (`cost.phase_budget_usd`, default `auto`: the p90 of the project's own earlier phases once five have spend; it only warns):
    ```bash
    BUDGET=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs cost budget --phase "${PHASE_NUMBER}" 2>/dev/null)
    ```
@@ -502,10 +502,10 @@ Task(
 4. **Record the verdict, then act on it.** The record is what this step branches on. It also adds the findings to the ledger (`.planning/findings.jsonl`) and logs the verdict to the trace, so no separate trace call is needed:
 ```bash
 REVIEW_FILE="{phase_dir}/{phase_number}-review.md"
-REVIEW_VERDICT=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings record --phase "${PHASE_NUMBER}" --agent pan-reviewer --file "$REVIEW_FILE" --raw 2>/dev/null) \
-  || REVIEW_VERDICT=$(grep -A1 '^### Verdict' "$REVIEW_FILE" | tail -1 | tr -d ' ')
+REVIEW_VERDICT=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings record --phase "${PHASE_NUMBER}" --agent pan-reviewer --file "$REVIEW_FILE" --raw) \
+  || { echo "review not recorded: $REVIEW_VERDICT" >&2; REVIEW_VERDICT=$(grep -A1 '^### Verdict' "$REVIEW_FILE" | tail -1 | tr -d ' '); }
 ```
-The fallback reads the word under `### Verdict` when the report carries no valid `pan-verdict` block.
+The fallback reads the word under `### Verdict` when the report carries no valid `pan-verdict` block; say "review not recorded" when you use it, so the gap is visible. The first line of the output is the verdict. A second line `unaddressed N` means a passing re-review left N earlier findings neither reported nor answered: run the review once more with those findings in `<open_findings>`, and if they are still unanswered, ask the user before you continue.
 
 | Verdict | Action |
 |---------|--------|
@@ -523,9 +523,10 @@ The fallback reads the word under `### Verdict` when the report carries no valid
 ```
 
 **Never continue past findings silently.** Whenever the phase moves on with review findings still open, record why. The reason is what a milestone audit later reports as tech debt:
-- `PASS_WITH_WARNINGS`:
+- `PASS_WITH_WARNINGS`: the info and low findings the review passed with are accepted; anything medium or higher is deferred, so a milestone audit still reports it as tech debt:
   ```bash
-  node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings dispose --phase "${PHASE_NUMBER}" --agent pan-reviewer --open --as deferred --reason "accepted at review: PASS_WITH_WARNINGS"
+  node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings dispose --phase "${PHASE_NUMBER}" --agent pan-reviewer --open --severity info,low --as decision --reason "accepted at review: PASS_WITH_WARNINGS"
+  node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings dispose --phase "${PHASE_NUMBER}" --agent pan-reviewer --open --as deferred --reason "deferred at review: PASS_WITH_WARNINGS"
   ```
 - **The user chooses "Continue anyway"** at `NEEDS_FIXES`: the same command with `--reason "continued past NEEDS_FIXES at the user's choice"`, then proceed to verification.
 - **The user chooses "Fix before verification"**: apply the fixes, then run the review once more (steps 2–4). The re-review answers each earlier finding in its `resolutions`; the record closes the ones it answers `resolved` with evidence, and one it neither reports nor answers stays open.
@@ -652,8 +653,8 @@ Create verification.md.",
 Record the verification and read its status:
 ```bash
 VERIF_FILE=$(ls "$PHASE_DIR"/*-verification.md 2>/dev/null | head -1)
-VERIF_STATUS=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings record --phase "${PHASE_NUMBER}" --file "$VERIF_FILE" --raw 2>/dev/null) \
-  || VERIF_STATUS=$(grep "^status:" "$VERIF_FILE" | cut -d: -f2 | tr -d ' ')
+VERIF_STATUS=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings record --phase "${PHASE_NUMBER}" --file "$VERIF_FILE" --raw) \
+  || { echo "verification not recorded: $VERIF_STATUS" >&2; VERIF_STATUS=$(grep "^status:" "$VERIF_FILE" | cut -d: -f2 | tr -d ' '); }
 ```
 `findings record` reads the verdict from the verification frontmatter (`status`, `gaps`, `human_verification`, `unrequested`) and adds its findings to the ledger. A re-verification after a fix round is the next attempt: the gaps it lists under `re_verification.gaps_closed` are closed, a gap it neither reports nor answers stays open (listed in `unaddressed`), and the retry is logged. Recording the same file twice is a no-op, so verify-phase recording it too is safe. The grep fallback keeps the old reading when the record cannot parse the file.
 

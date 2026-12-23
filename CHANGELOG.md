@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The phase budget follows the project's own phases.** `cost.phase_budget_usd` now defaults to `"auto"`: no budget until five other phases have recorded spend, then the p90 of those phases' totals. The fixed $20 default sat below almost every phase in ten projects, so the warning was noise. A number you set still wins; a project created before this release has `20` written in its config and keeps it until you set `"auto"` (`pan-tools config-set cost.phase_budget_usd auto`).
+- **Accepted review warnings are no longer a backlog.** On `PASS_WITH_WARNINGS`, exec-phase records the info and low findings as accepted (`decision`) and defers only medium and higher, which a milestone audit still reports as tech debt. `/pan:feedback` shows the accepted ones in their own column, earlier records included. `findings dispose` takes `--severity info,low`.
+- **`/pan:learn` pools a thin session.** With neither `--session` nor `--sessions`, a latest session of fewer than 10 events is analysed together with the sessions before it (up to 7), and the output says so (`pooled_auto`).
+- **pan-executor waits on a long run in one command**: a long Bash timeout, or a background run and one waiting loop, never `sleep N; tail` across calls, which the host blocks.
+
+### Fixed
+
+- **A pass that leaves findings unanswered is visible.** `findings record --raw` prints a second line `unaddressed N` when a passing re-check left earlier findings neither reported nor answered; plan-phase, exec-phase and design-phase re-check once and then ask instead of going ahead. The workflows no longer send the record's errors to `/dev/null`: a failed record says "not recorded" before the fallback reads the report. A check recorded past its loop's cap (plan-phase 3, design-phase 2) warns `attempt_over_cap`, and the design checker is told to copy each finding's id into its resolutions.
+- **Updates leave current project files alone.** An existing `.mcp.json` PAN entry that starts the same server (relative paths included) is kept byte-identical instead of being rewritten with absolute paths; a CRLF `AGENTS.md` keeps its line endings, and the installer no longer says "Updated" when nothing changed. When the runtime directory is tracked in git, the installer prints the `.gitignore` lines that would keep PAN's files out of it (it never edits `.gitignore`).
+- **Test-cadence figures count runs by identity.** A rerun is the same run again with nothing changed since; running the unit suite and then the database suite is two runs. A shell command that changes the tree (`sed -i`, `git restore`, a redirect into a project file) counts as an edit, `terraform test` and `Invoke-Pester` are runs, and so is the project's own `workflow.test_command`.
+- **`/pan:learn` counts agents, not completions.** A resumed agent completes once per resume; the analysis adds `agents_measured` and `resumes`, and its per-spawn rates divide by agents.
+- **Requirement ids with segments and sub-numbers parse** (`REQ-DAT-01.03`): one pattern is shared by the requirements lint, the focus tracer and the verify preflight.
+- **New phase directories have short names.** Their slug is capped at 40 characters at a word boundary, so a long phase name no longer breaks Windows paths; existing directories are never renamed.
+- **`/pan:feedback` reads usage and spend more truthfully.** A command a judge's verdict shows ran (a plan-checker verdict is a plan-phase run) counts as used; the report says the turn running it is not counted; spend by subagents that are not PAN's is labelled `non_pan_agent` instead of `other`; and `undeclared_test_edit` counts only guard rows written since that rule was narrowed in 3.47.0 (rows now carry a rule version).
+
 ## [3.50.0] - 2026-12-23
 
 `/pan:learn` can explain a project's failures again: each traced failure names the command that ran, a search that answers "no" no longer counts as an error, the score follows the failure rate, and work started from a brief is credited to its command and phase. From the learning reports of 24 projects.

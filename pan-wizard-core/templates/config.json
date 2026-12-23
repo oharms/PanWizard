@@ -20,7 +20,7 @@
     "phase_reports": { "enabled": false, "open": false, "theme": "auto", "index": true }
   },
   "cost": {
-    "phase_budget_usd": 20
+    "phase_budget_usd": "auto"
   },
   "planning": {
     "commit_docs": true,

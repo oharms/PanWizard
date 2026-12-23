@@ -84,7 +84,7 @@ PAN executes each plan's tasks in wave order — independent plans run in parall
 - `.planning/phases/01-{name}/01-01-summary.md` — Execution report per plan, plus `01-review.md` (the code review) and `01-verification.md` (the phase verification)
 - Git commits for each completed task
 
-After each wave PAN reports the phase's spend when it nears or reaches the phase budget (`cost.phase_budget_usd`, $20 by default; it only warns). At the end, `phase complete` runs the phase gate: with the default `workflow.phase_gate: enforce` it refuses to mark the phase complete when a check fails, such as a plan with no summary, a missing, failing or stale verification, or an open critical or high finding, and shows each reason. See [Phase gate refuses to complete a phase](TROUBLESHOOTING.md#phase-gate-refuses-to-complete-a-phase).
+After each wave PAN reports the phase's spend when it nears or reaches the phase budget (`cost.phase_budget_usd`; by default none until five other phases have recorded spend, then the p90 of those phases' totals; it only warns). At the end, `phase complete` runs the phase gate: with the default `workflow.phase_gate: enforce` it refuses to mark the phase complete when a check fails, such as a plan with no summary, a missing, failing or stale verification, or an open critical or high finding, and shows each reason. See [Phase gate refuses to complete a phase](TROUBLESHOOTING.md#phase-gate-refuses-to-complete-a-phase).
 
 ### Step 4: Verify the Work
 
@@ -141,7 +141,7 @@ On lower tiers (mid/fast models) and non-Claude runtimes, features degrade grace
 
 Spec B v2 (v3.0-v3.4) added a wave of new commands. Each has a clear single purpose. v3.5 added `/pan:learn`, `/pan:learn --optimize` and `/pan:git`, and the `security` and `distill` focus-auto categories.
 
-- **`/pan:cost` (v3.0)** — token usage + estimated cost across all PAN invocations. Three output formats (`json`/`table`/`chart`). Auto-populated since v3.4 by the SubagentStop hook on Claude Code, Codex and Copilot CLI (not Gemini CLI or OpenCode); no manual instrumentation needed. Time-windowed with `--since YYYY-MM-DD --until YYYY-MM-DD`. `pan-tools cost budget --phase N` shows a phase's spend against `cost.phase_budget_usd` ($20 by default, warn only).
+- **`/pan:cost` (v3.0)** — token usage + estimated cost across all PAN invocations. Three output formats (`json`/`table`/`chart`). Auto-populated since v3.4 by the SubagentStop hook on Claude Code, Codex and Copilot CLI (not Gemini CLI or OpenCode); no manual instrumentation needed. Time-windowed with `--since YYYY-MM-DD --until YYYY-MM-DD`. `pan-tools cost budget --phase N` shows a phase's spend against `cost.phase_budget_usd` (`auto` by default, warn only).
 - **`/pan:preview phase <N> | phases | milestone` (v3.1)** — read-only foresight. Three modes:
   - `phase N` — blast radius (files likely touched, tests at risk, risk score 1-10, migration flags) and a cost forecast (p10/p50/p90 per plan and per phase from this project's own cost ledger; `insufficient` until there are enough observations)
   - `phases` — dependency graph (mermaid DAG + parallel batches + hidden coupling)
@@ -526,7 +526,7 @@ PAN stores project settings in `.planning/config.json`. Configure during `/pan:n
   "parallelization": true,
   "hooks": { "guard": "report" },
   "instructions": { "routing": "off", "routing_exempt": [] },
-  "cost": { "phase_budget_usd": 20 },
+  "cost": { "phase_budget_usd": "auto" },
   "brave_search": false,
   "budget": {
     "default_points": 50,
@@ -641,7 +641,7 @@ Disable these to speed up phases in familiar domains or when conserving tokens.
 | `budget.micro_threshold_tasks` | number | `3` | Task-count ceiling (inclusive) at or below which — together with `micro_threshold_files` — `init execute-phase` classifies a plan as MICRO (`classifyPlanTier`); an explicit plan `tier:` overrides |
 | `budget.micro_threshold_files` | number | `2` | File-count ceiling for the same MICRO classification |
 | `budget.enforce` | `true`, `false` | `false` | Make the point budget a hard stop; advisory (tracked, never stops a run) by default |
-| `cost.phase_budget_usd` | dollars, `0` = off | `20` | Spend per phase PAN warns about, in API-equivalent dollars: `near` from 80%, `over` at the budget, reported after each exec-phase wave and in plan-phase's final status. It only warns, never stops. Set it with `/pan:settings`; `pan-tools cost budget --phase N` shows it |
+| `cost.phase_budget_usd` | `auto`, dollars, `0` = off | `auto` | Spend per phase PAN warns about, in API-equivalent dollars. `auto` sets no budget until five other phases have recorded spend, then uses the p90 of those phases' totals; a positive number sets it; `0` or `false` turns it off; any other value reads as `auto`. The warning is `near` from 80%, `over` at the budget, reported after each exec-phase wave and in plan-phase's final status. It only warns, never stops. Set it with `/pan:settings`; `pan-tools cost budget --phase N` shows it |
 | `cost.weekly_limit_stop_pct` | `0`–`100` | `90` | Stop a `/pan:focus-auto` run (resumable) or an `/pan:army` campaign once Claude Code's 7-day usage window reaches this share, as the status line last saw it (`pan-tools cost limits`); `0` turns it off. Interactive Claude Code sessions on a subscription only: headless runs and other runtimes have no reading, so nothing stops on it there |
 
 ### Commit Safety Settings
@@ -880,7 +880,7 @@ PAN's judges decide whether work passed: the plan checker, the reviewer, the des
 
 - **Verdicts on the record.** Each judge's report ends with a machine-readable verdict: a fenced `pan-verdict` block, or the verifier's verification.md frontmatter. The workflows save each report in the phase directory (`NN-review.md`, `NN-plan-check.md`, `NN-design-check.md`, `NN-verification.md`) and record it with `pan-tools findings record`. They branch on the verdict the record prints and fall back to the old heading or `status:` read when a report has no valid verdict; exec-phase's auto-advance decision comes from the phase gate that `phase complete` runs (`pan-tools phase gate`).
 - **Fix rounds close their findings on evidence.** A re-verification after a gap-closure round is the next attempt. The gaps it lists under `re_verification.gaps_closed` (or that a judge answers `resolved` with evidence) are marked fixed, and the retry is logged. A finding the new report neither repeats nor answers stays open.
-- **Nothing is continued past silently.** When a phase moves on past open review, plan-check or design findings, the workflow records the reason. Findings nothing disposes stay `open` until you dispose them: the rows of a plain `PASS` review or a passing plan or design check, `unrequested` work, and human-verification items (a `PASS_WITH_WARNINGS` review defers all its open rows, INFO included). Examples of recorded reasons: warnings accepted at review, "continue anyway" at `NEEDS_FIXES`, "force proceed" after the third plan check. You can dispose findings yourself, too: `pan-tools findings dispose <id> --as deferred|dismissed|decision --reason "…"`. A reason is required.
+- **Nothing is continued past silently.** When a phase moves on past open review, plan-check or design findings, the workflow records the reason. Findings nothing disposes stay `open` until you dispose them: the rows of a plain `PASS` review or a passing plan or design check, `unrequested` work, and human-verification items. A `PASS_WITH_WARNINGS` review records its info and low findings as accepted (`decision`, reason "accepted at review: PASS_WITH_WARNINGS") and defers its medium and higher ones. Examples of recorded reasons: warnings accepted at review, "continue anyway" at `NEEDS_FIXES`, "force proceed" after the third plan check. You can dispose findings yourself, too: `pan-tools findings dispose <id> --as deferred|dismissed|decision --reason "…"`. A reason is required.
 - **A dismissal teaches the ledger, until the file changes.** After you dismiss a finding, the same judge raising it again is filtered while its file is unchanged: in that phase at first, and in every phase once you have dismissed it in two. When the file changes, the finding comes back. Security and logic findings, and findings that name no file, are never filtered. `pan-tools findings suppressions` lists what is being filtered.
 - **Milestone audits read the record.** `/pan:milestone-audit` takes its tech debt from `pan-tools findings debt`, the deferred findings with their reasons. It lists the findings nobody disposed, instead of reconstructing either from prose.
 - **Unrequested work is a finding.** The verifier runs `pan-tools verify scope <phase>`, which lists the files the phase changed that no plan declared. Whatever it judges to be work nobody asked for is recorded as `unrequested`. That finding does not fail the phase; keeping or removing the work is your decision.

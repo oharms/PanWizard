@@ -512,12 +512,13 @@ Save the checker's returned text, verbatim and in full (including its closing `p
 
 ```bash
 CHECK_FILE="{phase_dir}/{padded_phase}-plan-check.md"
-CHECK_VERDICT=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings record --phase "${PHASE_NUMBER}" --agent pan-plan-checker --file "$CHECK_FILE" --raw 2>/dev/null) \
-  || CHECK_VERDICT=$(grep -q '^## VERIFICATION PASSED' "$CHECK_FILE" && echo passed || echo issues_found)
+CHECK_VERDICT=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings record --phase "${PHASE_NUMBER}" --agent pan-plan-checker --file "$CHECK_FILE" --raw) \
+  || { echo "plan check not recorded: $CHECK_VERDICT" >&2; CHECK_VERDICT=$(grep -q '^## VERIFICATION PASSED' "$CHECK_FILE" && echo passed || echo issues_found); }
 ```
 
-The fallback reads the heading when the report carries no valid `pan-verdict` block.
+The fallback reads the heading when the report carries no valid `pan-verdict` block; say "plan check not recorded" when you use it, so the gap is visible. The first line of the output is the verdict.
 
+- **`passed` with a second line `unaddressed N`:** the re-check passed but left N earlier issues neither reported nor answered. Re-check once more with those issues in `<open_findings>`; if they are still unanswered, ask the user whether to proceed. Never proceed on such a pass silently.
 - **`passed`:** Display confirmation, proceed to step 13.
 - **`issues_found`:** Display issues, check iteration count, proceed to step 12.
 
@@ -589,7 +590,7 @@ node ~/.claude/pan-wizard-core/bin/pan-tools.cjs state update "Last Activity" "$
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs state update "Last Activity Description" "Phase ${PHASE_NUMBER} planned — ${PLAN_COUNT} plans created"
 ```
 
-**Spend so far and what execution may cost** (`cost.phase_budget_usd`, default $20; it only warns):
+**Spend so far and what execution may cost** (`cost.phase_budget_usd`, default `auto`: the p90 of the project's own earlier phases once five have spend; it only warns):
 
 ```bash
 BUDGET=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs cost budget --phase "${PHASE_NUMBER}" 2>/dev/null)

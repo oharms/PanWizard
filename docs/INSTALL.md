@@ -56,7 +56,7 @@ Use `--global` (`-g`) to install into your home config directory; `--local` (`-l
 - for Codex or `--unified-skills`, the shared `.agents/` tree (skills, plus a shared core under `--unified-skills`);
 - a `<runtime dir>/pan-local-patches/` line in `.gitignore` under a `# PAN Wizard` comment, so the update backups are never committed (a missing `.gitignore` is created only in a git repository; uninstall deletes it again when PAN's line was all it held and git does not track it).
 
-An update rewrites those blocks only while they hold PAN's own text: once your project edits one, PAN keeps your version and says so. `--uninstall` removes them (the `AGENTS.md` and `CLAUDE.md` blocks and the `.agents/` tree stay while another PAN runtime in the project still uses them).
+An update rewrites those blocks only while they hold PAN's own text: once your project edits one, PAN keeps your version and says so. A PAN entry in `.mcp.json` that already starts the same server is kept byte-for-byte. `AGENTS.md` keeps its own line endings, and when nothing in it changed the installer says it "is current". When the runtime directory is tracked in git, a local install prints the `.gitignore` lines that would keep PAN's files out of git; it never edits `.gitignore` for that. `--uninstall` removes them (the `AGENTS.md` and `CLAUDE.md` blocks and the `.agents/` tree stay while another PAN runtime in the project still uses them).
 
 ### One shared skills tree (`--unified-skills`)
 

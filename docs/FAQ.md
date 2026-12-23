@@ -157,7 +157,7 @@ Note: you'll be prompted to approve agent spawning and other operations, which c
 
 Run `/pan:cost report`. Since v3.4, on Claude Code, Codex and Copilot CLI (Gemini CLI has no subagent-completion event, and PAN registers no hooks on OpenCode), a SubagentStop hook auto-captures every sub-agent completion into `.planning/metrics/tokens.jsonl` — so `/pan:cost` works without any manual instrumentation. Use `--format table` for human-readable output, `--format chart` for a daily bar chart, or `--since YYYY-MM-DD --until YYYY-MM-DD` to scope to a billing window.
 
-Each phase also has a spend budget, `cost.phase_budget_usd` ($20 by default, in API-equivalent dollars): `/pan:exec-phase` notes in its wave report when a phase reaches 80% of it and again when it reaches the whole of it, and `/pan:plan-phase` ends with the spend so far and, once the ledger holds enough runs, a p10/p50/p90 forecast. It only warns and never stops a run. Change it with `/pan:settings` (`0` turns it off); `pan-tools cost budget --phase N` shows the figures.
+Each phase also has a spend budget, `cost.phase_budget_usd` (in API-equivalent dollars; by default `auto`: no budget until five other phases have recorded spend, then the p90 of those phases' totals): `/pan:exec-phase` notes in its wave report when a phase reaches 80% of it and again when it reaches the whole of it, and `/pan:plan-phase` ends with the spend so far and, once the ledger holds enough runs, a p10/p50/p90 forecast. It only warns and never stops a run. Change it with `/pan:settings` (`0` turns it off); `pan-tools cost budget --phase N` shows the figures.
 
 ### What's the difference between `pan-reviewer` and `/pan:review-deep`?
 

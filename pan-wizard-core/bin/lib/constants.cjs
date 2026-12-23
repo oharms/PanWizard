@@ -172,6 +172,14 @@ const DOC_SYNC_FILES = ['README.md', 'docs/DEVELOPMENT.md', 'docs/CLI-REFERENCE.
  * each old name on every runtime, so `/pan:<old>` keeps working: it runs `to` with
  * `args` in front of whatever the user passed.
  */
+/**
+ * A requirement id: a prefix, any number of further segments, a number, and dotted
+ * sub-numbers: `AUTH-01`, `REQ-DAT-01.03`, `SEC2-7`. The one pattern every requirement
+ * parser uses; `REQ-DAT-01.03` matched none of the old ones (field reports 2026-12-23, F15).
+ */
+const REQ_ID_SRC = '[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\\d+(?:\\.\\d+)*';
+const REQ_ID_RE = new RegExp(`^${REQ_ID_SRC}$`);
+
 const COMMAND_ALIASES = {
   dashboard: { to: 'hud', args: '' },
   'milestone-cleanup': { to: 'milestone-done', args: '--cleanup' },
@@ -867,6 +875,8 @@ module.exports = {
   DOC_SYNC_FILES,
   COMMAND_RENAME_MAP,
   COMMAND_ALIASES,
+  REQ_ID_SRC,
+  REQ_ID_RE,
   RETIRED_COMMANDS,
   CATEGORY_PRIORITY_RANGE,
   CATEGORY_DEFAULTS,

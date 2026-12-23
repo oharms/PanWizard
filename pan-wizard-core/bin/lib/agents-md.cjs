@@ -168,6 +168,13 @@ function upsertAgentsMdSection(existing, section) {
   if (!existing || !existing.trim()) {
     return section + '\n';
   }
+  // PAN's section takes the file's own line ending: a CRLF AGENTS.md got LF lines
+  // spliced in, so every update rewrote it with only its line endings changed (field
+  // reports 2026-12-23, F9).
+  const crlf = (existing.match(/\r\n/g) || []).length;
+  const lf = (existing.match(/\n/g) || []).length - crlf;
+  if (crlf > lf) section = section.replace(/\r?\n/g, '\r\n');
+  const nl = crlf > lf ? '\r\n' : '\n';
   const beginIdx = existing.indexOf(PAN_AGENTS_BEGIN);
   const endIdx = existing.indexOf(PAN_AGENTS_END);
   if (beginIdx !== -1 && endIdx !== -1 && endIdx > beginIdx) {
@@ -176,7 +183,7 @@ function upsertAgentsMdSection(existing, section) {
     const after = existing.slice(endIdx + PAN_AGENTS_END.length);
     return before + section + after;
   }
-  return existing.trimEnd() + '\n\n' + section + '\n';
+  return existing.trimEnd() + nl + nl + section + nl;
 }
 
 /**

@@ -36,7 +36,7 @@ Run:
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs optimize learn [--session <id> | --sessions <n>]   # with no active session, pass --session <id> for the session Step 1 chose: a bare call errors "No trace session active"
 ```
 
-This produces `.planning/optimization/reports/{session}-analysis.json`. With `--sessions <n>` it pools the last n sessions into `pooled-<n>-{session}-analysis.json`: a recommendation should explain failures that recur across runs, not one run's accident.
+This produces `.planning/optimization/reports/{session}-analysis.json`. With `--sessions <n>` it pools the last n sessions into `pooled-<n>-{session}-analysis.json`: a recommendation should explain failures that recur across runs, not one run's accident. With neither flag, a latest session of fewer than 10 events is pooled with the sessions before it (up to 7), and the output says so in `pooled_auto`: name that in the report, so the reader knows the analysis covers more than today.
 
 Read the output and note:
 - `summary.errors` — how many error events
@@ -88,7 +88,7 @@ After applying, tell the user what to watch in the next run:
 **No events in trace:**
 - Tell the user the trace session is empty. They may need to ensure the `pan-trace-logger` hook is registered in `~/.claude/settings.json`.
 
-**Too few events (< 5):**
+**Too few events (< 5), even after pooling:**
 - The optimizer can still run but note the small sample size.
 
 **Analysis fails:**

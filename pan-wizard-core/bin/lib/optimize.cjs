@@ -704,13 +704,19 @@ function analyzeEvents(events, sessionMeta) {
   const measuredCalls = measuredSpawns.reduce((n, e) => n + (typeof e.context.tool_calls === 'number' ? e.context.tool_calls : 0), 0);
   const measuredErrors = measuredSpawns.reduce((n, e) => n + e.context.tool_errors, 0);
   const expectedExits = measuredSpawns.reduce((n, e) => n + (typeof e.context.expected_exits === 'number' ? e.context.expected_exits : 0), 0);
+  // A resumed agent completes once per resume: count agents by id, so the per-spawn
+  // rates divide by agents, not completions (field reports 2026-12-23, F7: 13 completions
+  // for 9 agents). A completion without an id is its own agent.
+  const agentKey = (e) => (e.context && e.context.agent_id) || e;
+  const agentsMeasured = new Set(measuredSpawns.map(agentKey)).size;
+  const agentsCompleted = new Set(completions.map(agentKey)).size;
   const scored = optimizationScore({
     toolCalls: measuredCalls,
     toolErrors: measuredCalls > 0 ? measuredErrors : toolErrors.reduce((n, e) => n + (Number(e.context && e.context.count) || 1), 0),
     otherErrors: errors.length - toolErrors.length,
     gaps: gaps.length,
     redundancies: redundancies.length,
-    spawns: completions.length,
+    spawns: agentsCompleted,
   });
 
   return {
@@ -734,6 +740,8 @@ function analyzeEvents(events, sessionMeta) {
       tool_errors: toolPatterns.reduce((n, p) => n + p.occurrences, 0),
       tool_error_patterns: toolPatterns.length,
       spawns_measured: measuredSpawns.length,
+      agents_measured: agentsMeasured,
+      resumes: Math.max(0, completions.length - agentsCompleted),
       spawns_with_tool_errors: measuredSpawns.filter(e => e.context.tool_errors > 0).length,
       verdict_failures: Object.values(verdicts).reduce((n, s) => n + s.fail, 0),
       verdict_retries: Object.values(verdicts).reduce((n, s) => n + s.retries, 0),
@@ -1294,6 +1302,9 @@ function generatePooledReport(cwd, sessionIds) {
   };
 }
 
+const THIN_SESSION_EVENTS = 10;
+const AUTO_POOL_SESSIONS = 7;
+
 function cmdOptimizeLearn(cwd, opts, raw) {
   const pool = opts.sessions == null ? null : Number(opts.sessions);
   if (pool !== null && (!Number.isInteger(pool) || pool < 1)) {
@@ -1316,6 +1327,18 @@ function cmdOptimizeLearn(cwd, opts, raw) {
     report = generateLocalReport(cwd, sessionId);
     if (report.error) { output(report, raw); return; }
     reportName = `${sessionId}-analysis.json`;
+    // One thin session says little: with no --session and no --sessions, a session under
+    // THIN_SESSION_EVENTS events is pooled with the ones before it (field reports
+    // 2026-12-23, F23: eleven projects analysed 1 to 8 events, and each report advised
+    // --sessions by hand).
+    const total = report.summary && report.summary.total_events;
+    if (!opts.sessionId && pool === null && typeof total === 'number' && total < THIN_SESSION_EVENTS) {
+      const ids = recentSessionIds(cwd, AUTO_POOL_SESSIONS);
+      if (ids.length > 1) {
+        report = { ...generatePooledReport(cwd, ids), pooled_auto: { reason: `the latest session has ${total} events (fewer than ${THIN_SESSION_EVENTS})`, latest: sessionId } };
+        reportName = `pooled-${ids.length}-${ids[ids.length - 1]}-analysis.json`;
+      }
+    }
   }
   const sessionId = report.session_id;
 
@@ -1334,6 +1357,7 @@ function cmdOptimizeLearn(cwd, opts, raw) {
     session_id: sessionId,
     analysis_path: planningRel(OPTIMIZE_DIR, OPT_REPORTS_DIR, reportName),
     ...(report.pooled_sessions ? { pooled_sessions: report.pooled_sessions } : {}),
+    ...(report.pooled_auto ? { pooled_auto: report.pooled_auto } : {}),
     summary: report.summary,
     top_error_patterns: report.error_patterns.slice(0, 5),
     top_tool_error_patterns: report.tool_error_patterns.slice(0, 5),

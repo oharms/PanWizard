@@ -321,6 +321,11 @@ function recordVerdict(cwd, input) {
 
   const prior = fold.verdicts.filter((r) => r.agent === agent && samePhase(r.phase, phase));
   const attempt = prior.length + 1;
+  // The workflows cap their check loops (plan-phase: 3 checks, design-phase: 2). A check
+  // recorded past the cap was run outside the loop, often by hand, and the loop's
+  // "go to the user after the last revision" never happened (field reports 2026-12-23, F11).
+  const cap = CHECK_CAPS[agent];
+  if (cap && attempt > cap) parsed.warnings.push(`attempt_over_cap: attempt ${attempt} of ${agent} on phase ${phase}; its workflow stops at ${cap} checks and asks the user`);
   const previous = prior.length ? prior[prior.length - 1] : null;
   const ts = new Date().toISOString();
   const milestone = getMilestoneInfo(cwd).version || null;
@@ -444,7 +449,8 @@ function recordVerdict(cwd, input) {
 
 /**
  * Record a disposition for findings, by id or in bulk (`--phase N [--agent A] --open`).
- * @param {{ids?: string[], phase?: string, agent?: string, open?: boolean, as: string, reason?: string}} input
+ * @param {{ids?: string[], phase?: string, agent?: string, open?: boolean, severity?: string, as: string, reason?: string}} input
+ *   severity: a comma list (`info,low`); with --open, only findings of those severities
  */
 function disposeFindings(cwd, input) {
   if (!requirePlanningTree(cwd)) return { error: 'not_a_pan_project', reason: 'no .planning/ directory here' };
@@ -454,6 +460,12 @@ function disposeFindings(cwd, input) {
   if (V.REASON_REQUIRED.includes(as) && !reason) {
     return { error: 'reason_required', reason: `a ${as} disposition needs --reason "<why>" (MI-031: never dispose silently)` };
   }
+  let severities = null;
+  if (input.severity != null && String(input.severity).trim()) {
+    severities = String(input.severity).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const bad = severities.filter((s) => !V.SEVERITIES.includes(s));
+    if (bad.length) return { error: 'invalid_severity', reason: `--severity takes a comma list of ${V.SEVERITIES.join(', ')}; got ${bad.join(', ')}` };
+  }
   const { rows } = readLedger(cwd);
   const fold = foldFindings(rows);
   let targets;
@@ -461,7 +473,7 @@ function disposeFindings(cwd, input) {
     targets = input.ids;
   } else if (input.open && input.phase) {
     targets = [...fold.findings.values()]
-      .filter((f) => f.status === 'open' && samePhase(f.phase, input.phase) && (!input.agent || f.agent === input.agent))
+      .filter((f) => f.status === 'open' && samePhase(f.phase, input.phase) && (!input.agent || f.agent === input.agent) && (!severities || severities.includes(String(f.severity || '').toLowerCase())))
       .map((f) => f.id);
   } else {
     return { error: 'no_targets', reason: 'name finding ids, or --phase <N> --open [--agent <name>]' };
@@ -553,6 +565,22 @@ function findingsDebt(cwd, opts = {}) {
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────
 
+/** Most checks a judge's workflow loop runs on one phase before it asks the user. */
+const CHECK_CAPS = Object.freeze({ 'pan-plan-checker': 3, 'pan-design-checker': 2 });
+
+/**
+ * What `findings record --raw` prints: the verdict word the workflow branches on, and,
+ * when a pass leaves earlier findings neither reported nor answered, a second line
+ * `unaddressed N`. Before, the warning lived only in the JSON, so a workflow reading the
+ * word alone went ahead on a pass that left 12 findings unanswered (field reports
+ * 2026-12-23, F10).
+ */
+function rawRecordLine(r) {
+  const word = r.verdict || r.outcome;
+  const n = Array.isArray(r.unaddressed) ? r.unaddressed.length : 0;
+  return r.outcome === 'pass' && n > 0 ? `${word}\nunaddressed ${n}` : word;
+}
+
 function cmdFindingsRecord(cwd, opts, raw) {
   let text = null;
   let source = null;
@@ -573,7 +601,7 @@ function cmdFindingsRecord(cwd, opts, raw) {
   const r = recordVerdict(cwd, { phase: opts.phase, text, source, agent: opts.agent });
   // --raw prints the judge's own verdict word (the word the workflow branches on),
   // or the outcome when the report gave none. A failed verdict is data: exit 0.
-  output(r, raw, r.error ? undefined : (r.verdict || r.outcome));
+  output(r, raw, r.error ? undefined : rawRecordLine(r));
 }
 
 function cmdFindingsDispose(cwd, opts, raw) {
@@ -618,6 +646,8 @@ function findingIdsIn(args) {
 }
 
 module.exports = {
+  rawRecordLine,
+  CHECK_CAPS,
   FINDINGS_FILE,
   sameFinding,
   cmdFindingsProve,

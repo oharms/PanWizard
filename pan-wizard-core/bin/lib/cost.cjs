@@ -728,20 +728,37 @@ function aggregate(cwd, opts) {
 }
 
 // ─── Per-phase budget ───────────────────────────────────────────────────────
-// `cost.phase_budget_usd` (default $20, `0`/`false` = off). It only WARNS: `near` from
+// `cost.phase_budget_usd`: a number of dollars, `0`/`false` = off, or `"auto"` (the
+// default): no budget until the project has AUTO_BUDGET_MIN_PHASES phases with spend,
+// then the p90 of those phases' totals. The fixed $20 default was below almost every
+// phase in the field (field reports 2026-12-23, F13), so the warning was noise. It only WARNS: `near` from
 // PHASE_BUDGET_WARN_PCT of the budget, `over` once spend reaches it. No run stops on it.
 // On a subscription the dollars are API-equivalent: what the tokens would cost at the
 // configured rates.
 
-const DEFAULT_PHASE_BUDGET_USD = 20;
 const PHASE_BUDGET_WARN_PCT = 80;
+const AUTO_BUDGET_MIN_PHASES = 5;
 
+/** The configured budget: a positive number, 0 (off), or 'auto' (unset, unreadable, "auto"). */
 function phaseBudgetUsd(cwd, config) {
   let v;
   try { v = (config || loadConfig(cwd))?.cost?.phase_budget_usd; } catch { /* defaults */ }
   if (v === false || v === 0 || v === '0') return 0;
   const n = Number(v);
-  return v != null && Number.isFinite(n) && n > 0 ? n : DEFAULT_PHASE_BUDGET_USD;
+  return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : 'auto';
+}
+
+/** Spend per phase, the phase key to dollars, from the ledger rows. */
+function spendByPhase(records, rates) {
+  const by = new Map();
+  for (const r of records) {
+    if (r.phase == null || r.phase === '' || isSuspectRecord(r) || isEmptyRecord(r)) continue;
+    const usd = typeof r.cost_usd === 'number' ? r.cost_usd : computeCost(r, rates);
+    if (typeof usd !== 'number') continue;
+    const k = samePhaseKey(r.phase);
+    by.set(k, (by.get(k) || 0) + usd);
+  }
+  return by;
 }
 
 /**
@@ -752,12 +769,22 @@ function phaseBudgetUsd(cwd, config) {
  */
 function phaseBudget(cwd, phase, opts = {}) {
   const config = opts.config || loadConfig(cwd);
-  const budget = phaseBudgetUsd(cwd, config);
+  const configured = phaseBudgetUsd(cwd, config);
   const rates = effectiveRates(config);
   const key = samePhaseKey(phase);
+  const records = opts.records || readRecords(cwd);
+  let budget = configured;
+  let source = configured === 0 ? 'off' : 'config';
+  let basedOn = null;
+  if (configured === 'auto') {
+    const others = [...spendByPhase(records, rates)].filter(([k, usd]) => k !== key && usd > 0).map(([, usd]) => usd);
+    basedOn = others.length;
+    if (others.length >= AUTO_BUDGET_MIN_PHASES) { budget = Math.round(quantiles(others).p90 * 100) / 100; source = 'forecast_p90'; }
+    else { budget = 0; source = 'auto_insufficient'; }
+  }
   let spent = 0;
   let unpriced = 0;
-  for (const r of opts.records || readRecords(cwd)) {
+  for (const r of records) {
     if (samePhaseKey(r.phase) !== key || isSuspectRecord(r) || isEmptyRecord(r)) continue;
     const usd = typeof r.cost_usd === 'number' ? r.cost_usd : computeCost(r, rates);
     if (typeof usd === 'number') spent += usd;
@@ -767,7 +794,7 @@ function phaseBudget(cwd, phase, opts = {}) {
   const pct = budget > 0 ? Math.round((spent / budget) * 1000) / 10 : null;
   let status = 'off';
   if (budget > 0) status = pct >= 100 ? 'over' : pct >= PHASE_BUDGET_WARN_PCT ? 'near' : 'ok';
-  return { phase: String(phase), budget_usd: budget, spent_usd: spent, pct, status, mode: 'warn', warn_at_pct: PHASE_BUDGET_WARN_PCT, unpriced };
+  return { phase: String(phase), budget_usd: budget, budget_source: source, ...(basedOn != null ? { based_on_phases: basedOn, min_phases: AUTO_BUDGET_MIN_PHASES } : {}), spent_usd: spent, pct, status, mode: 'warn', warn_at_pct: PHASE_BUDGET_WARN_PCT, unpriced };
 }
 
 function cmdCostBudget(cwd, phase, raw) {
@@ -1116,7 +1143,7 @@ module.exports = {
   phaseBudget,
   samePhaseKey,
   cmdCostBudget,
-  DEFAULT_PHASE_BUDGET_USD,
+  AUTO_BUDGET_MIN_PHASES,
   costForecast,
   quantiles,
   FORECAST_MIN_SAMPLES,

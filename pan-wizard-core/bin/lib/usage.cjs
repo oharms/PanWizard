@@ -96,10 +96,13 @@ function readSessions(cwd) {
  * @param {{inventory?: string, inv?: {commands: string[], agents: string[]}, now?: string, since?: number}} [opts]
  *   inv: the inventory already read; since: epoch ms, older rows and sessions are left out
  */
+/** The command a judge's verdict implies ran. */
+const VERDICT_COMMAND = Object.freeze({ 'pan-plan-checker': 'plan-phase', 'pan-reviewer': 'exec-phase', 'pan-verifier': 'exec-phase', 'pan-design-checker': 'design-phase' });
+
 function usageCensus(cwd, opts = {}) {
   const inventory = opts.inv || readInventory(opts.inventory || DEFAULT_INVENTORY);
   const now = opts.now ? Date.parse(opts.now) : Date.now();
-  const cmds = new Map(inventory.commands.map((n) => [n, { name: n, calls: 0, last_used: null, sessions: 0, finished: 0, turns: 0, _lastStart: null, _turnSessions: new Set() }]));
+  const cmds = new Map(inventory.commands.map((n) => [n, { name: n, calls: 0, last_used: null, sessions: 0, finished: 0, turns: 0, inferred: 0, _lastStart: null, _turnSessions: new Set() }]));
   const agents = new Map(inventory.agents.map((n) => [n, { name: n, calls: 0, last_used: null }]));
   const later = (a, b) => (!a || (b && b > a) ? b : a);
 
@@ -129,17 +132,29 @@ function usageCensus(cwd, opts = {}) {
     if (r.session) c._turnSessions.add(String(r.session));
     c.last_used = later(c.last_used, r.ts || null);
   }
+  // A judge's verdict in the window means its command ran, even when no row above names
+  // it: a plan-checker verdict is a plan-phase run. Credited as `inferred`, apart from the
+  // counted uses (field reports 2026-12-23, F5: 18 plan-checker verdicts beside "Commands
+  // used: none").
+  let verdictRows = [];
+  try { verdictRows = require('./findings.cjs').readLedger(cwd).rows.filter((r) => r && r.kind === 'verdict' && kept(r.ts)); } catch { /* no ledger */ }
+  for (const r of verdictRows) {
+    const c = cmds.get(VERDICT_COMMAND[r.agent] || '');
+    if (!c) continue;
+    c.inferred = (c.inferred || 0) + 1;
+    c.last_used = later(c.last_used, r.ts || null);
+  }
   const byUse = (a, b) => (b.calls + b.turns) - (a.calls + a.turns) || String(b.last_used).localeCompare(String(a.last_used)) || a.name.localeCompare(b.name);
   const pub = ({ _lastStart, _turnSessions, ...rest }) => ({ ...rest, turn_sessions: _turnSessions.size });
   const cmdList = [...cmds.values()];
-  const used = cmdList.filter((c) => c.calls > 0 || c.sessions > 0 || c.turns > 0);
+  const used = cmdList.filter((c) => c.calls > 0 || c.sessions > 0 || c.turns > 0 || c.inferred > 0);
   const unfinished = used.filter((c) => c.sessions > 0 && c.finished === 0 && c._lastStart && now - Date.parse(c._lastStart) > UNFINISHED_AFTER_MS);
   const agentList = [...agents.values()];
   return {
     local_only: true,
     commands: {
       used: used.sort(byUse).map(pub),
-      never_used: cmdList.filter((c) => c.calls === 0 && c.sessions === 0 && c.turns === 0).map((c) => c.name).sort(),
+      never_used: cmdList.filter((c) => c.calls === 0 && c.sessions === 0 && c.turns === 0 && !c.inferred).map((c) => c.name).sort(),
       unfinished: unfinished.sort(byUse).map(pub),
       installed: inventory.commands.length,
     },
@@ -148,7 +163,9 @@ function usageCensus(cwd, opts = {}) {
       never_used: agentList.filter((a) => a.calls === 0).map((a) => a.name).sort(),
       installed: inventory.agents.length,
     },
-    sources: { cost_rows: rows.length, trace_sessions: sessions.length, command_turns: turnRows.length },
+    sources: { cost_rows: rows.length, trace_sessions: sessions.length, command_turns: turnRows.length, judge_verdicts: verdictRows.length },
+    // The Stop hook logs a command turn when it ends: the turn running this census is not in it.
+    current_turn_counted: false,
   };
 }
 

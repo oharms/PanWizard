@@ -323,7 +323,7 @@ Orchestrator routes: `passed` → update_roadmap | `gaps_found` → create/execu
 
 **Record the verification.** The record adds its findings to the ledger and logs the outcome to the trace (`verdict_passed`, `verdict_failed` or `verdict_needs_human`). A re-verification is the next attempt. It closes the gaps it lists under `re_verification.gaps_closed`; a gap it neither reports nor answers stays open:
 ```bash
-node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings record --phase "${phase_number}" --file "$REPORT_PATH" 2>/dev/null || true
+REC=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings record --phase "${phase_number}" --file "$REPORT_PATH" --raw) || echo "verification not recorded: $REC"
 ```
 Recording the same report twice is a no-op, so exec-phase recording it again after this workflow returns is safe.
 </step>

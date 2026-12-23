@@ -269,6 +269,8 @@
     "QUICK_DIR:string",
     "REFLECTION_THRESHOLD:object",
     "REQUIREMENTS_FILE:string",
+    "REQ_ID_RE:object",
+    "REQ_ID_SRC:string",
     "RESEARCH_SUFFIX:string",
     "RETIRED_COMMANDS:object",
     "ROADMAP_FILE:string",
@@ -326,6 +328,7 @@
     "MILESTONE_HEADING_RE:object",
     "MODEL_PROFILES:object",
     "OPENCODE_MODELS:object",
+    "PHASE_SLUG_MAX:number",
     "PROVIDER_MODELS:object",
     "TIER_LADDER:object",
     "adjustTierForCapabilities:function",
@@ -356,6 +359,7 @@
     "output:function",
     "parseMilestoneHeadings:function",
     "pathExistsInternal:function",
+    "phaseSlug:function",
     "reportsFailure:function",
     "resolveComplexityTier:function",
     "resolveEffortInternal:function",
@@ -388,7 +392,7 @@
     "sumTranscriptUsage:function"
   ],
   "cost.cjs": [
-    "DEFAULT_PHASE_BUDGET_USD:number",
+    "AUTO_BUDGET_MIN_PHASES:number",
     "DEFAULT_RATES:object",
     "FORECAST_MIN_SAMPLES:number",
     "HOST_LIMITS_FILE:string",
@@ -548,6 +552,7 @@
     "usdBucket:function"
   ],
   "findings.cjs": [
+    "CHECK_CAPS:object",
     "FINDINGS_FILE:string",
     "STATUSES:object",
     "cmdFindingsDebt:function",
@@ -563,6 +568,7 @@
     "foldFindings:function",
     "listFindings:function",
     "listSuppressions:function",
+    "rawRecordLine:function",
     "readLedger:function",
     "recordVerdict:function",
     "sameFinding:function"

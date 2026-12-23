@@ -1598,6 +1598,73 @@ function mergeMcpRegistration(existing, runtime, entry, serverName = 'pan') {
   return config;
 }
 
+/**
+ * Does the PAN entry a config already holds start the same server as `wanted`? Paths
+ * compare after resolving against `baseDir` (the directory the runtime starts the
+ * server in, the project root for a local install), so a project that keeps the entry
+ * relative (`.claude/pan-wizard-core/mcp/server.cjs`) is not rewritten to absolute paths
+ * on every update (field reports 2026-12-23, F8). Any other difference is not equivalent.
+ * @returns {boolean}
+ */
+function isEquivalentMcpEntry(existing, wanted, baseDir) {
+  if (!existing || typeof existing !== 'object' || Array.isArray(existing) || !wanted) return false;
+  const norm = (p) => {
+    if (typeof p !== 'string' || !p) return p;
+    const abs = path.resolve(baseDir || '.', p);
+    return process.platform === 'win32' ? abs.toLowerCase() : abs;
+  };
+  const argv = (e) => (Array.isArray(e.command) ? e.command : [e.command, ...(Array.isArray(e.args) ? e.args : [])]);
+  const a = argv(existing);
+  const b = argv(wanted);
+  if (a.length !== b.length || a[0] !== b[0] || a.slice(1).some((x, i) => norm(x) !== norm(b[i + 1]))) return false;
+  const envKey = Array.isArray(wanted.command) ? 'environment' : 'env';
+  const ea = existing[envKey] || {};
+  const eb = wanted[envKey] || {};
+  const keys = new Set([...Object.keys(ea), ...Object.keys(eb)]);
+  for (const k of keys) {
+    const pathish = k === 'PAN_TOOLS_PATH' || k === 'PAN_PROJECT_ROOT';
+    if (pathish ? norm(ea[k]) !== norm(eb[k]) : ea[k] !== eb[k]) return false;
+  }
+  for (const k of new Set([...Object.keys(existing), ...Object.keys(wanted)])) {
+    if (k === 'command' || k === 'args' || k === envKey) continue;
+    if (JSON.stringify(existing[k]) !== JSON.stringify(wanted[k])) return false;
+  }
+  return true;
+}
+
+/**
+ * The .gitignore lines that cover the files an install tracks in its manifest, for a
+ * project that keeps its runtime directory in git and so sees every update as a large
+ * tracked diff (field reports 2026-12-23, F18). The installer prints them; it never
+ * edits .gitignore itself.
+ * @param {string} runtimeRel - the runtime directory relative to the project (`.claude`)
+ * @param {string[]} manifestKeys - the manifest's file keys, relative to that directory
+ * @param {string} manifestName - the manifest's own file name
+ * @returns {string[]}
+ */
+function gitignoreLinesFor(runtimeRel, manifestKeys, manifestName) {
+  const rt = String(runtimeRel || '').replace(/\\/g, '/').replace(/\/+$/, '');
+  const out = new Set();
+  for (const key of manifestKeys || []) {
+    const parts = path.posix.normalize(path.posix.join(rt, String(key).replace(/\\/g, '/'))).split('/');
+    if (parts.length <= 2) out.add(parts.join('/'));
+    else if (parts[1].startsWith('pan')) out.add(`${parts[0]}/${parts[1]}/`);
+    else if (parts.length === 3) out.add(`${parts[0]}/${parts[1]}/${parts[2].startsWith('pan') ? 'pan-*' : parts[2]}`);
+    else out.add(`${parts[0]}/${parts[1]}/${parts[2] !== 'pan' && parts[2].startsWith('pan') ? 'pan-*/' : parts[2] + '/'}`);
+  }
+  if (manifestName) out.add(`${rt}/${manifestName}`);
+  return [...out].sort();
+}
+
+/** The PAN entry a config holds now, in whichever shape the runtime uses, or null. */
+function currentMcpEntry(config, runtime, serverName = 'pan') {
+  const spec = MCP_REGISTRATION[runtime];
+  const box = spec && config && typeof config === 'object' ? config[spec.key] : null;
+  if (!box || typeof box !== 'object') return null;
+  if (runtime === 'opencode' && isOpencodeV2Servers(box.servers)) return box.servers[serverName] || null;
+  return box[serverName] || null;
+}
+
 /** OpenCode 2's `mcp.servers` container: an object of server entries, not a v1 server named "servers". */
 function isOpencodeV2Servers(v) {
   return !!v && typeof v === 'object' && !Array.isArray(v) && !('type' in v) && !('command' in v);
@@ -2984,6 +3051,9 @@ module.exports = {
   MCP_REGISTRATION,
   buildMcpServerEntry,
   mergeMcpRegistration,
+  isEquivalentMcpEntry,
+  currentMcpEntry,
+  gitignoreLinesFor,
   stripMcpRegistration,
   addOpencodePermissions,
   stripOpencodePermissions,

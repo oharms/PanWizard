@@ -362,5 +362,21 @@
   {
     "id": "agents/pan-optimizer:eff96a2d",
     "reason": "Field triage 2026-12-23 F3: the score is computed in code (optimize.cjs optimizationScore, tests/optimize-score.test.cjs), and tests/optimize-score.test.cjs pins that the prompt quotes summary.score and restates no formula."
+  },
+  {
+    "id": "agents/pan-executor:e2fb2037",
+    "reason": "Field reports 2026-12-23 (F12): how to wait on a long run. Behavioural; a tier-1 scenario with a slow test command needs a paid run (owner cap), so it is claimed by none yet."
+  },
+  {
+    "id": "pan-wizard-core/workflows/plan-phase:360717a1",
+    "reason": "Field reports 2026-12-23 (F10): the unaddressed-N branch. The engine side is unit-tested (tests/findings-gate-visibility.test.cjs); the model branching needs a paid plan-phase scenario."
+  },
+  {
+    "id": "pan-wizard-core/workflows/settings:8dab4082",
+    "reason": "Reworded for the auto phase budget (F13); a settings description, behaviour unit-tested in tests/phase-budget.test.cjs."
+  },
+  {
+    "id": "agents/pan-design-checker:af43acac",
+    "reason": "Field reports 2026-12-23 (F11): the existing re-check rule gained \"copy each id\" (a baseline rule before the edit). Behavioural; the engine side (attempt_over_cap) is unit-tested in tests/findings-gate-visibility.test.cjs."
   }
 ]

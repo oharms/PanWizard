@@ -1111,26 +1111,54 @@ function extractToolFailures(records, home = os.homedir(), projectDir = null) {
 // is not a run, even when it names a test file. An npm-style script named `test:<part>`
 // (test:unit, test:integration) is a run too: the second cadence A/B's integration
 // checks went uncounted without it.
-const TEST_RUNNER_RE = /(?:^|[\s/\\])(?:npx\s+(?:--no-install\s+)?)?(?:ctest|pytest|python3?\s+-m\s+pytest|py\s+-m\s+pytest|jest|vitest|mocha|rspec|phpunit|go\s+test|cargo\s+(?:test|nextest)|dotnet\s+test|mvn\b[^\n]*?\btest|(?:\.\/)?gradlew?\b[^\n]*?\btest|make\s+(?:test|check)|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test(?::[\w:.-]+)?|node\s+(?:\S+\s+)*?--test|pan-tools\.cjs\s+test\s+run)(?=\s|$)/i;
+const TEST_RUNNER_RE = /(?:^|[\s/\\])(?:npx\s+(?:--no-install\s+)?)?(?:ctest|pytest|python3?\s+-m\s+pytest|py\s+-m\s+pytest|jest|vitest|mocha|rspec|phpunit|go\s+test|cargo\s+(?:test|nextest)|dotnet\s+test|mvn\b[^\n]*?\btest|(?:\.\/)?gradlew?\b[^\n]*?\btest|make\s+(?:test|check)|(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test(?::[\w:.-]+)?|node\s+(?:\S+\s+)*?--test|pan-tools\.cjs\s+test\s+run|terraform\s+test|Invoke-Pester)(?=\s|$)/i;
 const READ_ONLY_HEAD_RE = /^(?:grep|rg|sed|awk|cat|head|tail|less|more|ls|find|echo|printf|wc|git|cd|type|which|where)\b/i;
 const SHELL_TOOL_RE = /^(?:Bash|PowerShell|shell|run_shell_command)$/i;
 const EDIT_TOOL_RE = /^(?:Edit|Write|MultiEdit|NotebookEdit|apply_patch|write_file|replace)$/i;
 
+const segmentsOf = (command) => command.split(/&&|\|\||;|\||\n/).map((seg) => seg.trim().replace(/^(?:[A-Z_][A-Z0-9_]*=\S*\s+)+/, '')).filter(Boolean);
+
+/**
+ * The test segments of a shell command, or [] when it runs none. `declared` are the
+ * project's own test commands (`workflow.test_command`, `workflow.test_file_command`):
+ * a wrapper script such as `pwsh -File eng/ci.ps1 -Stage test` matches no runner name
+ * (field reports 2026-12-23, F6).
+ */
+function testSegments(command, declared = []) {
+  if (typeof command !== 'string' || !command) return [];
+  const own = declared.filter((d) => typeof d === 'string' && d.trim()).map((d) => d.trim().replace(/\s+/g, ' '));
+  return segmentsOf(command).filter((s) => !READ_ONLY_HEAD_RE.test(s)
+    && (TEST_RUNNER_RE.test(s) || own.some((d) => s.replace(/\s+/g, ' ').startsWith(d.split(' {')[0]))));
+}
+
 /** Does this shell command run a test suite? */
-function isTestRunCommand(command) {
+function isTestRunCommand(command, declared) {
+  return testSegments(command, declared).length > 0;
+}
+
+// A shell command that changes files in the tree counts as an edit, as an Edit call
+// does: a fix made with `sed -i` and the run after it is not a rerun. A redirect into
+// /dev/null or a temp directory changes nothing that a test reads.
+const SHELL_EDIT_RE = /(?:^|\s)(?:sed\s+(?:-[a-zA-Z]*i|--in-place)|perl\s+-[a-zA-Z]*i|git\s+(?:checkout|restore|apply|am|cherry-pick|merge|revert|stash\s+(?:pop|apply)|reset\s+--hard)|patch\s|tee\s+(?!\/dev\/null)|(?:mv|cp|rm)\s|Set-Content\b|Out-File\b|Add-Content\b)/i;
+const SCRATCH_TARGET_RE = /^(?:\/dev\/null|\$null|nul|&\d|\/tmp\/|\$TMPDIR|\$env:TEMP|.*\.log$)/i;
+function isShellEditCommand(command) {
   if (typeof command !== 'string' || !command) return false;
-  return command.split(/&&|\|\||;|\||\n/).some((seg) => {
-    const s = seg.trim().replace(/^(?:[A-Z_][A-Z0-9_]*=\S*\s+)+/, '');
-    return s && !READ_ONLY_HEAD_RE.test(s) && TEST_RUNNER_RE.test(s);
-  });
+  if (SHELL_EDIT_RE.test(command)) return true;
+  const redirects = command.match(/(?:^|[^<>&\d])>>?\s*("[^"]+"|'[^']+'|[^\s;&|]+)/g) || [];
+  return redirects.some((r) => !SCRATCH_TARGET_RE.test(r.replace(/^[^>]*>>?\s*/, '').replace(/^["']|["']$/g, '')));
+}
+
+/** A test run's identity: the same runner, stage, filter and directory. */
+function testRunKey(segments) {
+  return segments.map((s) => s.replace(/\s+/g, ' ').replace(/\s+2>&1$/, '').trim()).join(' && ');
 }
 
 /**
  * The test runs of one transcript slice.
  * @returns {{testRuns: number, testMs: number, testOutputChars: number, rerunsWithoutEdit: number}}
  */
-function extractTestRuns(records) {
-  const calls = new Map(); // tool_use id -> { kind, ts }
+function extractTestRuns(records, declared = []) {
+  const calls = new Map(); // tool_use id -> { kind, ts, key, edits }
   for (const r of records) {
     const content = r && r.message && r.message.content;
     if (!Array.isArray(content)) continue;
@@ -1139,21 +1167,25 @@ function extractTestRuns(records) {
       if (!b || b.type !== 'tool_use' || typeof b.id !== 'string') continue;
       const name = typeof b.name === 'string' ? b.name : '';
       const input = b.input && typeof b.input === 'object' ? b.input : {};
-      const kind = SHELL_TOOL_RE.test(name) && isTestRunCommand(input.command) ? 'test'
-        : (EDIT_TOOL_RE.test(name) ? 'edit' : 'other');
-      if (kind !== 'other') calls.set(b.id, { kind, ts });
+      const shell = SHELL_TOOL_RE.test(name);
+      const segs = shell ? testSegments(input.command, declared) : [];
+      const edits = shell && isShellEditCommand(input.command);
+      const kind = segs.length ? 'test' : (EDIT_TOOL_RE.test(name) || edits ? 'edit' : 'other');
+      if (kind !== 'other') calls.set(b.id, { kind, ts, key: segs.length ? testRunKey(segs) : null, edits });
     }
   }
   const out = { testRuns: 0, testMs: 0, testOutputChars: 0, rerunsWithoutEdit: 0 };
-  let editedSinceLastRun = null; // null until the first run
+  // Per run identity: has a file changed since that run? Running the unit suite and then
+  // the database suite is two runs, not a rerun; one flag for every suite made it one.
+  const unchanged = new Set();
   // Results arrive in transcript order; an edit counts when its call was made.
   for (const r of records) {
     const content = r && r.message && r.message.content;
     if (!Array.isArray(content)) continue;
     for (const b of content) {
       if (!b) continue;
-      if (b.type === 'tool_use' && calls.has(b.id) && calls.get(b.id).kind === 'edit') {
-        if (editedSinceLastRun !== null) editedSinceLastRun = true;
+      if (b.type === 'tool_use' && calls.has(b.id) && (calls.get(b.id).kind === 'edit' || calls.get(b.id).edits)) {
+        unchanged.clear();
         continue;
       }
       if (b.type !== 'tool_result') continue;
@@ -1166,8 +1198,8 @@ function extractTestRuns(records) {
         ? b.content.filter((x) => x && x.type === 'text' && typeof x.text === 'string').map((x) => x.text).join('\n')
         : (typeof b.content === 'string' ? b.content : '');
       out.testOutputChars += text.length;
-      if (editedSinceLastRun === false) out.rerunsWithoutEdit++;
-      editedSinceLastRun = false;
+      if (unchanged.has(call.key)) out.rerunsWithoutEdit++;
+      unchanged.add(call.key);
     }
   }
   return out;
@@ -1178,6 +1210,18 @@ function extractTestRuns(records) {
  * capture off. The key shipped as "reserved" and was never read; this is its
  * meaning. Default on; an unreadable config does not switch it off.
  */
+/** The project's declared test commands, from config.json's `workflow` section. */
+function declaredTestCommands(cwd) {
+  if (!cwd) return [];
+  try {
+    const cfg = JSON.parse(fs.readFileSync(planningPath(cwd, 'config.json'), 'utf-8'));
+    const w = cfg && cfg.workflow && typeof cfg.workflow === 'object' ? cfg.workflow : {};
+    return [w.test_command, w.test_file_command, cfg['workflow.test_command']].filter((c) => typeof c === 'string' && c.trim());
+  } catch {
+    return [];
+  }
+}
+
 function errorCaptureEnabled(cwd) {
   if (!cwd) return true;
   try {
@@ -1314,7 +1358,7 @@ function buildTraceEvents(data, sessionId, cwd) {
     // a resumed agent's earlier failures are not counted again.
     if (tokenSource === 'agent-transcript' && fromTranscript.lineCount > since) {
       const slice = readTranscriptSlice(sliceSource, since);
-      testCadence = extractTestRuns(slice);
+      testCadence = extractTestRuns(slice, declaredTestCommands(cwd));
       if (errorCaptureEnabled(cwd)) failures = extractToolFailures(slice, os.homedir(), cwd ? path.resolve(cwd) : null);
     }
     if (cwd && fromTranscript.lineCount > since) {
@@ -1643,6 +1687,8 @@ module.exports = {
   redactErrorText,
   errorCaptureEnabled,
   isTestRunCommand,
+  isShellEditCommand,
+  testSegments,
   extractTestRuns,
   agentTypeFromMeta,
   MAX_FAILURE_EVENTS,

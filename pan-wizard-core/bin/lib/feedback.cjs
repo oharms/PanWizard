@@ -186,7 +186,7 @@ function collectConfig(cwd) {
   for (const key of CONFIG_NUMBERS) {
     const v = get(key);
     if (v === undefined) continue;
-    out[key] = typeof v === 'number' && Number.isFinite(v) ? (key.endsWith('_usd') ? usdBucket(v) : v) : (typeof v === 'boolean' ? v : 'set');
+    out[key] = typeof v === 'number' && Number.isFinite(v) ? (key.endsWith('_usd') ? usdBucket(v) : v) : (typeof v === 'boolean' || v === 'auto' ? v : 'set');
   }
   // Any other key PAN itself defines (config.cjs) with a boolean value: the key name is PAN's,
   // the value says nothing. Not a user's `x-` key, and nothing inside an open section
@@ -276,7 +276,11 @@ function collectJudges(cwd, agents, since) {
     const cls = inVocab(f.class, V.FINDING_CLASSES);
     if (!j.by_class[cls]) j.by_class[cls] = { total: 0 };
     j.by_class[cls].total++;
-    bump(j.by_class[cls], inVocab(f.status, F.STATUSES));
+    // A warning the review passed with is accepted, not a backlog item: exec-phase records
+    // them with this reason, as `deferred` before 3.51 and as `decision` since. Reading
+    // them as deferred made the backlog look like open defects (field reports 2026-12-23, F14).
+    const accepted = (f.status === 'deferred' || f.status === 'decision') && typeof f.reason === 'string' && /^accepted at review\b/.test(f.reason);
+    bump(j.by_class[cls], accepted ? 'accepted' : inVocab(f.status, F.STATUSES));
     bump(j.by_severity, inVocab(f.severity, V.SEVERITIES));
   }
   return judges;
@@ -336,7 +340,9 @@ function collectCost(cwd, dirs, agents, since) {
     const usd = typeof r.cost_usd === 'number' ? r.cost_usd : C.computeCost(r, rates);
     if (typeof usd !== 'number') continue;
     total += usd;
-    bump(byAgent, r.agent && agents.includes(r.agent) ? r.agent : (r.agent ? 'other' : 'main'), usd);
+    // A subagent that is not one of PAN's (general-purpose, Explore, a fork) is `non_pan_agent`;
+    // `other` read as PAN's own unclassified spend (field reports 2026-12-23, F24).
+    bump(byAgent, r.agent && agents.includes(r.agent) ? r.agent : (r.agent ? 'non_pan_agent' : 'main'), usd);
     bump(byTier, r.tier ? inVocab(r.tier, TIERS) : 'unknown', usd);
   }
   const budget = { phases: 0, ok: 0, near: 0, over: 0, off: 0 };
@@ -377,6 +383,8 @@ function collectGuard(cwd, since) {
   const out = {};
   for (const r of readJsonl(planningPath(cwd, 'guard.jsonl'))) {
     if (!inWindow(r.ts, since)) continue;
+    // undeclared_test_edit rows from before its narrowing (no `rv`) are not this rule's.
+    if (r.rule === 'undeclared_test_edit' && !(Number(r.rv) >= 2)) continue;
     const rule = inVocab(r.rule, GUARD_RULES);
     if (!out[rule]) out[rule] = {};
     bump(out[rule], inVocab(r.action, GUARD_ACTIONS));
@@ -516,10 +524,10 @@ function render(m, opts = {}) {
   }
   const judgeRows = [];
   for (const [agent, j] of Object.entries(m.judges)) {
-    for (const [cls, c] of Object.entries(j.by_class)) judgeRows.push([agent, cls, c.total, c.fixed || 0, c.deferred || 0, c.dismissed || 0, c.decision || 0, c.open || 0]);
+    for (const [cls, c] of Object.entries(j.by_class)) judgeRows.push([agent, cls, c.total, c.fixed || 0, c.accepted || 0, c.deferred || 0, c.dismissed || 0, c.decision || 0, c.open || 0]);
   }
   if (judgeRows.length) {
-    L.push('### What the judges found, and what you did with it', table(['judge', 'class', 'total', 'fixed', 'deferred', 'dismissed', 'decision', 'open'], judgeRows));
+    L.push('### What the judges found, and what you did with it', table(['judge', 'class', 'total', 'fixed', 'accepted warning', 'deferred', 'dismissed', 'decision', 'open'], judgeRows));
     const extra = Object.entries(m.judges).filter(([, j]) => j.suppressed || j.returned || Object.keys(j.lowered_by).length).map(([a, j]) => `${a}: suppressed ${j.suppressed}, returned ${j.returned}${Object.keys(j.lowered_by).length ? `, lowered by ${pairs(j.lowered_by)}` : ''}`);
     if (extra.length) L.push('', extra.join(' · '));
     L.push('');
@@ -534,7 +542,7 @@ function render(m, opts = {}) {
     L.push(`Phase budget: ${pairs(m.cost.budget)}.${fc.checked ? ` Forecast vs actual, ${fc.checked} phases: below p10 ${fc.below_p10}, within ${fc.within}, above p90 ${fc.above_p90}.` : ''}`, '');
   }
   const u = m.usage;
-  L.push('### What you used', `Commands used: ${u.commands_used.map((c) => `\`${c}\``).join(', ') || 'none'} (of ${u.commands_installed}; never used ${u.commands_never_used}).${u.commands_unfinished.length ? ` Started, never finished: ${u.commands_unfinished.map((c) => `\`${c}\``).join(', ')}.` : ''}`, '');
+  L.push('### What you used', `Commands used: ${u.commands_used.map((c) => `\`${c}\``).join(', ') || 'none'} (of ${u.commands_installed}; never used ${u.commands_never_used}; a command a judge's verdict shows ran counts as used; the turn running this report is not counted).${u.commands_unfinished.length ? ` Started, never finished: ${u.commands_unfinished.map((c) => `\`${c}\``).join(', ')}.` : ''}`, '');
   if (Object.keys(m.guard).length) L.push('### Guard', Object.entries(m.guard).map(([r, a]) => `${r}: ${pairs(a)}`).join(' · '), '');
   if (m.trace.sessions) L.push('### Trace', `Sessions ${m.trace.sessions}. Events by type: ${pairs(m.trace.by_type)}.`, '');
   if (m.trace.tool_errors && m.trace.tool_errors.length) {
@@ -568,9 +576,9 @@ function templateWords() {
     window: { from: '2026-W01', to: '2026-W02', days: DEFAULT_DAYS },
     config: { values: { model_profile: 'balanced' }, other_keys: 3 },
     gate: { phases: 3, ok: 3, completed: 3, unplanned: 3, refusals: { missing_summary: 3 }, not_checked: { tests: 3 } },
-    judges: { 'pan-reviewer': { verdicts: 3, outcomes: counts, findings: 3, by_class: { quality: { total: 3, fixed: 3, deferred: 3, dismissed: 3, decision: 3, open: 3 } }, by_severity: counts, suppressed: 3, returned: 3, lowered_by: { test_gate: 3 } } },
+    judges: { 'pan-reviewer': { verdicts: 3, outcomes: counts, findings: 3, by_class: { quality: { total: 3, fixed: 3, accepted: 3, deferred: 3, dismissed: 3, decision: 3, open: 3 } }, by_severity: counts, suppressed: 3, returned: 3, lowered_by: { test_gate: 3 } } },
     execution: { test: { runs: 3, by_status: { passed: 3 }, by_source: { config: 3 }, regressions: 3, preexisting: 3, timed_out: 3 }, mutation: { reports: 3, score: { '<50%': 3 } } },
-    cost: { total: '$1–2', by_agent: { main: '$1–2' }, by_tier: { mid: '$1–2' }, budget: counts, forecast: { checked: 3, below_p10: 3, within: 3, above_p90: 3 } },
+    cost: { total: '$1–2', by_agent: { main: '$1–2', non_pan_agent: '$1–2' }, by_tier: { mid: '$1–2' }, budget: counts, forecast: { checked: 3, below_p10: 3, within: 3, above_p90: 3 } },
     usage: { commands_installed: 3, commands_used: ['quick'], commands_never_used: 3, commands_unfinished: ['quick'], agents_used: [] },
     guard: { secret_write: { reported: 3 } },
     trace: { sessions: 3, by_type: { error: 3 }, by_category: { tool_error: 3 }, tool_errors: [{ tool: 'Bash', class: 'exit_code', exit_code: 1, sig: 'none', count: 3 }] },

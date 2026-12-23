@@ -106,7 +106,7 @@ Design a roadmap phase before planning — architecture, ADR, threat-lite, machi
 
 **Tools:** Read, Write, Bash, Glob, Grep, Task, WebFetch, mcp__context7__*  
 **Group:** Phase Lifecycle  
-**Lines:** 85
+**Lines:** 86
 
 #### /pan:discuss-phase
 

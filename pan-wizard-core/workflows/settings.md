@@ -32,7 +32,7 @@ Parse current values (when a key is absent, use PAN's default: `false` for resea
 - `model_profile` — how much ceremony and which model each agent uses (default: `balanced`; `quality` keeps the full ceremony everywhere)
 - `routing.strategy` — not asked here (default: `static`). The `complexity` strategy reaches no workflow, so offering it would be a choice that changes nothing; `config-set routing.strategy complexity` still sets it for `resolve-model --metadata` callers.
 - `instructions.routing` — how PAN's AGENTS.md section steers plain requests to PAN commands (default: `off`, no table; `advisory`, a table naming the PAN command for common requests; `exclusive`, PAN-only)
-- `cost.phase_budget_usd` — spend per phase PAN warns about, in API-equivalent dollars (default: `20`; `0` = off). It never stops a run
+- `cost.phase_budget_usd` — spend per phase PAN warns about, in API-equivalent dollars (default: `auto`, the p90 of the project's own earlier phases once five have spend, off before that; a number sets it; `0` = off). It never stops a run
 - `branching_strategy` — branching approach (default: `"none"`; a top-level key — a nested `git.branching_strategy` is ignored when the top-level key exists, as it does in every config `config-ensure-section` creates — write the top-level key)
 </step>
 
@@ -158,7 +158,7 @@ node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set workflow.verifier <t
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set workflow.auto_advance <true|false>
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set workflow.nyquist_validation <true|false>
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set branching_strategy <none|phase|milestone>
-node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set cost.phase_budget_usd <20|50|10|0|amount>
+node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set cost.phase_budget_usd <auto|50|100|0|amount>
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set instructions.routing <advisory|exclusive|off>
 ```
 

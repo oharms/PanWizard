@@ -62,6 +62,7 @@ ELSE (default):
      ```bash
      node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings record --phase "{phase}" --agent pan-design-checker --file "{phase_dir}/{padded_phase}-design-check.md" --raw
      ```
+     The first line it prints is the verdict. A second line `unaddressed N` means a passing re-check left N earlier gaps unanswered: treat it as GAPS for the loop, and name them as caveats if the loop has ended. A record past the second check warns `attempt_over_cap`; stop and ask the user rather than checking again.
      A re-check is the next attempt. It answers each earlier gap in `resolutions`, and the record closes the ones answered `resolved` with evidence; a gap it neither reports nor answers stays open. When the final iteration still has gaps, record them as the caveats they are before writing the design:
      ```bash
      node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings dispose --phase "{phase}" --agent pan-design-checker --open --as deferred --reason "design caveat after 2 revision iterations"

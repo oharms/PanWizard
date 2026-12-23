@@ -535,7 +535,7 @@ pan-tools cost clear
 
 ### `budget`
 
-A phase's spend against its budget: `cost.phase_budget_usd` in `.planning/config.json`, **20 dollars per phase by default**, `0` to turn it off. Change it with `/pan:settings` or `pan-tools config-set cost.phase_budget_usd 50`. It only warns: `near` from 80% of the budget, `over` once spend reaches it; nothing ever stops on it. exec-phase reports it after each wave and plan-phase in its final status. On a subscription the dollars are API-equivalent (the tokens priced at the rate table).
+A phase's spend against its budget: `cost.phase_budget_usd` in `.planning/config.json`, **`"auto"` by default**: no budget until the project has five other phases with recorded spend, then the p90 of those phases' totals. A number of dollars sets it, `0` turns it off. Change it with `/pan:settings` or `pan-tools config-set cost.phase_budget_usd 50`. It only warns: `near` from 80% of the budget, `over` once spend reaches it; nothing ever stops on it. exec-phase reports it after each wave and plan-phase in its final status. On a subscription the dollars are API-equivalent (the tokens priced at the rate table).
 
 ```
 pan-tools cost budget --phase <N> [--raw]
@@ -872,7 +872,7 @@ Task(
 
 ---
 
-### /pan:design-phase (85 lines)
+### /pan:design-phase (86 lines)
 
 ````markdown
 ---
@@ -939,6 +939,7 @@ ELSE (default):
      ```bash
      node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings record --phase "{phase}" --agent pan-design-checker --file "{phase_dir}/{padded_phase}-design-check.md" --raw
      ```
+     The first line it prints is the verdict. A second line `unaddressed N` means a passing re-check left N earlier gaps unanswered: treat it as GAPS for the loop, and name them as caveats if the loop has ended. A record past the second check warns `attempt_over_cap`; stop and ask the user rather than checking again.
      A re-check is the next attempt. It answers each earlier gap in `resolutions`, and the record closes the ones answered `resolved` with evidence; a gap it neither reports nor answers stays open. When the final iteration still has gaps, record them as the caveats they are before writing the design:
      ```bash
      node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings dispose --phase "{phase}" --agent pan-design-checker --open --as deferred --reason "design caveat after 2 revision iterations"

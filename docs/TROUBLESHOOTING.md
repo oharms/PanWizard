@@ -639,9 +639,9 @@ Each arrow is a "wire." The verifier checks that these connections exist in the 
 
 **Symptom:** `/pan:exec-phase` adds "Spend: … of the … phase budget (…%)" to a wave report, or "over budget: the phase keeps running", and `/pan:plan-phase` ends with "Budget: … of … spent so far".
 
-**What it means:** the phase's recorded spend has reached 80% (`near`) or 100% (`over`) of `cost.phase_budget_usd`, $20 by default. The dollars are API-equivalent: the cost ledger's tokens priced at the rate table, even on a subscription. It is a warning only: nothing pauses or stops on it.
+**What it means:** the phase's recorded spend has reached 80% (`near`) or 100% (`over`) of `cost.phase_budget_usd`. By default it is `auto`: no budget until five other phases have recorded spend, then the p90 of those phases' totals. The dollars are API-equivalent: the cost ledger's tokens priced at the rate table, even on a subscription. It is a warning only: nothing pauses or stops on it.
 
-**Fix:** `pan-tools cost budget --phase N` shows the figures. Raise or lower the budget with `/pan:settings` or `pan-tools config-set cost.phase_budget_usd 50`; `0` turns the warning off. To spend less, see the strategies above.
+**Fix:** `pan-tools cost budget --phase N` shows the figures. Raise or lower the budget with `/pan:settings` or `pan-tools config-set cost.phase_budget_usd 50`; `0` turns the warning off. A project created before this change has `20` in its config, a fixed budget; `pan-tools config-set cost.phase_budget_usd auto` switches it to `auto`. To spend less, see the strategies above.
 
 ### Wrong model being used for an agent
 

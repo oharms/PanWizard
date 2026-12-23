@@ -101,7 +101,7 @@ function buildConfigDefaults(hasBraveSearch, userDefaults) {
     // included, into a PAN command, so a project opts in to routing.
     instructions: { routing: 'off', routing_exempt: [] },
     // Spend per phase, in API-equivalent dollars. It only warns (80% and over); 0 = off.
-    cost: { phase_budget_usd: 20 },
+    cost: { phase_budget_usd: 'auto' },
     brave_search: hasBraveSearch,
     budget: {
       default_points: 50,

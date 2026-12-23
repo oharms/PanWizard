@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { loadConfig, resolveModelInternal, findPhaseInternal, getRoadmapPhaseInternal, pathExistsInternal, generateSlugInternal, getMilestoneInfo, normalizePhaseName, toPosix, output, error, scanPendingTodos, isGitRepo, execGit, escapeTableCell } = require('./core.cjs');
+const { loadConfig, resolveModelInternal, findPhaseInternal, getRoadmapPhaseInternal, pathExistsInternal, generateSlugInternal, phaseSlug, getMilestoneInfo, normalizePhaseName, toPosix, output, error, scanPendingTodos, isGitRepo, execGit, escapeTableCell } = require('./core.cjs');
 const { PHASES_DIR, CODEBASE_DIR, QUICK_DIR, MILESTONES_DIR, STATE_FILE, ROADMAP_FILE, CONFIG_FILE, PROJECT_FILE, REQUIREMENTS_FILE, isPlanFile, isSummaryFile, isResearchFile, isContextFile, isVerificationFile, PLAN_SUFFIX, SUMMARY_SUFFIX, CONTEXT_SUFFIX, RESEARCH_SUFFIX, VERIFICATION_SUFFIX, UAT_SUFFIX, MAX_SLUG_LENGTH } = require('./constants.cjs');
 const { planningPath, phasesPath, filterPlanFiles, filterSummaryFiles, classifyPhaseStatus, hasBraveSearchKey, parsePhaseDir, planningRel, nextQuickNum, localDay } = require('./utils.cjs');
 const { classifyPlanTier } = require('./phase.cjs');
@@ -259,7 +259,7 @@ function cmdInitPlanPhase(cwd, phase, raw) {
     phase_dir: phaseInfo?.directory || null,
     phase_number: phaseInfo?.phase_number || roadmapPhase?.phase_number || null,
     phase_name: phaseInfo?.phase_name || roadmapPhase?.phase_name || null,
-    phase_slug: phaseInfo?.phase_slug || (roadmapPhase?.phase_name ? generateSlugInternal(roadmapPhase.phase_name) : null),
+    phase_slug: phaseInfo?.phase_slug || (roadmapPhase?.phase_name ? phaseSlug(roadmapPhase.phase_name) : null),
     // normalizePhaseName pads the integer part, as directories are named (2.1 → 02.1);
     // padStart(2, '0') left a decimal phase unpadded.
     padded_phase: (phaseInfo?.phase_number || roadmapPhase?.phase_number) ? normalizePhaseName(String(phaseInfo?.phase_number || roadmapPhase?.phase_number)) : null,
@@ -582,7 +582,7 @@ function cmdInitPhaseOp(cwd, phase, raw) {
         directory: null,
         phase_number: roadmapPhase.phase_number,
         phase_name: phaseName,
-        phase_slug: phaseName ? generateSlugInternal(phaseName) : null,
+        phase_slug: phaseName ? phaseSlug(phaseName) : null,
         plans: [],
         summaries: [],
         incomplete_plans: [],

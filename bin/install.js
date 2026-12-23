@@ -2103,6 +2103,25 @@ function unignoreLocalPatchesDir(projectRoot, dirName) {
 }
 
 /**
+ * A project that tracks PAN's installed files in git sees each update as a large
+ * tracked diff. When the manifest itself is tracked, say so and print the .gitignore
+ * lines that would stop it; whether to track them stays the project's choice.
+ */
+function printGitignoreHint(targetDir, manifest) {
+  const posixPath = (p) => String(p).split(path.sep).join('/');
+  try {
+    const cwd = process.cwd();
+    const rt = path.relative(cwd, targetDir);
+    if (!rt || rt.startsWith('..') || path.isAbsolute(rt)) return;
+    const manifestRel = posixPath(path.join(rt, MANIFEST_NAME));
+    if (!gitTrackedFiles(cwd, [manifestRel]).size) return;
+    const lines = lib.gitignoreLinesFor(posixPath(rt), Object.keys((manifest && manifest.files) || {}), MANIFEST_NAME);
+    console.log(`  ${cyan}i${reset} ${posixPath(rt)}/ is tracked in git, so this update shows as tracked changes. To keep PAN's files out of git, add to .gitignore (then ${cyan}git rm -r --cached${reset} them):`);
+    console.log(lines.map((l) => `      ${dim}${l}${reset}`).join('\n'));
+  } catch { /* a hint only */ }
+}
+
+/**
  * Which of these files (paths relative to dir) git tracks: one `git ls-files` call
  * for the batch. Not a repository, or no git: none.
  * @returns {Set<string>} the tracked ones, as given
@@ -2369,6 +2388,12 @@ function registerMcpServer(runtime, isGlobal, targetDir) {
 
   try {
     const entry = lib.buildMcpServerEntry(runtime, serverPath, enginePath, projectRoot);
+    // An entry that already starts this server is kept as the project wrote it: the
+    // file stays byte-identical (relative paths are not rewritten to absolute ones).
+    if (lib.isEquivalentMcpEntry(lib.currentMcpEntry(existing, runtime), entry, isGlobal ? targetDir : process.cwd())) {
+      console.log(`  ${green}✓${reset} MCP server already registered (${displayPath(configPath)}, kept as it is)`);
+      return;
+    }
     const merged = lib.mergeMcpRegistration(existing, runtime, entry);
     fs.mkdirSync(path.dirname(configPath), { recursive: true });
     fs.writeFileSync(configPath, JSON.stringify(merged, null, 2) + '\n');
@@ -2895,6 +2920,7 @@ function install(isGlobal, runtime = 'claude') {
   // Write file manifest for future modification detection
   const manifest = writeManifest(targetDir, runtime, isGlobal);
   console.log(`  ${green}✓${reset} Wrote file manifest (${MANIFEST_NAME})`);
+  if (!isGlobal) printGitignoreHint(targetDir, manifest);
 
   // AGENTS.md universal rules layer (ADR-0028 Phase 3): contribute one
   // marker-fenced PAN section to the project's AGENTS.md (read natively by
@@ -2911,8 +2937,13 @@ function install(isGlobal, runtime = 'claude') {
         // generic text back over it (field report, 2026-10-21).
         console.log(`  ${yellow}!${reset} AGENTS.md: kept the PAN section this project edited. To take PAN's current text, delete the section between the PAN WIZARD markers and run the installer again.`);
       } else {
-        fs.writeFileSync(agentsMdPath, lib.upsertAgentsMdSection(agentsExisting, lib.buildAgentsMdSection({ mode: lib.readRoutingMode(process.cwd()) })));
-        console.log(`  ${green}✓${reset} ${agentsExisting === null ? 'Created' : 'Updated'} AGENTS.md (PAN section)`);
+        const agentsNext = lib.upsertAgentsMdSection(agentsExisting, lib.buildAgentsMdSection({ mode: lib.readRoutingMode(process.cwd()) }));
+        if (agentsNext === agentsExisting) {
+          console.log(`  ${green}✓${reset} AGENTS.md (PAN section) is current`);
+        } else {
+          fs.writeFileSync(agentsMdPath, agentsNext);
+          console.log(`  ${green}✓${reset} ${agentsExisting === null ? 'Created' : 'Updated'} AGENTS.md (PAN section)`);
+        }
       }
 
       if (runtime === 'claude') {

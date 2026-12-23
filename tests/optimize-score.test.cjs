@@ -54,3 +54,13 @@ describe('the optimization score scales with the failure rate, not the count', (
     assert.doesNotMatch(body, /errors \* 5/);
   });
 });
+
+describe('agents are counted by id, not by completion (field reports 2026-12-23, F7)', () => {
+  test('three completions of one resumed agent are one agent and two resumes', () => {
+    const done = (id, ts) => ({ v: 2, ts, session: 's', agent: 'pan-executor', type: 'decision', category: 'agent_completion', context: { agent_id: id, tool_calls: 10, tool_errors: 0 } });
+    const a = analyzeEvents([done('a1', '2026-12-23T10:00:00Z'), done('a1', '2026-12-23T10:05:00Z'), done('a1', '2026-12-23T10:09:00Z'), done('b2', '2026-12-23T10:10:00Z')], {});
+    assert.equal(a.summary.spawns_measured, 4);
+    assert.equal(a.summary.agents_measured, 2);
+    assert.equal(a.summary.resumes, 2);
+  });
+});

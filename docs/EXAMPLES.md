@@ -99,8 +99,8 @@ verification is missing or failing, or a critical or high finding is open, and
 lists each reason (`pan-tools phase gate 1` runs the same check).
 
 You see real-time progress as files are created and tests are run. Once the
-phase's spend reaches 80% of the phase budget (`cost.phase_budget_usd`, $20 by
-default), the wave report says so; it is a warning, and the run continues.
+phase's spend reaches 80% of the phase budget (`cost.phase_budget_usd`; by default
+the p90 of the other phases' spend once five have some), the wave report says so; it is a warning, and the run continues.
 
 ### Step 5 -- Verify the work
 

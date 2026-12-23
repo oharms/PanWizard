@@ -286,6 +286,7 @@ CADENCE=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-get workflow.t
 **Either cadence:**
 - Do not run a verification again when no file has changed since its last run: the answer cannot differ.
 - Keep test output short: the runner's summary reporter or the last lines (`| tail -40`), or `pan-tools test run --command "<cmd>"`, which returns the parsed counts and a short tail. A full log stays in your context and is paid for on every later turn.
+- Waiting on a long run: run it in the foreground with a long Bash timeout (up to 600000 ms), or start it in the background writing to a log and wait in **one** command that loops until the run has finished and then prints the log's tail. Never poll with `sleep N; tail` across separate calls, which the host may block, and never end your turn to be resumed for a look.
 - State the cadence under the summary's one-liner: `Test cadence: group (G groups, R verification runs)` or `Test cadence: task`.
 </test_cadence>
 

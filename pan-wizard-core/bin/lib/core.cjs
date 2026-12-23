@@ -1176,6 +1176,21 @@ function generateSlugInternal(text) {
 }
 
 /**
+ * The slug of a NEW phase directory: at most PHASE_SLUG_MAX characters, cut at a word
+ * boundary. A 66-character phase directory broke paths on Windows ("Filename too long")
+ * and agents guessed it wrong (field reports 2026-12-23, F17). Existing directories are
+ * found on disk and never renamed; only a directory about to be created uses this.
+ */
+const PHASE_SLUG_MAX = 40;
+function phaseSlug(text) {
+  const slug = generateSlugInternal(text);
+  if (!slug || slug.length <= PHASE_SLUG_MAX) return slug;
+  const cut = slug.slice(0, PHASE_SLUG_MAX + 1);
+  const at = cut.lastIndexOf('-');
+  return (at > 0 ? cut.slice(0, at) : slug.slice(0, PHASE_SLUG_MAX)).replace(/-+$/, '');
+}
+
+/**
  * Match a milestone HEADING — a markdown heading line that carries a version.
  *
  * Anchored to line start and allowing `#{1,6}`, because the previous pattern
@@ -1642,6 +1657,8 @@ module.exports = {
   getPhaseModelTier,
   pathExistsInternal,
   generateSlugInternal,
+  phaseSlug,
+  PHASE_SLUG_MAX,
   getMilestoneInfo,
   parseMilestoneHeadings,
   selectCurrentMilestone,

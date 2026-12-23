@@ -79,26 +79,29 @@ describe('workflows record verdicts on the critical path and dispose what they c
 
   test('exec-phase branches on the recorded review verdict, with the old reading as the fallback', () => {
     const review = step(exec, 'code_review');
-    assert.match(review, /REVIEW_VERDICT=\$\(node ~\/\.claude\/pan-wizard-core\/bin\/pan-tools\.cjs findings record --phase "\$\{PHASE_NUMBER\}" --agent pan-reviewer --file "\$REVIEW_FILE" --raw 2>\/dev\/null\) \\\n {2}\|\| REVIEW_VERDICT=\$\(grep -A1 '\^### Verdict' "\$REVIEW_FILE"/);
+    assert.match(review, /REVIEW_VERDICT=\$\(node ~\/\.claude\/pan-wizard-core\/bin\/pan-tools\.cjs findings record --phase "\$\{PHASE_NUMBER\}" --agent pan-reviewer --file "\$REVIEW_FILE" --raw\) \\\n {2}\|\| \{ echo "review not recorded: \$REVIEW_VERDICT" >&2; REVIEW_VERDICT=\$\(grep -A1 '\^### Verdict' "\$REVIEW_FILE"/);
+    assert.match(review, /A second line `unaddressed N` means a passing re-review left N earlier findings/);
     assert.ok(review.indexOf('findings record') > review.indexOf('**Save the report.**'), 'recorded after it is saved');
   });
 
   test('exec-phase never continues past review findings silently', () => {
     const review = step(exec, 'code_review');
-    assert.match(review, /findings dispose --phase "\$\{PHASE_NUMBER\}" --agent pan-reviewer --open --as deferred --reason "accepted at review: PASS_WITH_WARNINGS"/);
+    assert.match(review, /findings dispose --phase "\$\{PHASE_NUMBER\}" --agent pan-reviewer --open --severity info,low --as decision --reason "accepted at review: PASS_WITH_WARNINGS"/);
+    assert.match(review, /findings dispose --phase "\$\{PHASE_NUMBER\}" --agent pan-reviewer --open --as deferred --reason "deferred at review: PASS_WITH_WARNINGS"/);
     assert.match(review, /"Continue anyway"[^\n]*`--reason "continued past NEEDS_FIXES at the user's choice"`/);
     assert.match(review, /run the review once more \(steps 2–4\)/);
     assert.ok(!review.includes('$REVIEW_OUTPUT'), 'no step reads a shell variable nothing sets');
   });
 
   test('exec-phase reads the verification status through the record, grep kept as the fallback', () => {
-    assert.match(exec, /VERIF_STATUS=\$\(node ~\/\.claude\/pan-wizard-core\/bin\/pan-tools\.cjs findings record --phase "\$\{PHASE_NUMBER\}" --file "\$VERIF_FILE" --raw 2>\/dev\/null\) \\\n {2}\|\| VERIF_STATUS=\$\(grep "\^status:" "\$VERIF_FILE"/);
+    assert.match(exec, /VERIF_STATUS=\$\(node ~\/\.claude\/pan-wizard-core\/bin\/pan-tools\.cjs findings record --phase "\$\{PHASE_NUMBER\}" --file "\$VERIF_FILE" --raw\) \\\n {2}\|\| \{ echo "verification not recorded: \$VERIF_STATUS" >&2; VERIF_STATUS=\$\(grep "\^status:" "\$VERIF_FILE"/);
   });
 
   test('plan-phase saves the checker report, records it, and branches on the record', () => {
     const s = plan.slice(plan.indexOf('## 11. Handle Checker Return'), plan.indexOf('## 12. Revision Loop'));
     assert.match(s, /`\{phase_dir\}\/\{padded_phase\}-plan-check\.md` with the Write tool/);
-    assert.match(s, /CHECK_VERDICT=\$\(node [^\n]*findings record --phase "\$\{PHASE_NUMBER\}" --agent pan-plan-checker --file "\$CHECK_FILE" --raw 2>\/dev\/null\) \\\n {2}\|\| CHECK_VERDICT=\$\(grep -q '\^## VERIFICATION PASSED'/);
+    assert.match(s, /CHECK_VERDICT=\$\(node [^\n]*findings record --phase "\$\{PHASE_NUMBER\}" --agent pan-plan-checker --file "\$CHECK_FILE" --raw\) \\\n {2}\|\| \{ echo "plan check not recorded: \$CHECK_VERDICT" >&2; CHECK_VERDICT=\$\(grep -q '\^## VERIFICATION PASSED'/);
+    assert.match(s, /- \*\*`passed` with a second line `unaddressed N`:\*\* /);
     assert.match(s, /- \*\*`passed`:\*\* Display confirmation, proceed to step 13\./);
     assert.match(s, /- \*\*`issues_found`:\*\* Display issues, check iteration count, proceed to step 12\./);
   });

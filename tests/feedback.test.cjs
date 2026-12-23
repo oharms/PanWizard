@@ -15,7 +15,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const FB = require('../pan-wizard-core/bin/lib/feedback.cjs');
-const { TOOLS_PATH } = require('./helpers.cjs');
+const { TOOLS_PATH, createTempProject, cleanup } = require('./helpers.cjs');
 
 const CANARIES = [
   'sk-ant-api03-CANARYsecretTOKEN1234567890',
@@ -129,7 +129,7 @@ describe('feedback report: what it says', () => {
     assert.deepEqual(r.model.execution.test.by_source, { 'package.json': '<3' });
     assert.deepEqual(r.model.execution.mutation.score, { '50–80%': '<3' });
     assert.equal(r.model.cost.by_agent['pan-executor'], '$5–10');
-    assert.equal(r.model.cost.by_agent.other, '$1–2');
+    assert.equal(r.model.cost.by_agent.non_pan_agent, '$1–2');
     assert.deepEqual(r.model.guard, { secret_write: { denied: '<3' }, other: { reported: '<3' } });
     assert.deepEqual(r.model.trace.by_category, { other: '<3', tool_error: '<3' });
     assert.deepEqual(r.model.trace.tool_errors, [{ tool: 'Bash', class: 'exit_code', exit_code: 1, sig: 'abcdef012345', count: 4 }]);
@@ -540,5 +540,23 @@ describe('feedback report: the gate counts open, planned phases only (field repo
       assert.deepEqual(Object.keys(m.gate.refusals), ['no_verification'], 'no no_plans refusal for a phase nobody has reached');
       assert.match(FB.render(m), /1 open phases|<3 open phases/);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
+describe('guard rows from before undeclared_test_edit was narrowed (field reports 2026-12-23, F20)', () => {
+  test('only rows the current rule wrote (rv 2) are counted for that rule', () => {
+    const d = createTempProject();
+    try {
+      const ts = new Date().toISOString();
+      const rows = [
+        ...Array.from({ length: 5 }, () => ({ ts, rule: 'undeclared_test_edit', path: 'tests/a.test.js', action: 'reported' })),
+        ...Array.from({ length: 3 }, () => ({ ts, rv: 2, rule: 'undeclared_test_edit', path: 'tests/a.test.js', action: 'reported' })),
+        { ts, rule: 'secret_write', path: 'src/x.js', action: 'denied' },
+      ];
+      fs.writeFileSync(path.join(d, '.planning', 'guard.jsonl'), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+      const m = require('../pan-wizard-core/bin/lib/feedback.cjs').collect(d, {});
+      assert.deepEqual(m.guard.undeclared_test_edit, { reported: 3 });
+      assert.deepEqual(m.guard.secret_write, { denied: '<3' }, 'other rules count their old rows as before');
+    } finally { cleanup(d); }
   });
 });

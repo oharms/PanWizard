@@ -43,6 +43,11 @@ const TOKEN_RE = /\b(?:sk-ant-[A-Za-z0-9_-]{10,}|sk-[A-Za-z0-9_-]{16,}|gh[pousr]
 const SECRET_KV_RE = /\b(api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|client[_-]?secret|secret[_-]?key|password|passwd)\b["']?\s*[:=]\s*["']([^"'\s]{12,})["']/i;
 const TEST_PATH_RE = /(^|\/)(tests?|__tests__|specs?)\//i;
 const TEST_FILE_RE = /(\.(test|spec)\.[a-z0-9]+|(^|\/)test_[^/]+\.py|_test\.(py|go)|Tests?\.(java|kt|cs))$/i;
+// The version of the rules that wrote a guard.jsonl row. 2: undeclared_test_edit reports
+// only edits of tests that already existed (3.47.0). Rows without it came from the older,
+// broader rule, and /pan:feedback leaves them out of that rule's count (field reports
+// 2026-12-23, F20: thousands of old rows in a 90-day window).
+const GUARD_ROW_VERSION = 2;
 const MODES = ['off', 'report', 'enforce'];
 // The agents that judge work and must not change it. Their reports go in the planning tree.
 const JUDGES = new Set(['pan-verifier', 'pan-reviewer', 'pan-plan-checker', 'pan-design-checker', 'pan-ui-prober']);
@@ -395,7 +400,7 @@ function main() {
   const deny = decide(hits, mode);
   try {
     const ts = new Date().toISOString();
-    const lines = hits.map((h) => JSON.stringify({ ts, host, mode, rule: h.rule, path: h.path, tool: normalise(payload).tool, action: deny && h === deny ? 'denied' : 'reported' }));
+    const lines = hits.map((h) => JSON.stringify({ ts, rv: GUARD_ROW_VERSION, host, mode, rule: h.rule, path: h.path, tool: normalise(payload).tool, action: deny && h === deny ? 'denied' : 'reported' }));
     fs.appendFileSync(path.join(planning, 'guard.jsonl'), lines.join('\n') + '\n');
   } catch { /* the log is best effort; a deny below still stands */ }
   if (!deny) return;

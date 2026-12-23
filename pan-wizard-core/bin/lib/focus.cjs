@@ -765,16 +765,16 @@ function parseTraceability(text) {
     const phaseCol = table.headers.findIndex((h) => /^phases?\b/i.test(h));
     for (const row of table.rows) tableRows.set(row.line, { id: tableCellText(row.cells[idCol]), phase: phaseCol < 0 ? '' : tableCellText(row.cells[phaseCol]) });
   }
-  const REQ_ID_RE = /^[A-Z][A-Z0-9]*-\d+$/;
+  const { REQ_ID_RE, REQ_ID_SRC } = require('./constants.cjs');
   lines.forEach((line, i) => {
-    const req = /^\s*- (?:\[[ xX]\] )?\*\*([A-Z][A-Z0-9]*-\d+)\*\*/.exec(line);
+    const req = new RegExp(`^\\s*- (?:\\[[ xX]\\] )?\\*\\*(${REQ_ID_SRC})\\*\\*`).exec(line);
     if (req) { known.add(req[1]); return; }
     let id, phase;
     if (tableRows.has(i)) {
       ({ id, phase } = tableRows.get(i));
     } else {
       // A row outside a headed table: the old fixed layout, phase in column 2.
-      const row = /^\|\s*([A-Z][A-Z0-9]*-\d+)\s*\|\s*([^|]*?)\s*\|/.exec(line);
+      const row = new RegExp(`^\\|\\s*(${REQ_ID_SRC})\\s*\\|\\s*([^|]*?)\\s*\\|`).exec(line);
       if (!row) return;
       [, id, phase] = row;
     }

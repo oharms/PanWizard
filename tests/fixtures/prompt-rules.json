@@ -253,10 +253,10 @@
    "baseline": true
   },
   {
-   "id": "agents/pan-design-checker:a301c309",
+   "id": "agents/pan-design-checker:af43acac",
    "file": "agents/pan-design-checker.md",
-   "text": "**On a re-check you are given `<open_findings>`:** your earlier open findings on this phase, each with its `id`. Answer every one in a `resolutions` list in the block: `{\"id\":\"f_…\",\"status\":\"resolved\",\"evidence\":\"what you checked and saw\"}` when it is fixed, `still_present` when it is not, `cannot_tell` when you could not check it. A finding you leave out stays open: silence never closes a finding, and `resolved` without evidence closes nothing.",
-   "baseline": true
+   "text": "**On a re-check you are given `<open_findings>`:** your earlier open findings on this phase, each with its `id`. Answer every one in a `resolutions` list in the block: `{\"id\":\"f_…\",\"status\":\"resolved\",\"evidence\":\"what you checked and saw\"}` when it is fixed, `still_present` when it is not, `cannot_tell` when you could not check it. A finding you leave out stays open: silence never closes a finding, and `resolved` without evidence closes nothing. Copy each `id` exactly as `<open_findings>` gives it: a resolution without an `id` matches nothing and is dropped, so give one resolution per open finding.",
+   "baseline": false
   },
   {
    "id": "agents/pan-designer:95bc7fb7",
@@ -448,6 +448,12 @@
    "id": "agents/pan-executor:46dbfb55",
    "file": "agents/pan-executor.md",
    "text": "Do not run a verification again when no file has changed since its last run: the answer cannot differ.",
+   "baseline": false
+  },
+  {
+   "id": "agents/pan-executor:e2fb2037",
+   "file": "agents/pan-executor.md",
+   "text": "Waiting on a long run: run it in the foreground with a long Bash timeout (up to 600000 ms), or start it in the background writing to a log and wait in **one** command that loops until the run has finished and then prints the log's tail. Never poll with `sleep N; tail` across separate calls, which the host may block, and never end your turn to be resumed for a look.",
    "baseline": false
   },
   {
@@ -2845,6 +2851,12 @@
    "baseline": true
   },
   {
+   "id": "pan-wizard-core/workflows/plan-phase:360717a1",
+   "file": "pan-wizard-core/workflows/plan-phase.md",
+   "text": "**`passed` with a second line `unaddressed N`:** the re-check passed but left N earlier issues neither reported nor answered. Re-check once more with those issues in `<open_findings>`; if they are still unanswered, ask the user whether to proceed. Never proceed on such a pass silently.",
+   "baseline": false
+  },
+  {
    "id": "pan-wizard-core/workflows/plan-phase:c9500029",
    "file": "pan-wizard-core/workflows/plan-phase.md",
    "text": "In the final status, when the budget's `status` is not `off`, add: \"Budget: ${spent_usd} of ${budget_usd} spent so far\". When `FORECAST`'s `cost_forecast.phase.status` is `ok`, add its p50 and p10–p90, and say so when the p50 alone is above what is left of the budget. When the forecast is `insufficient`, say nothing about it. Never stop or ask on either.",
@@ -2977,10 +2989,10 @@
    "baseline": true
   },
   {
-   "id": "pan-wizard-core/workflows/settings:f803f736",
+   "id": "pan-wizard-core/workflows/settings:8dab4082",
    "file": "pan-wizard-core/workflows/settings.md",
-   "text": "`cost.phase_budget_usd` — spend per phase PAN warns about, in API-equivalent dollars (default: `20`; `0` = off). It never stops a run",
-   "baseline": true
+   "text": "`cost.phase_budget_usd` — spend per phase PAN warns about, in API-equivalent dollars (default: `auto`, the p90 of the project's own earlier phases once five have spend, off before that; a number sets it; `0` = off). It never stops a run",
+   "baseline": false
   },
   {
    "id": "pan-wizard-core/workflows/transition:0b8843cc",

@@ -9,7 +9,7 @@ const path = require('path');
 const { safeReadFile, execGit, findPhaseInternal, output, normalizePhaseName } = require('./core.cjs');
 const { readStateSafe, activeBlockersFromState } = require('./state.cjs');
 const {
-  STATE_FILE, ROADMAP_FILE, CONFIG_FILE, PATTERNS_FILE, PHASE_DIR_RE,
+  STATE_FILE, ROADMAP_FILE, CONFIG_FILE, PATTERNS_FILE, PHASE_DIR_RE, REQ_ID_SRC,
 } = require('./constants.cjs');
 const { planningPath, phasesPath, filterSummaryFiles, fileAccessible } = require('./utils.cjs');
 
@@ -202,9 +202,9 @@ function cmdDepsValidate(cwd, raw) {
   const completedReqIds = new Set();
   if (reqContent) {
     // Find all REQ-NN patterns in checkbox lines
-    const reqLines = reqContent.match(/^-\s*\[[ x]\]\s*\*\*([A-Z]+-\d+)\*\*/gmi) || [];
+    const reqLines = reqContent.match(new RegExp(`^-\\s*\\[[ x]\\]\\s*\\*\\*(${REQ_ID_SRC})\\*\\*`, 'gmi')) || [];
     for (const line of reqLines) {
-      const idMatch = line.match(/\*\*([A-Z]+-\d+)\*\*/i);
+      const idMatch = line.match(new RegExp(`\\*\\*(${REQ_ID_SRC})\\*\\*`, 'i'));
       if (idMatch) {
         allReqIds.push(idMatch[1]);
         if (/\[x\]/i.test(line)) {
@@ -222,7 +222,7 @@ function cmdDepsValidate(cwd, raw) {
       for (const file of filterSummaryFiles(files)) {
         const summaryContent = safeReadFile(path.join(phasesPath(cwd), dirName, file));
         if (summaryContent) {
-          const mentions = summaryContent.match(/[A-Z]+-\d+/g) || [];
+          const mentions = summaryContent.match(new RegExp(REQ_ID_SRC, 'g')) || [];
           for (const id of mentions) {
             if (allReqIds.includes(id)) tracedReqIds.add(id);
           }

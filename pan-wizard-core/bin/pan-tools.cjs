@@ -1664,6 +1664,7 @@ async function main() {
           phase: filters.phase,
           agent: filters.agent,
           open: args.includes('--open'),
+          severity: getArgValue(args, '--severity'),
           as: getArgValue(args, '--as'),
           reason: getArgValue(args, '--reason'),
         }, raw);

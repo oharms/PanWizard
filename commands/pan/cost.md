@@ -79,7 +79,7 @@ pan-tools cost clear
 
 ### `budget`
 
-A phase's spend against its budget: `cost.phase_budget_usd` in `.planning/config.json`, **20 dollars per phase by default**, `0` to turn it off. Change it with `/pan:settings` or `pan-tools config-set cost.phase_budget_usd 50`. It only warns: `near` from 80% of the budget, `over` once spend reaches it; nothing ever stops on it. exec-phase reports it after each wave and plan-phase in its final status. On a subscription the dollars are API-equivalent (the tokens priced at the rate table).
+A phase's spend against its budget: `cost.phase_budget_usd` in `.planning/config.json`, **`"auto"` by default**: no budget until the project has five other phases with recorded spend, then the p90 of those phases' totals. A number of dollars sets it, `0` turns it off. Change it with `/pan:settings` or `pan-tools config-set cost.phase_budget_usd 50`. It only warns: `near` from 80% of the budget, `over` once spend reaches it; nothing ever stops on it. exec-phase reports it after each wave and plan-phase in its final status. On a subscription the dollars are API-equivalent (the tokens priced at the rate table).
 
 ```
 pan-tools cost budget --phase <N> [--raw]

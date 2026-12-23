@@ -21,13 +21,13 @@ const fs = require('fs');
 const path = require('path');
 const { output, toLf, execGit } = require('./core.cjs');
 const { planningPath } = require('./utils.cjs');
-const { REQUIREMENTS_FILE } = require('./constants.cjs');
+const { REQUIREMENTS_FILE, REQ_ID_SRC } = require('./constants.cjs');
 const TG = require('./test-gate.cjs');
 
 // EARS forms: ubiquitous (THE <system> SHALL), event (WHEN … SHALL), state (WHILE …),
 // optional feature (WHERE …), unwanted behaviour (IF … THEN … SHALL).
 const EARS_RE = /^(?:(?:WHEN|WHILE|WHERE)\b[\s\S]*\bSHALL\b|IF\b[\s\S]*\bTHEN\b[\s\S]*\bSHALL\b|THE\s+\S[\s\S]*\bSHALL\b)/i;
-const REQ_RE = /^- (\[[ xX]\] )?\*\*([A-Z][A-Z0-9]*-\d+)\*\*:?\s*(.*)$/;
+const REQ_RE = new RegExp(`^- (\\[[ xX]\\] )?\\*\\*(${REQ_ID_SRC})\\*\\*:?\\s*(.*)$`);
 const DEFAULT_TEST_TIMEOUT_MS = 3 * 60 * 1000;
 
 const isEars = (s) => EARS_RE.test(String(s || '').trim());

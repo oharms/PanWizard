@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { escapeRegex, normalizePhaseName, comparePhaseNum, findPhaseInternal, getArchivedPhaseDirs, generateSlugInternal, loadConfig, output, error, toPosix, isGitRepo, isGitIgnored, execGit } = require('./core.cjs');
+const { escapeRegex, normalizePhaseName, comparePhaseNum, findPhaseInternal, getArchivedPhaseDirs, generateSlugInternal, phaseSlug, loadConfig, output, error, toPosix, isGitRepo, isGitIgnored, execGit } = require('./core.cjs');
 const { extractFrontmatter } = require('./frontmatter.cjs');
 const { writeStateMd, readStateSafe } = require('./state.cjs');
 const { enumerateRoadmapPhases, roadmapRequirementIds, insertProgressTableRow } = require('./roadmap.cjs');
@@ -571,7 +571,7 @@ function phaseAdd(cwd, description, opts = {}) {
   } catch {
     return { error: 'roadmap_not_found', reason: 'roadmap.md not found' };
   }
-  const slug = generateSlugInternal(description);
+  const slug = phaseSlug(description);
 
   // Find highest integer phase number
   const phasePattern = /#{2,4}\s*Phase\s+(\d+)[A-Z]?(?:\.\d+)*:/gi;
@@ -669,7 +669,7 @@ function cmdPhaseInsert(cwd, afterPhase, description, raw) {
   } catch {
     error('roadmap.md not found');
   }
-  const slug = generateSlugInternal(description);
+  const slug = phaseSlug(description);
 
   // Normalize input then strip leading zeros for flexible matching
   const normalizedAfter = normalizePhaseName(afterPhase);

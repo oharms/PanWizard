@@ -10,7 +10,7 @@
     {
       "kind": "pan",
       "argv": ["feedback", "--tool-errors", "--days", "100000"],
-      "expect": ["exit:0", "stdout~## PAN learning report", "stdout~pan-feedback/1", "stdout~pan-reviewer \\| quality \\| 5 \\| 0 \\| 0 \\| 5", "stdout~Nothing was sent", "stdout~Test runs <3: failed <3; runner package.json <3"],
+      "expect": ["exit:0", "stdout~## PAN learning report", "stdout~pan-feedback/1", "stdout~pan-reviewer \\| quality \\| 5 \\| 0 \\| 0 \\| 0 \\| 5", "stdout~Nothing was sent", "stdout~Test runs <3: failed <3; runner package.json <3"],
       "why": "The installed engine builds the report: the reviewer's five quality findings, all dismissed, are counted, and the machine block is there."
     },
     {
