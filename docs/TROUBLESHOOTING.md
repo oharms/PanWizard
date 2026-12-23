@@ -682,6 +682,19 @@ So if the symptom is "an agent ran on a weaker model", the profile to look at is
 }
 ```
 
+### An agent on Codex fails because its model is not available on the account
+
+**Symptom:** On Codex, a PAN agent that runs on the mid or fast tier (under `balanced` that is execution, research, debugging, verification and the routine checkers) stops with a model-not-available or model-not-found error, while the session itself works.
+
+**Root cause:** PAN maps the OpenAI mid and fast tiers to the models Codex's own documentation recommends for subagents (`MODEL_PROFILES` and the provider table in `core.cjs`). An organisation can limit which models its accounts reach, and Enterprise and Edu workspaces may not offer every model the public documentation lists, so the tier model can be missing on an account where the session model is not.
+
+**Fix:** Run the affected agents on the session's own model, which the account has by definition:
+
+- `/pan:settings --profile quality` puts every agent on `inherit`;
+- or pin just the failing agents in `.planning/config.json`, `model_overrides: { "pan-executor": "reasoning" }`. The values are tiers, not model ids (see the previous entry), so a model id cannot name a replacement model; `reasoning` is the way round it.
+
+`resolve-model <agent> --raw` shows what an agent will now ask for. If your workspace offers a different mid-tier model that PAN should use, report it with `/pan:feedback`, naming the account type.
+
 ### Execution quality varies between plans in the same phase
 
 **Symptom:** Some plans produce high-quality, complete implementations while others produce stubs or partial work, even though they are in the same phase.

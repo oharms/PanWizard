@@ -108,6 +108,18 @@ describe('guard rails', () => {
     assert.equal(D.confine(dir, 'src/new/file.js').rel, 'src/new/file.js');
   });
 
+  test('confine refuses a link whose target is gone, which existsSync reads as missing', (t) => {
+    const gone = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pan-delegate-gone-')));
+    const link = path.join(dir, 'dangling');
+    try { fs.symlinkSync(gone, link, process.platform === 'win32' ? 'junction' : 'dir'); }
+    catch (e) { fs.rmSync(gone, { recursive: true, force: true }); if (e.code === 'EPERM') { t.skip('no permission to create a link here'); return; } throw e; }
+    fs.rmSync(gone, { recursive: true, force: true });
+    try {
+      assert.equal(fs.existsSync(link), false);
+      assert.throws(() => D.confine(dir, 'dangling/new.js'), /outside the project/);
+    } finally { fs.rmSync(link, { recursive: true, force: true }); }
+  });
+
   test('--allow refuses the root, .git and the planning tree, and keeps directory entries', () => {
     assert.throws(() => D.parseAllow(dir, '.', '.planning'), /project root or \.git/);
     assert.throws(() => D.parseAllow(dir, '.git/config', '.planning'), /project root or \.git/);

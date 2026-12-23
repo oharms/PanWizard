@@ -87,3 +87,17 @@ Hand-offs to `/reality-check`: Claude Code skips a skill, command or agent whose
 Convergence: peers keep adding isolation for parallel agents (OpenSpec's dedicated checkouts) and host tools keep exposing context accounting to hooks. Both move toward PAN's thesis; the read from `2026-12-02` holds.
 
 Not read: GitHub's changelog blog, Antigravity docs, OpenAI's pricing page.
+
+## Addendum `2026-12-21` (weekly scan)
+
+Window `2026-12-14` → `2026-12-21`, delta only. Ledger rows MI-206 and MI-207; MI-043 re-opened. Nothing was built: the only new item needs an owner decision. W3 stays queued (Codex has not documented `onFailure` on its hooks page, and the Codex CLI here is not logged in). No release: everything since `3.49.0` waits in `[Unreleased]`.
+
+| ID | Pri | Size | Pts | Title | Files | Gate / verify | Status |
+|---|---|---|---|---|---|---|---|
+| W7 | P3 | M | 4 | Serve PAN's skills over MCP for clients that have the server but no install (MI-043) | `pan-wizard-core/mcp/` | the bridge lists skills only where the runtime has no native copy; a test that a full install never lists a skill twice | WATCH — owner, `2026-12-23`: watch longer (ledger MI-043) |
+
+Hand-offs to `/reality-check`: Copilot CLI 1.0.129 also reads project skills and MCP servers from `.copilot/` (PAN writes `.github/`, still read), and Copilot ignores a directory's `.github/mcp.json` when the same directory has a `.mcp.json`, so a project with both Claude and Copilot installed serves PAN to Copilot from Claude's entry (MI-206).
+
+Convergence: two host tools now load skills over MCP, and Copilot loads Agent Plugins 1.1. Packaging keeps converging on the standards PAN already emits; the read from `2026-12-02` holds.
+
+Not read: GitHub's changelog blog, Antigravity docs, the Codex hooks page, the MCP specification.

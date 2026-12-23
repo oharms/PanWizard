@@ -297,6 +297,9 @@ describe('cost-rebuild — rebuilding the ledger from transcripts', () => {
     const link = path.join(os.tmpdir(), `pan-link-${process.pid}-${Date.now()}`);
     try { fs.symlinkSync(tmp, link, 'junction'); } catch (e) { t.skip(`symlinks not permitted here: ${e.code}`); return; }
     try {
+      // Windows can refuse to follow a link this process made ("untrusted mount point"):
+      // then no process, Claude Code included, can work through it, so there is nothing to find.
+      try { fs.realpathSync(link); } catch (e) { t.skip(`the OS will not follow this link: ${e.code}`); return; }
       assert.notEqual(encodeProjectDirName(link), encodeProjectDirName(fs.realpathSync(tmp)), 'the link encodes to a different folder name');
       const plan = planRebuild(link, { claudeDir });
       assert.deepEqual(plan.sessions.map((s) => s.session).sort(), [S1, S3].sort(), 'both agent-bearing sessions are found through the link');

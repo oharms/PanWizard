@@ -413,6 +413,15 @@ describe('pan-context-monitor — the window the payload carries (Claude Code 2.
     assert.equal(windowFor('claude-opus-5-5', { hostSize: 1000000, subagent: true, env: { CLAUDE_CODE_USE_BEDROCK: '1' } }), 1000000);
   });
 
+  test('with 1M turned off, a 1M payload figure is capped at the standard window', () => {
+    const env = { CLAUDE_CODE_DISABLE_1M_CONTEXT: '1' };
+    assert.equal(windowFor('claude-opus-5-5', { hostSize: 1000000, env, used: 180000 }), 200000);
+    assert.equal(windowFor('claude-opus-5-5', { hostSize: 1000000, env, subagent: true, used: 1000 }), 200000);
+    assert.equal(windowFor('some-other-model', { hostSize: 1000000, env }), 200000);
+    // past the standard window the session evidently is not held to it
+    assert.equal(windowFor('claude-opus-5-5', { hostSize: 1000000, env, used: 250000 }), 1000000);
+  });
+
   test('a figure smaller than the context in use is ignored, and without one the table decides', () => {
     assert.equal(windowFor('claude-opus-5-5', { hostSize: 200000, used: 250000 }), 1000000);
     assert.equal(windowFor('some-other-model', { hostSize: 100000, used: 150000 }), null);

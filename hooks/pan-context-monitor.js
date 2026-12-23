@@ -363,7 +363,12 @@ function payloadWindow(data) {
  * already in use cannot be right and is ignored.
  */
 function windowFor(modelId, { hostSize = null, subagent = false, env = {}, settings = [], used = 0 } = {}) {
-  const host = hostSize && hostSize >= used ? hostSize : null;
+  let host = hostSize && hostSize >= used ? hostSize : null;
+  // The payload names the MODEL's window. A user who turned 1M off runs at the
+  // standard window whatever the model could take, so the host figure is capped.
+  if (host && env.CLAUDE_CODE_DISABLE_1M_CONTEXT === '1' && used <= STANDARD_WINDOW) {
+    host = Math.min(host, STANDARD_WINDOW);
+  }
   if (host && !subagent) return host;
   return modelWindowFor(modelId, { env, settings, used }) || host;
 }

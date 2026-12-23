@@ -192,6 +192,8 @@ Acceptance criteria:
 
 > **Status (2026-06-11):** the design spike shipped as [ADR-0029](decisions/ADR-0029-experiment-evaluator.md) — pluggable evaluator, host-CLI backend (no SDK dependency), off by default, runner-scoped with a hard "one stop authority" fence. Implementation stays blocked until the maintainer accepts the ADR. Original task list retained below for review context.
 
+> **Weekly market scan (`2026-12-21`):** nothing built. Two host tools now load skills from MCP servers, so serving PAN's skills over MCP is open again and waits on an owner decision, and Copilot CLI added a second project folder that PAN does not write yet. Details in the `2026-12-21` addendum of [specs/market-ideas-2026-12.md](specs/market-ideas-2026-12.md).
+
 > **Weekly market scan (`2026-12-14`):** the context-percentage item is built and waits in `[Unreleased]`. Two new items are queued, reading the context window from the hook payload and following the new default model in Codex, in the `2026-12-14` addendum of [specs/market-ideas-2026-12.md](specs/market-ideas-2026-12.md).
 
 > **Weekly market scan (`2026-12-07`):** the five days since the December scan. Claude Code changed the meaning of the context percentage PAN's statusline and context monitor read, Codex hooks can now fail closed, and a field PAN had been waiting on for read-only judges is documented. Four items are queued in the `2026-12-07` addendum of [specs/market-ideas-2026-12.md](specs/market-ideas-2026-12.md). Items are proposals until executed.

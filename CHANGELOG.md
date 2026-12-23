@@ -13,10 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **The context note uses the window size Claude Code reports.** Without PAN's status line (in `claude -p`, for example), the note worked out the model's window from a built-in list, and stayed silent when it could not, as on Bedrock, Google Cloud and Foundry. Claude Code 2.1.345 and later send the window to hooks, and the note now uses it. Inside a subagent it only fills in a window the list does not know.
+- **The context note uses the window size Claude Code reports.** Without PAN's status line (in `claude -p`, for example), the note worked out the model's window from a built-in list, and stayed silent when it could not, as on Bedrock, Google Cloud and Foundry. Claude Code 2.1.345 and later send the window to hooks, and the note now uses it. Inside a subagent it only fills in a window the list does not know. With `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` it still counts against 200K, because the reported figure is the model's window, not the one the session is held to.
 - **PAN's mid-tier agents use `gpt-6.2-sol` on OpenAI models.** OpenAI's docs now recommend it for everyday agents, at `gpt-6-sol`'s input and output prices and half its cached-input price. If your account does not have it yet, set the model in `model_overrides`.
 
 ### Fixed
+
+- **Local offload refuses a path through a link it cannot resolve.** The path check for files a local model writes (`/pan:local`) took a link that did not resolve as missing and kept its own path, so a write under a link whose target is gone was not refused, and on a Windows machine that will not follow folder links ("untrusted mount point") neither was a link out of the project. It now checks each entry without following it and refuses one that exists but does not resolve.
 
 - **Codex's newest models are priced.** Codex 0.177.3 made `gpt-6.3-astra` its default, and its docs recommend `gpt-6.2-sol` for everyday work; PAN had no price for either, nor for `gpt-6.2-astra`. `gpt-5.6-sol` is back at its full price, as its promotional one has ended; costs already recorded stay as they were.
 

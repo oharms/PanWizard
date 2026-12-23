@@ -228,13 +228,19 @@ function confine(root, p) {
   // inside the project cannot point the write outside it.
   let probe = abs;
   const tail = [];
-  while (!fs.existsSync(probe)) {
+  // lstat, not existsSync: existsSync follows a link, so a link the OS will not traverse
+  // (Windows refuses an "untrusted mount point") reads as missing and its own path would
+  // be taken as the resolved one. An entry that exists but does not resolve is refused.
+  const present = (q) => { try { fs.lstatSync(q); return true; } catch { return false; } };
+  while (!present(probe)) {
     const parent = path.dirname(probe);
     if (parent === probe) break;
     tail.unshift(path.basename(probe));
     probe = parent;
   }
-  const real = path.join(fs.realpathSync(probe), ...tail);
+  let resolved;
+  try { resolved = fs.realpathSync(probe); } catch { throw new Error(`path is outside the project or cannot be resolved: ${p}`); }
+  const real = path.join(resolved, ...tail);
   const rel = path.relative(rootReal, real);
   if (rel.startsWith('..') || path.isAbsolute(rel)) throw new Error(`path is outside the project: ${p}`);
   return { abs: real, rel: toPosixRel(rel) || '.' };
