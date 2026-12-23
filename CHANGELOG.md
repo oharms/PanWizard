@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.51.0] - 2026-12-23
+
+The rest of the 24 projects' learning reports: a gate record that passes with findings unanswered, or fails to record, is visible; the phase budget follows the project's own phases; test-cadence and agent counts mean what they say; and an update leaves current project files (`.mcp.json`, `AGENTS.md`) alone.
+
 ### Changed
 
 - **The phase budget follows the project's own phases.** `cost.phase_budget_usd` now defaults to `"auto"`: no budget until five other phases have recorded spend, then the p90 of those phases' totals. The fixed $20 default sat below almost every phase in ten projects, so the warning was noise. A number you set still wins; a project created before this release has `20` written in its config and keeps it until you set `"auto"` (`pan-tools config-set cost.phase_budget_usd auto`).
