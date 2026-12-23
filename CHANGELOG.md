@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.50.0] - 2026-12-23
+
+`/pan:learn` can explain a project's failures again: each traced failure names the command that ran, a search that answers "no" no longer counts as an error, the score follows the failure rate, and work started from a brief is credited to its command and phase. From the learning reports of 24 projects.
+
 ### Added
 
 - **Interrupted turns are recorded (Claude Code).** When you press Esc, or another session or a hook stops a turn, the trace log now gets one event saying who stopped it and why; before, such a turn left no trace. `/pan:learn --optimize` counts them. It uses the `Interrupt` hook event of Claude Code 2.1.335; earlier versions ignore it, and no other runtime has one.
