@@ -364,10 +364,6 @@
     "reason": "Field triage 2026-12-23 F3: the score is computed in code (optimize.cjs optimizationScore, tests/optimize-score.test.cjs), and tests/optimize-score.test.cjs pins that the prompt quotes summary.score and restates no formula."
   },
   {
-    "id": "agents/pan-executor:e2fb2037",
-    "reason": "Field reports 2026-12-23 (F12): how to wait on a long run. Behavioural; a tier-1 scenario with a slow test command needs a paid run (owner cap), so it is claimed by none yet."
-  },
-  {
     "id": "pan-wizard-core/workflows/plan-phase:360717a1",
     "reason": "Field reports 2026-12-23 (F10): the unaddressed-N branch. The engine side is unit-tested (tests/findings-gate-visibility.test.cjs); the model branching needs a paid plan-phase scenario."
   },

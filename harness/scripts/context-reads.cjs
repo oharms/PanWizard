@@ -82,9 +82,18 @@ function classifyReads(calls) {
   return c;
 }
 
-/** Claude Code's per-project transcript folder for a workspace. */
-function projectDir(ws, home = os.homedir()) {
-  return path.join(home, '.claude', 'projects', path.resolve(ws).replace(/[^A-Za-z0-9]/g, '-'));
+/**
+ * Claude Code's per-project transcript folder for a workspace. The harness's model steps
+ * inherit CLAUDE_CONFIG_DIR, so when it is set and holds this workspace's folder that is
+ * the one; otherwise <home>/.claude (home defaults to the OS home). An explicit home is
+ * the only place looked, so a test can point at a scratch folder.
+ */
+function projectDir(ws, home, env = process.env) {
+  const leaf = path.resolve(ws).replace(/[^A-Za-z0-9]/g, '-');
+  const fallback = path.join(home || os.homedir(), '.claude', 'projects', leaf);
+  if (home || !env.CLAUDE_CONFIG_DIR) return fallback;
+  const configured = path.join(env.CLAUDE_CONFIG_DIR, 'projects', leaf);
+  return fs.existsSync(configured) ? configured : fallback;
 }
 
 /** Every subagent transcript under a project folder, with its agent type. */

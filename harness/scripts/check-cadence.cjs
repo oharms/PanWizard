@@ -77,7 +77,7 @@ if (tasksCommitted.length !== taskCount) problems.push(`tasks with a PAN-Step co
 const verifiedWith = commits.filter((c) => /Verified with tasks/i.test(c)).length;
 
 // Outcome: the suite passes on the final tree.
-const suite = spawnSync('npm', ['test'], { cwd: ws, encoding: 'utf8', shell: process.platform === 'win32', timeout: 120000 });
+const suite = spawnSync('npm', ['test'], { cwd: ws, encoding: 'utf8', shell: process.platform === 'win32', timeout: 600000 });
 const suitePassed = suite.status === 0;
 if (!suitePassed) problems.push(`npm test exits ${suite.status}`);
 for (const a of artifacts) if (!fs.existsSync(path.join(ws, a))) problems.push(`${a} missing`);

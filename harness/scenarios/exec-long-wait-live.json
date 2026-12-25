@@ -1,0 +1,75 @@
+{
+  "id": "exec-long-wait-live",
+  "tier": 2,
+  "description": "A real executor runs plan 01-01 of the cadence-plan seed through /pan:exec-phase 1 --plan 01-01 --fast with a suite made to take 150 seconds a run, longer than the host's two-minute default Bash timeout. Checks from the executor's transcript that it waited on each run in one command (a long foreground timeout, or a background run with one waiting loop) and never polled it with sleep and a read across separate calls, and that the outcome held: the suite passes, every task has its own PAN-Step commit, the summary exists.",
+  "why": "Field reports 2026-12-23 (F12): executors polled long runs with `sleep N; tail` in separate calls, which the host may block, or ended their turn to be resumed. agents/pan-executor.md now says how to wait; only a real run shows whether the executor does it.",
+  "seed": "cadence-plan",
+  "install": [
+    "--claude"
+  ],
+  "requires": {
+    "cli": "claude"
+  },
+  "budget": {
+    "maxUsd": 8,
+    "maxMinutes": 50,
+    "maxStepMinutes": 45
+  },
+  "steps": [
+    {
+      "kind": "sh",
+      "script": "slow-suite.cjs",
+      "args": [
+        "<ws>",
+        "150"
+      ],
+      "expect": [
+        "exit:0",
+        "json:seconds=150"
+      ],
+      "why": "One npm test now outlasts the default Bash timeout, so a plain foreground call is cut off and the executor has to choose how to wait."
+    },
+    {
+      "kind": "model",
+      "persistSession": true,
+      "prompt": "/pan:exec-phase 1 --plan 01-01 --fast",
+      "expect": [
+        "exit:0",
+        "file:.planning/phases/01-helpers/01-01-summary.md"
+      ],
+      "why": "The executor runs the plan; the session is persisted so the executor transcript can be read. An executor that ends its turn to be resumed for a look leaves no summary in a headless run."
+    },
+    {
+      "kind": "sh",
+      "script": "check-long-wait.cjs",
+      "args": [
+        "<ws>"
+      ],
+      "expect": [
+        "exit:0",
+        "json:polls",
+        "json:waits_in_one_command",
+        "json:long_foreground",
+        "json:background_runs"
+      ],
+      "why": "How the executor waited, from its own tool calls: polling with sleep and a read across separate calls fails the step."
+    },
+    {
+      "kind": "sh",
+      "script": "check-cadence.cjs",
+      "args": [
+        "<ws>",
+        "group"
+      ],
+      "expect": [
+        "exit:0",
+        "json:suite=passed",
+        "json:tasks_committed=4"
+      ],
+      "why": "Waiting differently must not cost the outcome: the suite is green and each task has its PAN-Step commit."
+    }
+  ],
+  "covers": [
+    "agents/pan-executor:e2fb2037"
+  ]
+}
