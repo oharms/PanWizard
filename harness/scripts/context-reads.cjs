@@ -20,8 +20,9 @@
  * gc, more, less) with no line cap after it (`| head`, `| Select-Object -First`).
  * A Read with a `limit`, a capped print, or a grep / Select-String, is a targeted
  * read and is counted as `section_roadmap` for the roadmap. Transcripts live under
- * ~/.claude/projects/<workspace path with every non-alphanumeric as '-'>/, one
- * `<session>/subagents/agent-<id>.jsonl` per spawned agent beside its `.meta.json`.
+ * <CLAUDE_CONFIG_DIR, else ~/.claude>/projects/<workspace path with every non-alphanumeric
+ * as '-'>/ (projectDir), one `<session>/subagents/agent-<id>.jsonl` per spawned agent beside
+ * its `.meta.json`.
  */
 const fs = require('fs');
 const os = require('os');
@@ -83,17 +84,22 @@ function classifyReads(calls) {
 }
 
 /**
- * Claude Code's per-project transcript folder for a workspace. The harness's model steps
- * inherit CLAUDE_CONFIG_DIR, so when it is set and holds this workspace's folder that is
- * the one; otherwise <home>/.claude (home defaults to the OS home). An explicit home is
- * the only place looked, so a test can point at a scratch folder.
+ * Claude Code's per-project transcript folder for a workspace. The harness's real model
+ * steps inherit CLAUDE_CONFIG_DIR (a double-backed step gets a scratch one of its own), so
+ * when it is set and holds this workspace's folder that is the one; otherwise <home>/.claude
+ * (home defaults to the OS home). An explicit home is the only place looked, so a test can
+ * point at a scratch folder. Claude Code names the folder after the real path of its working
+ * directory (macOS: /var/… is /private/var/…), so both spellings are tried, as cost-rebuild.cjs
+ * projectDirNames does; with neither on disk the path as given is returned.
  */
 function projectDir(ws, home, env = process.env) {
-  const leaf = path.resolve(ws).replace(/[^A-Za-z0-9]/g, '-');
-  const fallback = path.join(home || os.homedir(), '.claude', 'projects', leaf);
-  if (home || !env.CLAUDE_CONFIG_DIR) return fallback;
-  const configured = path.join(env.CLAUDE_CONFIG_DIR, 'projects', leaf);
-  return fs.existsSync(configured) ? configured : fallback;
+  const leafOf = (p) => p.replace(/[^A-Za-z0-9]/g, '-');
+  const leaves = [leafOf(path.resolve(ws))];
+  try { const real = leafOf(fs.realpathSync(ws)); if (!leaves.includes(real)) leaves.push(real); } catch { /* not on disk */ }
+  const fallbackRoot = path.join(home || os.homedir(), '.claude', 'projects');
+  const roots = !home && env.CLAUDE_CONFIG_DIR ? [path.join(env.CLAUDE_CONFIG_DIR, 'projects'), fallbackRoot] : [fallbackRoot];
+  for (const root of roots) for (const leaf of leaves) if (fs.existsSync(path.join(root, leaf))) return path.join(root, leaf);
+  return path.join(fallbackRoot, leaves[0]);
 }
 
 /** Every subagent transcript under a project folder, with its agent type. */

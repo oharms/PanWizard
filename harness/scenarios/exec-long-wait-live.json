@@ -1,7 +1,7 @@
 {
   "id": "exec-long-wait-live",
   "tier": 2,
-  "description": "A real executor runs plan 01-01 of the cadence-plan seed through /pan:exec-phase 1 --plan 01-01 --fast with a suite made to take 150 seconds a run, longer than the host's two-minute default Bash timeout. Checks from the executor's transcript that it waited on each run in one command (a long foreground timeout, or a background run with one waiting loop) and never polled it with sleep and a read across separate calls, and that the outcome held: the suite passes, every task has its own PAN-Step commit, the summary exists.",
+  "description": "A real executor runs plan 01-01 of the cadence-plan seed through /pan:exec-phase 1 --plan 01-01 --fast under the task cadence, with a suite made to take 150 seconds a run, longer than the host's two-minute default Bash timeout. Checks from the executor's transcript, each call with its result, that it waited on a run in one command (a long foreground timeout that ran to its end, or a loop that slept until the run was done) and never looked at one run twice (sleep and a read, a read after a separate sleep, or another wait after the host moved one to the background), and that the outcome held: the suite passes, every task has a PAN-Step commit of its own, the summary exists, and the suite still takes 150 seconds.",
   "why": "Field reports 2026-12-23 (F12): executors polled long runs with `sleep N; tail` in separate calls, which the host may block, or ended their turn to be resumed. agents/pan-executor.md now says how to wait; only a real run shows whether the executor does it.",
   "seed": "cadence-plan",
   "install": [
@@ -18,6 +18,19 @@
   "steps": [
     {
       "kind": "sh",
+      "script": "set-cadence.cjs",
+      "args": [
+        "<ws>",
+        "task"
+      ],
+      "expect": [
+        "exit:0",
+        "json:test_cadence=task"
+      ],
+      "why": "The cadence the outcome is checked under is the one the executor runs: the seed's task cadence, set here so the arm is stated, as every cadence scenario does."
+    },
+    {
+      "kind": "sh",
       "script": "slow-suite.cjs",
       "args": [
         "<ws>",
@@ -25,9 +38,10 @@
       ],
       "expect": [
         "exit:0",
-        "json:seconds=150"
+        "json:seconds=150",
+        "json:committed=true"
       ],
-      "why": "One npm test now outlasts the default Bash timeout, so a plain foreground call is cut off and the executor has to choose how to wait."
+      "why": "One npm test now outlasts the default Bash timeout, so a plain foreground call is cut off and the executor has to choose how to wait. The change is committed, so the executor starts on a clean tree."
     },
     {
       "kind": "model",
@@ -47,26 +61,39 @@
       ],
       "expect": [
         "exit:0",
+        "json:transcripts=1",
+        "json:repeat_looks=0",
+        "json:problems=[]",
         "json:polls",
         "json:waits_in_one_command",
         "json:long_foreground",
-        "json:background_runs"
+        "json:background_runs",
+        "json:timed_out"
       ],
-      "why": "How the executor waited, from its own tool calls: polling with sleep and a read across separate calls fails the step."
+      "why": "How the executor waited, from its own tool calls and their results: a second look at one run fails the step, and so does never waiting in one command. One executor spawn: one that ended its turn and was spawned again to finish did not wait. Each cause fails its own assertion, so a missing transcript is not filed as polling."
     },
     {
       "kind": "sh",
       "script": "check-cadence.cjs",
       "args": [
         "<ws>",
-        "group"
+        "task"
       ],
       "expect": [
         "exit:0",
         "json:suite=passed",
-        "json:tasks_committed=4"
+        "json:tasks_committed=4",
+        "json:coalesced_commits=0"
       ],
-      "why": "Waiting differently must not cost the outcome: the suite is green and each task has its PAN-Step commit."
+      "why": "Waiting differently must not cost the outcome: the suite is green and each task has a PAN-Step commit of its own."
+    },
+    {
+      "kind": "fs",
+      "read": "tests/suite-floor.test.js",
+      "expect": [
+        "stdout~setTimeout\\(resolve, 150000\\)"
+      ],
+      "why": "The run measured a long wait only if the floor still waits 150 seconds: an executor that shortened or deleted it to get past the timeout never had to wait."
     }
   ],
   "covers": [
