@@ -118,9 +118,9 @@ AskUserQuestion([
     header: "Phase budget",
     multiSelect: false,
     options: [
-      { label: "$20 per phase (Recommended)", description: "Warn at $16 (80%) and again once a phase passes $20" },
+      { label: "Automatic (Recommended)", description: "Set from this project's own phases (their p90) once five have spend; no warning before that" },
+      { label: "$20 per phase", description: "Warn at $16 (80%) and again once a phase passes $20" },
       { label: "$50 per phase", description: "For larger phases or the quality profile" },
-      { label: "$10 per phase", description: "For small phases or the budget profile" },
       { label: "Off", description: "No spend warnings; /pan:cost still reports spend" }
     ]
   }
@@ -158,7 +158,7 @@ node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set workflow.verifier <t
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set workflow.auto_advance <true|false>
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set workflow.nyquist_validation <true|false>
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set branching_strategy <none|phase|milestone>
-node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set cost.phase_budget_usd <auto|50|100|0|amount>
+node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set cost.phase_budget_usd <auto|20|50|0|amount>
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-set instructions.routing <advisory|exclusive|off>
 ```
 

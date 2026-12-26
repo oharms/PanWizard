@@ -1884,13 +1884,15 @@ function runFullTestCheck(cwd) {
 }
 
 /**
- * Run npm run build:hooks and capture result.
+ * Run the project's own `build` script (else PAN's `build:hooks`) and capture the result.
  */
 function runFullBuildCheck(cwd) {
   const pkgPath = path.join(cwd, 'package.json');
+  let script;
   try {
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
-    if (!pkg.scripts || !pkg.scripts['build:hooks']) {
+    script = ['build', 'build:hooks'].find((n) => pkg.scripts && pkg.scripts[n]);
+    if (!script) {
       return { pass: null, exitCode: null, skipped: true };
     }
   } catch {
@@ -1898,9 +1900,9 @@ function runFullBuildCheck(cwd) {
   }
 
   try {
-    execFileSync('npm', ['run', 'build:hooks'], {
+    execFileSync('npm', ['run', script], {
       cwd,
-      timeout: 60000,
+      timeout: 300000,
       stdio: ['pipe', 'pipe', 'pipe'],
       shell: true,
     });

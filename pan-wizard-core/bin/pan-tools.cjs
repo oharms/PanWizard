@@ -442,7 +442,7 @@ async function main() {
     + '\nPlanning root (which .planning tree to act on):\n'
     + '  --track <name>         act on .planning/tracks/<name>/ instead of .planning/\n'
     + '  --planning-dir <path>  act on an arbitrary project-relative planning tree\n'
-    + '  --all-tracks           (hygiene) act on the root tree AND every discovered track\n'
+    + '  --all-tracks           (hygiene, init milestone-op) the root tree AND every discovered track\n'
     + '  env: PAN_TRACK, PAN_PLANNING_DIR (flags win)\n'
     + '\nCommands: state, resolve-model, estimate-cost, find-phase, git, distill, experiment, commit, verify-summary, template, frontmatter, verify, test, review, debug, uat, merge, delegate, research, usage, feedback, generate-slug, current-timestamp, list-todos, verify-path-exists, config-ensure-section, config-set, config-get, history-digest, phases, roadmap, requirements, phase, milestone, validate, progress, next-action, design, size, autodev, context-budget, todo, scaffold, init, phase-plan-index, state-snapshot, summary-extract, rollback-snapshot, websearch, focus, journal, pause, preflight, dashboard, hud, report, learnings, deps, drift-check, memory, whatif, knowledge, skills, hygiene, review-deep, findings, preview, cost, models, squad, worktree, campaign, bus, cache, retro, codebase, standards, optimize, doc-lint, learn, links, version';
 
@@ -649,7 +649,8 @@ async function main() {
           };
         }
         const result = runner.runExperiment(slug, runOpts);
-        output(result, raw);
+        // Anything but a finished run exits 1, so a script can rely on the exit code.
+        output(result, raw, undefined, result.status === 'done' ? 0 : 1);
       } else if (subcommand === 'status') {
         const slug = args[2];
         if (!slug || slug.startsWith('--')) { error('experiment status <slug> required'); }

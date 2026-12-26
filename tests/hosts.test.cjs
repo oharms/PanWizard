@@ -5,7 +5,9 @@
  * own table.
  *
  * Code gate: the argv per host is unchanged by the merge. The snapshot below was taken
- * from both old tables before hosts.cjs existed; both consumers now read from it.
+ * from both old tables before hosts.cjs existed; both consumers now read from it. The
+ * Gemini and OpenCode runner rows were corrected against their CLI references on
+ * 2026-12-26: `-p` takes the prompt as its value, and `opencode <arg>` opens the TUI.
  */
 'use strict';
 
@@ -18,8 +20,8 @@ const SNAPSHOT = {
     claude: ['-p', '--dangerously-skip-permissions', P],
     claudeMetrics: ['-p', '--dangerously-skip-permissions', '--output-format', 'json', P],
     codex: ['exec', P],
-    gemini: ['-p', '--yolo', P],
-    opencode: [P],
+    gemini: ['-p', P, '--approval-mode', 'yolo'],
+    opencode: ['run', '--auto', P],
     copilot: null,
   },
   harness: {
@@ -30,7 +32,7 @@ const SNAPSHOT = {
   },
 };
 
-describe('argv per host is unchanged by the merge (A0)', () => {
+describe('argv per host (A0)', () => {
   test('the runner builds the snapshot argv', () => {
     const { RUNTIME_RUNNERS } = require('../pan-wizard-core/bin/lib/runner.cjs');
     assert.deepEqual(RUNTIME_RUNNERS.claude.buildArgs(P, {}), SNAPSHOT.runner.claude);

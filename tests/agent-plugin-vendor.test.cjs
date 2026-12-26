@@ -33,7 +33,7 @@ const NS = lib.COPILOT_PLUGIN_NAMESPACE;
 
 // Resolve a `${VAR}/...` hook command's script path inside the bundle.
 function scriptOf(command, rootVar) {
-  const m = command.match(/^node \$\{([A-Z_]+)\}\/(hooks\/pan-[a-z-]+\.js)$/);
+  const m = command.match(/^node \$\{([A-Z_]+)\}\/(hooks\/pan-[a-z-]+\.js)(?: --host (?:codex|copilot))?$/);
   assert.ok(m, `hook command has an unexpected shape: ${command}`);
   assert.equal(m[1], rootVar, `hook command must anchor at \${${rootVar}}: ${command}`);
   return m[2];
@@ -72,6 +72,8 @@ describe('Agent Plugins bundle: hooks and vendor directories', () => {
     for (const observer of ['pan-check-update', 'pan-cost-logger', 'pan-trace-logger']) {
       assert.equal(byMarker(observer)?.async, true, `${observer} is a pure observer → async`);
     }
+    assert.ok(byMarker('pan-guard'), 'the guard is registered');
+    assert.equal(byMarker('pan-guard').async, undefined, 'the guard decides, so it cannot be async');
     assert.equal(byMarker('pan-context-monitor'), undefined, 'the context monitor is not registered on Codex (M50)');
   });
 

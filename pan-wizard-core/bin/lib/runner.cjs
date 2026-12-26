@@ -6,8 +6,7 @@
  * Spec: docs/specs/self_improvement_loop_featureai.md §3.2
  *
  * Spawns an external AI coding session (Claude/Codex/Gemini/OpenCode) against
- * an experiment folder, observes progress via run-state.json, enforces timeout
- * + circuit breaker. The external instance runs autonomously; this runner
+ * an experiment folder, records the run in run-state.json and enforces the timeout. The external instance runs autonomously; this runner
  * observes only — it does NOT inject prompts mid-flight.
  *
  * Exports:
@@ -64,7 +63,6 @@ const STOP_REASONS = Object.freeze({
   SUCCESS: 'success',
   ERROR: 'error',
   TIMEOUT: 'timeout',
-  CIRCUIT_BREAKER: 'circuit_breaker',
   MANUAL: 'manual',
   INCOMPLETE: 'incomplete', // P-1502 (v3.7.4): exit 0 but workflow didn't reach milestone-completion
 });

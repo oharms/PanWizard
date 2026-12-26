@@ -32,6 +32,11 @@ const TG = require('./test-gate.cjs');
 
 const DEFAULT_FILE_TIMEOUT_MS = 5 * 60 * 1000;
 
+/** One file's limit: --timeout, else workflow.test_timeout_minutes, else five minutes. */
+function fileTimeoutMs(cwd, opts) {
+  return opts.timeoutMs || TG.configuredTimeoutMs(TG.rawConfig(cwd)) || DEFAULT_FILE_TIMEOUT_MS;
+}
+
 /**
  * The commit the phase started from: the parent of its oldest plan commit.
  * @returns {{base: string, files: Set<string>, commits: number}|{base: null, reason: string}}
@@ -98,7 +103,7 @@ function checkRed(cwd, phase, opts = {}) {
   if (!b.base) return { phase: phaseNumber, checked: false, ok: true, files: [], reason: b.reason };
   const tests = [...b.files].filter((f) => isTestFile(f) && fs.existsSync(path.join(cwd, f))).sort();
   if (!tests.length) return { phase: phaseNumber, checked: false, ok: true, base: b.base, files: [], reason: 'the phase changed no test file' };
-  const timeoutMs = opts.timeoutMs || DEFAULT_FILE_TIMEOUT_MS;
+  const timeoutMs = fileTimeoutMs(cwd, opts);
   const files = [];
   const wt = withWorktree(cwd, b.base, (dir) => {
     for (const file of tests) {
@@ -147,7 +152,7 @@ function proveFinding(cwd, phase, testFile, opts = {}) {
   if (!b.base) return { status: 'not_checked', test, detail: b.reason };
   const fc = TG.fileCommand(cwd, test);
   if (!fc.command) return { status: 'not_checked', test, detail: fc.reason };
-  const timeoutMs = opts.timeoutMs || DEFAULT_FILE_TIMEOUT_MS;
+  const timeoutMs = fileTimeoutMs(cwd, opts);
   let atBase = null;
   const wt = withWorktree(cwd, b.base, (dir) => {
     const dest = path.join(dir, test);

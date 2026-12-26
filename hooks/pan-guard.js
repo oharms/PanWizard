@@ -26,6 +26,10 @@
 //                         task or debug session, not a PAN agent); files matching
 //                         `instructions.routing_exempt` globs are left alone
 //
+// Files a shell command writes are read from its text (redirects, tee, sed -i, cp, mv,
+// Set-Content, Add-Content, Out-File). Their rows carry `via: "shell"`, and enforce denies
+// only secret_write and state_write among them; a script's own writes are not seen.
+//
 // Mode, from the planning tree's config.json `hooks.guard`:
 //   off      nothing
 //   report   (default) every match is appended to <planning>/guard.jsonl, the call proceeds
@@ -52,6 +56,9 @@ const MODES = ['off', 'report', 'enforce'];
 // The agents that judge work and must not change it. Their reports go in the planning tree.
 const JUDGES = new Set(['pan-verifier', 'pan-reviewer', 'pan-plan-checker', 'pan-design-checker', 'pan-ui-prober']);
 const DENIED = ['secret_write', 'state_write', 'judge_write', 'unrouted_write'];
+// A shell write is read from the command's text, so a log redirect looks like a source
+// edit: only the two rules that name their target or content exactly deny one.
+const SHELL_DENIED = new Set(['secret_write', 'state_write']);
 
 // ─── R39: one run per hook when Claude and Copilot share a project ───────────
 // Copilot CLI also runs the hooks in a repository's .claude/settings.json and
@@ -121,6 +128,143 @@ function hasSecret(text) {
   return !!(m && !isPlaceholder(m[2]) && /\d/.test(m[2]) && /[A-Za-z]/.test(m[2]));
 }
 
+// ─── Files a shell command writes ────────────────────────────────────────────
+// Only the common, literal forms: redirects, tee, sed -i, cp/mv, and PowerShell's
+// Set-Content, Add-Content and Out-File. A script, an interpreter one-liner or a path
+// held in a variable is not seen; the guard is a seat belt, not a sandbox.
+const SHELL_SKIP = new Set(['/dev/null', '/dev/stdout', '/dev/stderr', '/dev/tty', 'nul', '$null']);
+const SHELL_PRINTERS = new Set(['echo', 'printf', 'write-output']);
+const PS_WRITERS = new Set(['set-content', 'add-content', 'out-file']);
+
+/** Split a command into simple segments: words, redirect targets, heredoc bodies, how each is joined. */
+function shellSegments(command) {
+  const bodies = [];
+  // The body is lifted out first: its text is data, not shell.
+  const src = command.replace(/\r\n/g, '\n').replace(/<<(-?)[ \t]*(['"]?)([A-Za-z_]\w*)\2([^\n]*)\n([\s\S]*?)(?:^|\n)[ \t]*\3[ \t]*(?=\n|$)/g,
+    (m, dash, q, tag, rest, body) => { bodies.push(body); return `<<${bodies.length - 1}${rest}`; });
+  const segs = [];
+  let seg;
+  const open = (i, piped) => { seg = { words: [], redirects: [], bodies: [], start: i, raw: '', piped }; };
+  const close = (i) => { seg.raw = src.slice(seg.start, i); if (seg.words.length || seg.redirects.length) segs.push(seg); };
+  const word = (i) => {
+    let text = '';
+    let dynamic = false;
+    let quoted = false;
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (c === "'") { const e = src.indexOf("'", i + 1); const end = e < 0 ? src.length : e; text += src.slice(i + 1, end); i = end; quoted = true; continue; }
+      if (c === '"') {
+        quoted = true;
+        for (i++; i < src.length && src[i] !== '"'; i++) {
+          if (src[i] === '\\' && /["\\$`]/.test(src[i + 1] || '')) i++;
+          else if (src[i] === '$' || src[i] === '`') dynamic = true;
+          text += src[i];
+        }
+        continue;
+      }
+      if (/[\s;|&<>()]/.test(c)) break;
+      // `\ ` is an escape; `a\b` is a Windows path.
+      if (c === '\\' && !/[A-Za-z0-9._-]/.test(src[i + 1] || '')) { i++; if (src[i] !== '\n') text += src[i] || ''; continue; }
+      if (c === '$' || c === '`' || c === '*' || c === '?') dynamic = true;
+      text += c;
+    }
+    return { text, dynamic, quoted, end: i };
+  };
+  open(0, false);
+  for (let i = 0; i < src.length;) {
+    const c = src[i];
+    if (c === ' ' || c === '\t') { i++; continue; }
+    if (c === '#') { while (i < src.length && src[i] !== '\n') i++; continue; }
+    if (c === '\n' || c === ';' || c === '(' || c === ')' || c === '|' || (c === '&' && src[i + 1] !== '>')) {
+      close(i);
+      const two = src[i + 1] === c && (c === '|' || c === '&');
+      if (c === '(' || c === ')') segs.push({ paren: c });
+      i += two ? 2 : 1;
+      open(i, c === '|' && !two);
+      continue;
+    }
+    if (c === '<') {
+      const h = /^<<(\d+)/.exec(src.slice(i));
+      if (h && src[i + 2] !== '<') { seg.bodies.push(bodies[Number(h[1])] || ''); i += h[0].length; continue; }
+      while (src[i] === '<') i++;
+      while (src[i] === ' ') i++;
+      i = Math.max(word(i).end, i + (src[i] === '(' ? 1 : 0));
+      continue;
+    }
+    if (c === '>' || c === '&') {
+      i += c === '&' ? 2 : 1;
+      if (src[i] === '>' || src[i] === '|') i++;
+      if (src[i] === '&') { i++; i = word(i).end; continue; } // 2>&1
+      while (src[i] === ' ' || src[i] === '\t') i++;
+      const w = word(i);
+      if (w.text) seg.redirects.push(w);
+      i = Math.max(w.end, i);
+      continue;
+    }
+    const w = word(i);
+    if (w.end === i) { i++; continue; }
+    i = w.end;
+    if (src[i] === '>' && /^\d$/.test(w.text) && !w.quoted) continue; // the fd of 2>
+    seg.words.push(w);
+  }
+  close(src.length);
+  return segs;
+}
+
+/** `[{path, text, shell: true, unresolved?}]` for the files one shell command writes. */
+function shellWrites(command, depth = 0) {
+  const out = [];
+  if (!command || depth > 2 || !/>|\btee\b|\bsed\b|\bcp\b|\bmv\b|-content\b|out-file\b/i.test(command)) return out;
+  let base = '';
+  const stack = [];
+  let feed = '';
+  const add = (w, text) => {
+    if (!w || !w.text || SHELL_SKIP.has(w.text.toLowerCase())) return;
+    let p = w.text;
+    if (process.platform === 'win32') p = p.replace(/^\/([A-Za-z])\//, '$1:/');
+    const absolute = /^(?:[\\/]|[A-Za-z]:)/.test(p);
+    const unresolved = w.dynamic || p.startsWith('~') || (!absolute && base === null);
+    out.push({ path: absolute || !base ? p : `${base}/${p}`, text, shell: true, ...(unresolved ? { unresolved: true } : {}) });
+  };
+  for (const s of shellSegments(command)) {
+    if (s.paren) { if (s.paren === '(') stack.push(base); else if (stack.length) base = stack.pop(); continue; }
+    let words = s.words;
+    while (words.length && (/^[A-Za-z_]\w*=/.test(words[0].text) || /^(?:sudo|command|env|then|do|else|\{|!)$/.test(words[0].text))) words = words.slice(1);
+    const cmd = words.length ? words[0].text.replace(/^.*[\\/]/, '').replace(/\.exe$/i, '').toLowerCase() : '';
+    if (/^(?:\[\[|\[|test|let)$/.test(cmd)) continue;
+    const args = words.slice(1);
+    if (cmd === 'cd' || cmd === 'pushd' || cmd === 'set-location') {
+      const to = args.find((w) => !w.text.startsWith('-'));
+      if (!to || to.dynamic || to.text.startsWith('~')) base = null;
+      else if (/^(?:[\\/]|[A-Za-z]:)/.test(to.text)) base = process.platform === 'win32' ? to.text.replace(/^\/([A-Za-z])(?=\/|$)/, '$1:') : to.text;
+      else if (base !== null) base = base ? `${base}/${to.text}` : to.text;
+      continue;
+    }
+    if (/^(?:bash|sh|zsh)$/.test(cmd)) {
+      const c = args.findIndex((w) => /^-[a-z]*c$/.test(w.text));
+      if (c >= 0 && args[c + 1]) out.push(...shellWrites(args[c + 1].text, depth + 1).map((w) => (base === null ? { ...w, unresolved: true } : w)));
+    }
+    const printed = SHELL_PRINTERS.has(cmd) || (words[0] && words[0].quoted) ? s.raw : '';
+    const text = [s.piped ? feed : '', printed, ...s.bodies].filter(Boolean).join('\n');
+    feed = text;
+    for (const r of s.redirects) add(r, text);
+    const plain = args.filter((w) => w.text && !(w.text.startsWith('-') && !w.quoted));
+    if (cmd === 'tee' || cmd === 'tee-object') plain.forEach((w) => add(w, text));
+    else if (cmd === 'sed' && args.some((w) => /^(?:-[a-zA-Z]*i|--in-place)/.test(w.text))) {
+      const flagged = args.some((w) => /^(?:-[a-zA-Z]*[ef]|--expression|--file)/.test(w.text));
+      const files = flagged ? plain.filter((w, i) => !/^-[a-zA-Z]*[ef]$/.test((args[args.indexOf(w) - 1] || {}).text || '')) : plain.slice(1);
+      files.forEach((w) => add(w, s.raw));
+    } else if ((cmd === 'cp' || cmd === 'mv') && plain.length > 1) {
+      const to = plain[plain.length - 1];
+      if (!/[\\/]$|^\.{1,2}$/.test(to.text)) add(to, '');
+    } else if (PS_WRITERS.has(cmd)) {
+      const i = args.findIndex((w) => /^-(?:path|literalpath|filepath)$/i.test(w.text));
+      add(i >= 0 ? args[i + 1] : args.find((w) => !w.text.startsWith('-')), [feed, s.raw].filter(Boolean).join('\n'));
+    }
+  }
+  return out;
+}
+
 /**
  * The tool call as `{tool, writes: [{path, text}], command}`, whatever the host.
  * Claude/Codex/Gemini send `tool_name` + `tool_input`; Copilot sends `toolName` +
@@ -140,7 +284,8 @@ function normalise(payload) {
   if (typeof file === 'string' && file && (texts.length || /write|edit|create|replace|notebook/i.test(tool))) {
     writes.push({ path: file, text: texts.join('\n') });
   }
-  const command = typeof input.command === 'string' ? input.command : (Array.isArray(input.command) ? input.command.join(' ') : '');
+  const argv = Array.isArray(input.command) ? input.command.map(String) : null;
+  const command = typeof input.command === 'string' ? input.command : (argv ? argv.join(' ') : '');
   // Codex edits files through apply_patch: the patch names its files and carries the text.
   if (/\*\*\* (?:Add|Update) File: /.test(command)) {
     let cur = null;
@@ -149,6 +294,10 @@ function normalise(payload) {
       if (m) { cur = { path: m[2].trim(), text: '', add: m[1] === 'Add' }; writes.push(cur); continue; }
       if (cur && line.startsWith('+')) cur.text += line.slice(1) + '\n';
     }
+  } else if (command) {
+    // ["bash", "-lc", "…"]: the last element is the script.
+    const script = argv && argv.length > 2 && /^-[a-z]*c(?:ommand)?$/i.test(argv[argv.length - 2]) ? argv[argv.length - 1] : command;
+    try { writes.push(...shellWrites(script)); } catch { /* fail open */ }
   }
   const agent = String(p.agent_type || p.subagent_type || p.agentType || '') || null;
   return { tool, writes, command, agent };
@@ -319,11 +468,11 @@ function unroutedWrites(call, projectDir, planningRel, cfg) {
   if (call.agent && call.agent.startsWith('pan-')) return [];
   const exempt = (Array.isArray(instructions.routing_exempt) ? instructions.routing_exempt : [])
     .filter((g) => typeof g === 'string' && g).map(globRe);
-  const outside = call.writes.map((w) => rel(projectDir, w.path))
-    .filter((r) => r && r !== planningRel && !r.startsWith(`${planningRel}/`) && !exempt.some((re) => re.test(r)));
+  const outside = call.writes.filter((w) => !w.unresolved).map((w) => ({ r: rel(projectDir, w.path), shell: w.shell }))
+    .filter(({ r }) => r && r !== planningRel && !r.startsWith(`${planningRel}/`) && !exempt.some((re) => re.test(r)));
   if (!outside.length) return [];
   try { if (workInFlight(projectDir, planningRel)) return []; } catch { return []; } // fail open
-  return outside.map((r) => ({ rule: 'unrouted_write', path: r }));
+  return outside.map(({ r, shell }) => ({ rule: 'unrouted_write', path: r, ...(shell ? { via: 'shell' } : {}) }));
 }
 
 /** The rule matches for one normalised call. */
@@ -333,13 +482,14 @@ function evaluate(call, projectDir, planningRel, cfg = {}) {
   const inPlanning = (r) => r === planningRel || r.startsWith(`${planningRel}/`);
   const ownState = new Set([`${planningRel}/state.md`, `${planningRel}/findings.jsonl`, `${planningRel}/metrics/tokens.jsonl`]);
   for (const w of call.writes) {
-    const r = rel(projectDir, w.path);
-    if (hasSecret(w.text)) hits.push({ rule: 'secret_write', path: r || w.path });
+    const via = w.shell ? { via: 'shell' } : {};
+    const r = w.unresolved ? null : rel(projectDir, w.path);
+    if (hasSecret(w.text)) hits.push({ rule: 'secret_write', path: r || w.path, ...via });
     if (!r) continue;
-    if (ownState.has(r)) hits.push({ rule: 'state_write', path: r });
-    if (call.agent && JUDGES.has(call.agent) && !(r === planningRel || r.startsWith(`${planningRel}/`))) hits.push({ rule: 'judge_write', path: r, agent: call.agent });
+    if (ownState.has(r)) hits.push({ rule: 'state_write', path: r, ...via });
+    if (call.agent && JUDGES.has(call.agent) && !(r === planningRel || r.startsWith(`${planningRel}/`))) hits.push({ rule: 'judge_write', path: r, agent: call.agent, ...via });
     if (flight && isTestFile(r) && !inPlanning(r) && !isDeclared(r, flight.declared) && !isNewTest(projectDir, r, w, flight.commits)) {
-      hits.push({ rule: 'undeclared_test_edit', path: r });
+      hits.push({ rule: 'undeclared_test_edit', path: r, ...via });
     }
   }
   hits.push(...unroutedWrites(call, projectDir, planningRel, cfg));
@@ -349,7 +499,7 @@ function evaluate(call, projectDir, planningRel, cfg = {}) {
 function decide(hits, mode) {
   if (mode !== 'enforce') return null;
   for (const rule of DENIED) {
-    const hit = hits.find((h) => h.rule === rule);
+    const hit = hits.find((h) => h.rule === rule && (h.via !== 'shell' || SHELL_DENIED.has(rule)));
     if (hit) return hit;
   }
   return null;
@@ -400,13 +550,16 @@ function main() {
   const deny = decide(hits, mode);
   try {
     const ts = new Date().toISOString();
-    const lines = hits.map((h) => JSON.stringify({ ts, rv: GUARD_ROW_VERSION, host, mode, rule: h.rule, path: h.path, tool: normalise(payload).tool, action: deny && h === deny ? 'denied' : 'reported' }));
+    const lines = hits.map((h) => JSON.stringify({ ts, rv: GUARD_ROW_VERSION, host, mode, rule: h.rule, path: h.path, ...(h.via ? { via: h.via } : {}), tool: normalise(payload).tool, action: deny && h === deny ? 'denied' : 'reported' }));
     fs.appendFileSync(path.join(planning, 'guard.jsonl'), lines.join('\n') + '\n');
   } catch { /* the log is best effort; a deny below still stands */ }
   if (!deny) return;
   const reason = denyReason(deny);
   if (host === 'copilot') {
-    process.stdout.write(JSON.stringify({ permissionDecision: 'deny', permissionDecisionReason: reason }) + '\n');
+    // The plugin format's PascalCase events send a snake_case payload and read the decision
+    // from hookSpecificOutput; a camelCase payload reads the top-level keys.
+    const nested = payload.tool_name !== undefined ? { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } } : {};
+    process.stdout.write(JSON.stringify({ permissionDecision: 'deny', permissionDecisionReason: reason, ...nested }) + '\n');
     return;
   }
   process.stderr.write(reason + '\n');
@@ -415,4 +568,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { normalise, evaluate, decide, hasSecret, declaredFiles, phaseInFlight, isNewTest, isTestFile, hostOf, deferToClaudeRegistration, workInFlight, globRe, limits };
+module.exports = { shellWrites, normalise, evaluate, decide, hasSecret, declaredFiles, phaseInFlight, isNewTest, isTestFile, hostOf, deferToClaudeRegistration, workInFlight, globRe, limits };

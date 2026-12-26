@@ -202,7 +202,7 @@ function mutatePhase(cwd, phase, opts = {}) {
   const candidates = [];
   for (const [file, lines] of changed) {
     const lang = languageOf(file);
-    if (!lang || isTestFile(file) || !b.files.has(file) || /^\.planning\//.test(file)) continue;
+    if (!lang || isTestFile(file) || !b.files.has(file) || /^\.planning\//.test(file) || file.startsWith(`${require('./utils.cjs').planningRel()}/`)) continue;
     let src;
     try { src = fs.readFileSync(path.join(cwd, file), 'utf8'); } catch { continue; }
     for (const m of mutationsFor(src, { family: lang.family, comments: lang.comments, lines })) candidates.push({ file, ...m });

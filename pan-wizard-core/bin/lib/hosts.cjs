@@ -61,15 +61,16 @@ const HOSTS = Object.freeze({
     family: 'google',
     // Headless `-p` appends standard input to its prompt; default approval refuses writes.
     review: Object.freeze({ promptVia: 'stdin', args: () => ['-p', 'Review the change on standard input. Reply with the pan-verdict block only.'] }),
-    runner: Object.freeze({ bin: 'gemini', buildArgs: (prompt) => ['-p', '--yolo', prompt], shell: 'win32' }),
-    // `-p` runs headless; -o json; --approval-mode yolo auto-approves tools.
+    runner: Object.freeze({ bin: 'gemini', buildArgs: (prompt) => ['-p', prompt, '--approval-mode', 'yolo'], shell: 'win32' }),
+    // `-p` takes the prompt as its value, so no flag may come between them; -o json; --approval-mode yolo auto-approves tools.
     headless: Object.freeze({ bin: 'gemini', promptVia: 'arg', args: (p) => ['-p', p, '-o', 'json', '--approval-mode', 'yolo'] }),
   }),
   opencode: Object.freeze({
     bin: 'opencode',
     family: 'opencode',
     review: Object.freeze({ promptVia: 'arg', args: (p) => ['run', p] }),
-    runner: Object.freeze({ bin: 'opencode', buildArgs: (prompt) => [prompt], shell: 'win32' }),
+    runner: Object.freeze({ bin: 'opencode', buildArgs: (prompt) => ['run', '--auto', prompt], shell: 'win32' }),
+    // A bare argument opens the TUI on that path; `run --auto` works unattended.
     // `run <message..>` with --format json (raw JSON events).
     headless: Object.freeze({ bin: 'opencode', promptVia: 'arg', args: (p) => ['run', '--format', 'json', p] }),
   }),

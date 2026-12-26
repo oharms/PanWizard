@@ -493,7 +493,9 @@ function commitPlanning(cwd, o = {}) {
   if (commitResult.exitCode !== 0) {
     // Both of git's phrasings — see the matching guard in git.cjs cmdGitCommit.
     if ((commitResult.stdout + commitResult.stderr).includes('nothing to commit')
-      || (commitResult.stdout + commitResult.stderr).includes('nothing added to commit')) {
+      || (commitResult.stdout + commitResult.stderr).includes('nothing added to commit')
+      // Other files are modified, none of them staged.
+      || (commitResult.stdout + commitResult.stderr).includes('no changes added to commit')) {
       return { committed: false, hash: null, reason: 'nothing_to_commit' };
     }
     // `|| 'unknown git error'`: the exit code is derived from a TRUTHY error key, and

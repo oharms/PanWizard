@@ -348,14 +348,20 @@ function planLeanPhase(cwd, phase, opts = {}) {
   const w = writeLeanPhasePlan(cwd, phase, opts);
   if (w.error) return w;
   const check = engineCheckPlans(cwd, phase);
-  if (!check.ok) {
-    // Decline writes nothing: a failed plan left on disk was picked up by the next session.
+  // Decline writes nothing: a failed plan left on disk was picked up by the next session.
+  const undo = () => {
     for (const f of w.abs_all) { try { fs.unlinkSync(f); } catch { /* already gone */ } }
     if (w.created_dir) { try { fs.rmdirSync(w.created_dir); } catch { /* not empty */ } }
+  };
+  if (!check.ok) {
+    undo();
     return { phase: String(phase), ok: false, error: 'check_failed', errors: check.errors };
   }
   const rec = recordEngineCheck(cwd, phase, check);
-  if (rec.error) return { ...w, ok: false, errors: [rec.reason || rec.error] };
+  if (rec.error) {
+    undo();
+    return { phase: String(phase), ok: false, error: 'record_failed', errors: [rec.reason || rec.error] };
+  }
   const config = loadConfig(cwd);
   let commit = null;
   if (config.commit_docs !== false) {

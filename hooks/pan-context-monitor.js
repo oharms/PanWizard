@@ -392,6 +392,22 @@ function metricsFromTranscript(file, { env = {}, settings = [], skipSidechain = 
   };
 }
 
+/** The active planning tree, as pan-state-reinject.js resolves it (hooks stand alone). */
+function planningDirName() {
+  const raw = process.env.PAN_PLANNING_DIR || '';
+  if (raw.trim()) {
+    const rel = raw.trim().replace(/\\/g, '/');
+    const bad = rel.startsWith('/') || rel.startsWith('\\') || /^[A-Za-z]:/.test(rel)
+      || rel.split('/').includes('..');
+    if (!bad) return rel;
+  }
+  const track = (process.env.PAN_TRACK || '').trim();
+  if (track && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(track)) {
+    return `.planning/tracks/${track}`;
+  }
+  return '.planning';
+}
+
 /**
  * Which transcript measures this tool call. A call inside a subagent carries
  * `agent_id`; the payload's `transcript_path` is still the main session's, and the
@@ -480,7 +496,7 @@ function buildContextWarning(metrics, warnState, nowSeconds, opts = {}) {
   // session to update a file the project does not have (field report, 2026-10-21).
   const where = opts.hasState === false
     ? 'wherever this project records its progress'
-    : '.planning/state.md';
+    : `${planningDirName()}/state.md`;
   const pause = opts.hasState === false ? '' : '; /pan:pause writes it';
   const message = isCritical
     ? 'PAN context note (from the context-monitor hook, not the user): the host will compact this session soon. ' +
@@ -572,7 +588,7 @@ function main() {
       }
 
       const decision = buildContextWarning(metrics, warnData, now, {
-        hasState: fs.existsSync(path.join(data.cwd || process.cwd(), '.planning', 'state.md')),
+        hasState: fs.existsSync(path.join(data.cwd || process.cwd(), planningDirName(), 'state.md')),
         env: process.env,
         settings: Number.isFinite(Number(metrics.total_input_tokens)) ? settings : [],
       });

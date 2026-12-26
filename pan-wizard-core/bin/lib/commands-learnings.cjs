@@ -524,7 +524,7 @@ function cmdLearningsPrune(cwd, opts, raw) {
   } else if (opts.days != null) {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - opts.days);
-    const cutoffStr = cutoff.toISOString().split('T')[0];
+    const cutoffStr = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
     kept = learnings.filter(l => !l.date || l.date >= cutoffStr);
   } else {
     kept = learnings;

@@ -176,8 +176,8 @@ function emitHookScripts(destDir) {
   return names;
 }
 
-/** The four hook commands, anchored at the plugin root through whichever variable the consumer expands. */
-function hookCommands(rootVar) {
+/** The hook commands, anchored at the plugin root through whichever variable the consumer expands. */
+function hookCommands(rootVar, host) {
   const cmd = (script) => `node ${rootVar}/hooks/${script}`;
   return {
     updateCheckCommand: cmd('pan-check-update.js'),
@@ -186,6 +186,7 @@ function hookCommands(rootVar) {
     traceLoggerCommand: cmd('pan-trace-logger.js'),
     stopGuardCommand: cmd('pan-stop-guard.js'),
     stateReinjectCommand: cmd('pan-state-reinject.js'),
+    guardCommand: `${cmd('pan-guard.js')} --host ${host}`,
   };
 }
 
@@ -210,7 +211,7 @@ function emitCopilotNamespace(agentsSrc, nsDir) {
   fs.mkdirSync(path.join(nsDir, 'hooks'), { recursive: true });
   fs.writeFileSync(
     path.join(nsDir, 'hooks', 'hooks.json'),
-    JSON.stringify(lib.buildCopilotPluginHooksConfig(hookCommands('${CLAUDE_PLUGIN_ROOT}')), null, 2) + '\n'
+    JSON.stringify(lib.buildCopilotPluginHooksConfig(hookCommands('${CLAUDE_PLUGIN_ROOT}', 'copilot')), null, 2) + '\n'
   );
   return agents;
 }
@@ -241,7 +242,7 @@ function main() {
   const hookScripts = emitHookScripts(hooksDir);
   fs.writeFileSync(
     path.join(hooksDir, 'hooks.json'),
-    JSON.stringify(lib.mergeCodexHooksConfig(null, hookCommands('${PLUGIN_ROOT}')), null, 2) + '\n'
+    JSON.stringify(lib.mergeCodexHooksConfig(null, hookCommands('${PLUGIN_ROOT}', 'codex')), null, 2) + '\n'
   );
 
   // 7. Copilot vendor namespace

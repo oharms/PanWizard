@@ -434,44 +434,69 @@ function pendingPlanGroups(cwd, phase) {
   return groups;
 }
 
+/**
+ * Remove a group's worktrees. A branch goes only when HEAD already holds its commits:
+ * this used to delete every branch, a failed plan's included, right after the stop
+ * message had said the branch kept its work (2026-12-26). A worktree that still holds
+ * uncommitted work (a commit hook refused it) stays too.
+ * @returns {string[]} what was kept, as `branch` or `branch (uncommitted work in <dir>)`
+ */
+function releaseWorktrees(cwd, made) {
+  const kept = [];
+  for (const m of made) {
+    const st = git(m.dir, ['status', '--porcelain']);
+    if (st.ok && st.out) { kept.push(`${m.branch} (uncommitted work in ${m.dir})`); continue; }
+    git(cwd, ['worktree', 'remove', '--force', m.dir]);
+    try { fs.rmSync(m.dir, { recursive: true, force: true }); } catch {}
+    git(cwd, ['worktree', 'prune']);
+    if (git(cwd, ['merge-base', '--is-ancestor', m.branch, 'HEAD']).ok) git(cwd, ['branch', '-D', m.branch]);
+    else kept.push(m.branch);
+  }
+  return kept;
+}
+
 /** @returns {{stop?: {reason, detail}}} */
 function runPlansInWorktrees(cwd, unit, host, groups, ctx) {
-  const os = require('os');
-  const { shadowMergePreflight } = require('./worktree.cjs');
   for (const group of groups) {
     const made = [];
-    try {
-      for (const plan of group) {
-        const branch = `pan/autodev-p${unit.phase}-${plan}-${crypto.randomBytes(2).toString('hex')}`;
-        const dir = path.join(os.tmpdir(), `pan-autodev-wt-${crypto.randomBytes(4).toString('hex')}`);
-        const add = git(cwd, ['worktree', 'add', '-b', branch, dir, 'HEAD']);
-        if (!add.ok) return { stop: { reason: 'human_needed', detail: `could not create a worktree for plan ${plan}: ${add.err}` } };
-        made.push({ plan, branch, dir });
-        const u = { action: 'execute', phase: unit.phase, plan, command: `/pan:exec-phase ${unit.phase} --plan ${plan}`, quality: !!ctx.opts.quality };
-        const seq = ctx.nextSeq();
-        ctx.append({ seq, attempt: 1, status: 'started', unit: u, host, worktree: branch, start_sha: gitHead(dir) });
-        const res = executeUnit(dir, u, host, ctx.opts);
-        // Whatever the session left uncommitted belongs to its plan.
-        if (git(dir, ['status', '--porcelain']).out) { git(dir, ['add', '-A']); git(dir, ['commit', '-q', '-m', `autodev: plan ${plan} (uncommitted work)`]); }
-        ctx.append({ seq, attempt: 1, status: 'finished', unit: u, host, worktree: branch, ...res, end_sha: gitHead(dir), snapshot_after: snapshotHash(dir) });
-        if (res.exit !== 0) return { stop: { reason: 'human_needed', detail: `plan ${plan} failed in its worktree (exit ${res.exit}); the branch ${branch} keeps its work` }, keep: branch };
-      }
-      const pf = shadowMergePreflight(cwd, { base: 'HEAD', branches: made.map((m) => m.branch) });
-      if (pf.verdict && !['clean', 'no_test'].includes(pf.verdict)) {
-        return { stop: { reason: 'human_needed', detail: `the merge preflight for plans ${group.join(', ')} says ${pf.verdict}${pf.conflict ? ` (${pf.conflict.files.join(', ')})` : ''}` } };
-      }
-      for (const m of made) {
-        const merged = git(cwd, ['merge', '--no-ff', '--no-edit', m.branch]);
-        if (!merged.ok) { git(cwd, ['merge', '--abort']); return { stop: { reason: 'human_needed', detail: `merging plan ${m.plan} back conflicted: ${merged.err.slice(0, 200)}` } }; }
-      }
-    } finally {
-      for (const m of made) {
-        git(cwd, ['worktree', 'remove', '--force', m.dir]);
-        try { fs.rmSync(m.dir, { recursive: true, force: true }); } catch {}
-        git(cwd, ['branch', '-D', m.branch]);
-      }
-      git(cwd, ['worktree', 'prune']);
+    let r;
+    let kept = [];
+    try { r = runPlanGroup(cwd, unit, host, group, made, ctx); } finally { kept = releaseWorktrees(cwd, made); }
+    if (r.stop) {
+      if (kept.length) r.stop.detail += `; unmerged work is kept on ${kept.join(', ')}`;
+      return r;
     }
+  }
+  return {};
+}
+
+/** Run one group's plans, each in a worktree pushed onto `made`, and merge them back. */
+function runPlanGroup(cwd, unit, host, group, made, ctx) {
+  const os = require('os');
+  const { shadowMergePreflight } = require('./worktree.cjs');
+  for (const plan of group) {
+    const branch = `pan/autodev-p${unit.phase}-${plan}-${crypto.randomBytes(2).toString('hex')}`;
+    const dir = path.join(os.tmpdir(), `pan-autodev-wt-${crypto.randomBytes(4).toString('hex')}`);
+    const add = git(cwd, ['worktree', 'add', '-b', branch, dir, 'HEAD']);
+    if (!add.ok) return { stop: { reason: 'human_needed', detail: `could not create a worktree for plan ${plan}: ${add.err}` } };
+    made.push({ plan, branch, dir });
+    const u = { action: 'execute', phase: unit.phase, plan, command: `/pan:exec-phase ${unit.phase} --plan ${plan}`, quality: !!ctx.opts.quality };
+    const seq = ctx.nextSeq();
+    ctx.append({ seq, attempt: 1, status: 'started', unit: u, host, worktree: branch, start_sha: gitHead(dir) });
+    const res = executeUnit(dir, u, host, ctx.opts);
+    // Whatever the session left uncommitted belongs to its plan.
+    if (git(dir, ['status', '--porcelain']).out) { git(dir, ['add', '-A']); git(dir, ['commit', '-q', '-m', `autodev: plan ${plan} (uncommitted work)`]); }
+    ctx.append({ seq, attempt: 1, status: 'finished', unit: u, host, worktree: branch, ...res, end_sha: gitHead(dir), snapshot_after: snapshotHash(dir) });
+    if (res.exit !== 0) return { stop: { reason: 'human_needed', detail: `plan ${plan} failed in its worktree (exit ${res.exit})` } };
+  }
+  const pf = shadowMergePreflight(cwd, { base: 'HEAD', branches: made.map((m) => m.branch) });
+  if (pf.error) return { stop: { reason: 'human_needed', detail: `the merge preflight for plans ${group.join(', ')} could not run: ${pf.reason || pf.error}` } };
+  if (pf.verdict && !['clean', 'no_test'].includes(pf.verdict)) {
+    return { stop: { reason: 'human_needed', detail: `the merge preflight for plans ${group.join(', ')} says ${pf.verdict}${pf.conflict ? ` (${pf.conflict.files.join(', ')})` : ''}` } };
+  }
+  for (const m of made) {
+    const merged = git(cwd, ['merge', '--no-ff', '--no-edit', m.branch]);
+    if (!merged.ok) { git(cwd, ['merge', '--abort']); return { stop: { reason: 'human_needed', detail: `merging plan ${m.plan} back conflicted: ${merged.err.slice(0, 200)}` } }; }
   }
   return {};
 }
@@ -582,15 +607,20 @@ function runAutodevLoop(cwd, opts, claimed) {
   const runFile = path.join(runDir, 'run.json');
   const ledger = path.join(runDir, 'ledger.jsonl');
   let run = readJson(runFile, null);
-  if (!run) {
+  const fresh = !run;
+  if (fresh) {
     run = { id: runId, started: new Date().toISOString(), host: opts.host, limits: { maxUsd: opts.maxUsd ?? null, maxUsdDay: opts.maxUsdDay ?? null, maxTurns: opts.maxTurns ?? null } };
-    const created = store.updateRecord(runFile, () => run, { replaceUnreadable: true });
-    if (created.error) return created;
-    run = created.data;
   }
-  const busy = claimRun(runFile);
-  if (busy) return busy;
-  claimed.file = runFile;
+  const claim = () => {
+    const busy = claimRun(runFile);
+    if (!busy) claimed.file = runFile;
+    return busy;
+  };
+  // An existing run is claimed first: another process may be driving it.
+  if (!fresh) {
+    const busy = claim();
+    if (busy) return busy;
+  }
   const host = opts.host || run.host;
   if (!HOSTS[host] || !HOSTS[host].runner) return { error: 'unsupported_host', reason: `no autonomous adapter for host "${host}"`, hosts: Object.keys(HOSTS).filter((k) => HOSTS[k].runner) };
   const budgetCfg = (readJson(planningPath(cwd, 'config.json'), {}).budget) || {};
@@ -602,6 +632,17 @@ function runAutodevLoop(cwd, opts, claimed) {
   };
   if (limits.maxUsd == null && !opts.execute) {
     return { error: 'budget_required', reason: 'an unattended run spends on the host: pass --max-usd <N> or set budget.max_usd_run in .planning/config.json' };
+  }
+  // Recorded only now: a refused start used to leave a run behind, and focus auto then
+  // refused to start beside it for hours.
+  if (fresh) {
+    const created = store.updateRecord(runFile, () => run, { replaceUnreadable: true });
+    if (created.error) return created;
+    run = created.data;
+  }
+  if (fresh) {
+    const busy = claim();
+    if (busy) return busy;
   }
   if (opts.maxUsd != null || opts.maxUsdDay != null) {
     run.limits = { ...run.limits, maxUsd: limits.maxUsd, maxUsdDay: limits.maxUsdDay, maxTurns: limits.maxTurns };
@@ -727,6 +768,7 @@ function runStatus(cwd, runId) {
   const id = runId || latestRun(cwd);
   if (!id) return { error: 'no_run', reason: 'no autodev run yet' };
   const dir = path.join(autodevDir(cwd), id);
+  if (!fs.existsSync(path.join(dir, 'run.json'))) return { error: 'run_not_found', reason: `no autodev run ${id}` };
   const rows = readRows(path.join(dir, 'ledger.jsonl'));
   const stopped = rows.filter((r) => r.status === 'stopped').pop() || null;
   const pending = pendingUnit(rows);

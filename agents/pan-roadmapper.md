@@ -376,8 +376,8 @@ Total v1: 11 requirements
 ## Step 3: Load Research Context (if exists)
 
 If research/research-summary.md (or an older project's research/summary.md) provided:
-- Extract suggested phase structure from "Implications for Roadmap"
-- Note research flags (which phases need deeper research)
+- Take each row of its Answers table as settled: the "Decision it settles" column says what the phases build on (an older summary may suggest phases under "Implications for Roadmap")
+- Note the answers that start with `unknown`: the phase that depends on one carries its assumption
 - Use as input, not mandate
 
 Research informs phase identification but requirements drive coverage.

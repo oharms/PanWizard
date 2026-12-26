@@ -1,11 +1,32 @@
 {
   "why": "Every model id a target runtime documents as its default, or as the target of a default alias, must price at an exact DEFAULT_RATES row. The calendar staleness check cannot see a default change; tests/documented-default-models.test.cjs turns one into a failing test once the id is recorded here. Update this file whenever a runtime's model documentation changes, citing the page and the date it was read.",
-  "verified_at": "2026-10-03",
+  "verified_at": "2026-12-26",
   "defaults": [
     {
       "runtime": "claude",
+      "id": "claude-opus-5-6",
+      "role": "the target of the opus and best aliases on every provider PAN prices (Claude Code 2.1.354 and later), which is the default tier on Claude plans",
+      "source": "https://code.claude.com/docs/en/model-config",
+      "read": "2026-12-26"
+    },
+    {
+      "runtime": "claude",
+      "id": "claude-sonnet-5-6",
+      "role": "the target of the sonnet alias on every provider (Claude Code 2.1.354 and later)",
+      "source": "https://code.claude.com/docs/en/model-config",
+      "read": "2026-12-26"
+    },
+    {
+      "runtime": "claude",
+      "id": "claude-haiku-5-5",
+      "role": "the target of the haiku alias on the Anthropic API",
+      "source": "https://code.claude.com/docs/en/model-config",
+      "read": "2026-12-26"
+    },
+    {
+      "runtime": "claude",
       "id": "claude-opus-5-5",
-      "role": "the default model on every Claude plan and the Anthropic API, and on Bedrock, Google Cloud and Claude Platform on AWS (Claude Code 2.1.280 and later); also where the opus alias resolves on those providers",
+      "role": "the target of the opus alias before Claude Code 2.1.354, and still run by sessions and settings that name it",
       "source": "https://code.claude.com/docs/en/model-config",
       "read": "2026-10-03"
     },

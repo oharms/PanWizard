@@ -231,6 +231,8 @@ function shadowMergePreflight(cwd, opts = {}) {
   if (!isGitRepo(cwd)) return { error: 'not_git', reason: 'the preflight needs a git repository' };
   const base = opts.base || 'HEAD';
   const branches = (opts.branches || []).filter(Boolean);
+  const missing = branches.filter((b) => execGit(cwd, ['rev-parse', '--verify', '--quiet', `${b}^{commit}`]).exitCode !== 0);
+  if (missing.length) return { error: 'branch_not_found', reason: `no such branch: ${missing.join(', ')}`, missing };
   let test = opts.test;
   if (!test) {
     try { test = require('./test-gate.cjs').detectTestCommand(cwd).command; } catch { test = null; }

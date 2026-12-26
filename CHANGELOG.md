@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The guard reads shell commands.** `hooks/pan-guard.js` now sees the files a command writes through redirects, `tee`, `sed -i`, `cp`, `mv`, heredocs and PowerShell's `Set-Content`, `Add-Content` and `Out-File`. Under `hooks.guard: enforce` a credential or a direct write to PAN's state is denied; the other rules only report a shell write. The Agent Plugins bundle registers the guard for Codex and Copilot.
+- **`/pan:settings` offers the automatic phase budget** and recommends it. Answering the question used to replace `auto` with a fixed amount.
+- **`experiment run` exits 1 unless the run finished** (`status: done`).
+- **`validate health --full` runs the project's own `build` script**, not only PAN's `build:hooks`.
+- **Claude Opus 5.6 and Sonnet 5.6** have rates (Sonnet 5.6's cache reads were priced at twice their cost), and the installer names Opus 5.6.
+
+### Fixed
+
+- **`/pan:autodev --worktrees` no longer deletes unmerged work.** After a failed plan, a red preflight or a merge conflict it deleted every plan's branch, the one its message said was kept included. A branch now goes only once its commits are merged, uncommitted work a hook refused keeps its worktree, and the stop names what was kept. A preflight that could not run stops the merge.
+- **A phase is not shown as ticked because a longer number is** (Phase 1 beside Phase 10), and `[X]` counts as a tick.
+- **Tracks and `--planning-dir`:** `phase add` and `phase insert` report the directory they made; `debug`, the context monitor, `verify mutate` and the test-run tree id use the active planning tree.
+- **The slow-agent report uses each agent's measured time** and no longer charges idle time to whichever agent acted next.
+- **`verify red` and `findings prove` honour `workflow.test_timeout_minutes`.**
+- **Experiments and autodev start Gemini CLI and OpenCode correctly** (`gemini -p <prompt> --approval-mode yolo`, `opencode run --auto <prompt>`).
+- **`autodev run` refused for want of a budget leaves no run behind**, which had blocked focus runs for hours; `autodev status`, `report` and `replay` refuse an unknown run.
+- **A test run is not reused after a quick edit** (Linux and macOS): a same-size change made in the second git wrote its index was missed, so an earlier result could answer for changed code.
+- **`/pan-exec-waves` records review findings as exec-phase does:** minor ones accepted, the rest deferred.
+- **Smaller:** `findings prove` prints its usage instead of crashing; committing unchanged files beside other edits is `nothing_to_commit`; `review-deep analyze` refuses to run on no input; `worktree preflight` names a missing branch; `preview milestone` reads the current milestone; `size phase-plan` removes its plans when the check cannot be recorded; `learnings prune` counts local days; the roadmapper reads the research answers as they are written; the installer's `--help` lists `--skip-warnings` and `--both`.
+- **Docs audited against the code**, every live document.
+
 ## [3.51.0] - 2026-12-23
 
 The rest of the 24 projects' learning reports: a gate record that passes with findings unanswered, or fails to record, is visible; the phase budget follows the project's own phases; test-cadence and agent counts mean what they say; and an update leaves current project files (`.mcp.json`, `AGENTS.md`) alone.

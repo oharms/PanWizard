@@ -16,8 +16,7 @@ const path = require('path');
 const { output, error, toLf } = require('./core.cjs');
 const TG = require('./test-gate.cjs');
 
-const DEBUG_DIR = path.join('.planning', 'debug');
-const RESOLVED_DIR = path.join(DEBUG_DIR, 'resolved');
+const { planningPath, planningRel } = require('./utils.cjs');
 const SLUG_RE = /^[a-z0-9][a-z0-9._-]*$/i;
 const DEFAULT_REPRO_TIMEOUT_MS = 2 * 60 * 1000;
 const STOP = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'when', 'after', 'before', 'from', 'into', 'are', 'was', 'not', 'but', 'its', 'every', 'right']);
@@ -50,9 +49,9 @@ function parseDebugSession(raw) {
 /** Run a session's reproduction. green | red | none (no command recorded). */
 function reproCheck(cwd, slug, opts = {}) {
   if (!slug || !SLUG_RE.test(slug) || slug.includes('..')) return { error: 'invalid_slug', reason: 'a debug session slug is letters, digits, dots, dashes and underscores' };
-  const candidates = [path.join(cwd, DEBUG_DIR, `${slug}.md`), path.join(cwd, RESOLVED_DIR, `${slug}.md`)];
+  const candidates = [planningPath(cwd, 'debug', `${slug}.md`), planningPath(cwd, 'debug', 'resolved', `${slug}.md`)];
   const file = candidates.find((f) => fs.existsSync(f));
-  if (!file) return { error: 'session_not_found', reason: `no .planning/debug/${slug}.md` };
+  if (!file) return { error: 'session_not_found', reason: `no ${planningRel('debug', `${slug}.md`)}` };
   const s = parseDebugSession(fs.readFileSync(file, 'utf8'));
   const command = s.reproduction.command || '';
   const requirement = s.reproduction.requirement || null;
@@ -71,7 +70,7 @@ function tokens(s) {
 /** Rank resolved sessions by overlap with a symptom. */
 function similarCases(cwd, symptom, opts = {}) {
   const want = tokens(symptom);
-  const dir = path.join(cwd, RESOLVED_DIR);
+  const dir = planningPath(cwd, 'debug', 'resolved');
   let files = [];
   try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.md')); } catch { /* none yet */ }
   const cases = [];

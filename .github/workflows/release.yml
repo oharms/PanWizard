@@ -5,9 +5,9 @@ name: Release
 # How to ship a release (full flow: docs/DEVELOPMENT.md → Release Process):
 #   1. Bump `version` in package.json and in .github/plugin/marketplace.json;
 #      turn CHANGELOG's [Unreleased] into the version heading.
-#   2. Commit as `release(x.y.z): summary` on a release/vx.y.z branch, open a
-#      PR to main and merge once the required checks are green.
-#   3. Tag the merge commit: `git tag vx.y.z`.
+#   2. Commit as `release(x.y.z): summary` on a release/vx.y.z branch and
+#      land it on main (`npm run ci:local`, then `npm run land -- <branch>`).
+#   3. Tag the landed commit: `git tag vx.y.z`.
 #   4. Push the tag BY EXPLICIT REFSPEC: `git push origin refs/tags/vx.y.z`.
 #      `git push --follow-tags` silently drops the tag in this repo —
 #      remote.origin.push is pinned to main — and then nothing publishes

@@ -268,11 +268,12 @@ function cmdRoadmapAnalyze(cwd, raw) {
 
     // Check ROADMAP checkbox status for this phase
     const checkboxPattern = new RegExp(
-      `-\\s*\\[(x| )\\]\\s*.*Phase\\s+${escapeRegex(phase.number)}`,
+      // The boundary keeps Phase 1 from matching Phase 10, 1.1 or 1A.
+      `-\\s*\\[(x| )\\]\\s*.*Phase\\s+${escapeRegex(phase.number)}(?![0-9A-Z]|\\.\\d)`,
       'i'
     );
     const checkboxMatch = content.match(checkboxPattern);
-    const roadmapComplete = checkboxMatch ? checkboxMatch[1] === 'x' : false;
+    const roadmapComplete = checkboxMatch ? checkboxMatch[1].toLowerCase() === 'x' : false;
 
     return { ...enriched, roadmap_complete: roadmapComplete };
   });

@@ -288,7 +288,7 @@ describe('context-reads projectDir', () => {
     } finally { fs.rmSync(cfg, { recursive: true, force: true }); }
   });
 
-  test('the folder named after the real path of a linked workspace is found (macOS: /var is /private/var)', () => {
+  test('the folder named after the real path of a linked workspace is found (macOS: /var is /private/var)', (t) => {
     const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pan-lw-link-')));
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-lw-h-'));
     try {
@@ -296,6 +296,8 @@ describe('context-reads projectDir', () => {
       const link = path.join(base, 'link');
       fs.mkdirSync(real);
       fs.symlinkSync(real, link, process.platform === 'win32' ? 'junction' : 'dir');
+      // Windows can refuse to follow a link this process made ("untrusted mount point").
+      try { fs.realpathSync(link); } catch (e) { t.skip(`the OS will not follow this link: ${e.code}`); return; }
       const want = path.join(home, '.claude', 'projects', fs.realpathSync(link).replace(/[^A-Za-z0-9]/g, '-'));
       fs.mkdirSync(want, { recursive: true });
       assert.equal(projectDir(link, home), want);

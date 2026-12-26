@@ -632,7 +632,7 @@ function phaseAdd(cwd, description, opts = {}) {
     padded: paddedNum,
     name: description,
     slug,
-    directory: `.planning/${PHASES_DIR}/${dirName}`,
+    directory: planningRel(PHASES_DIR, dirName),
   };
 }
 
@@ -747,7 +747,7 @@ function cmdPhaseInsert(cwd, afterPhase, description, raw) {
     nested,
     name: description,
     slug,
-    directory: `.planning/${PHASES_DIR}/${dirName}`,
+    directory: planningRel(PHASES_DIR, dirName),
   };
 
   output(result, raw, decimalPhase);

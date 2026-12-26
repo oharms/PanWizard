@@ -20,8 +20,8 @@
  *   node scripts/coverage-gate.cjs --json      machine-readable result
  *
  * Node < 22 lacks the coverage include/exclude flags: the gate reports "skipped"
- * and exits 0 there, so the 18/20 CI jobs stay green and the 22 job carries it.
- * Wired as release-check Gate 9 and as an advisory CI step on the Node 22 job.
+ * and exits 0 there, so older versions are not failed by it.
+ * Wired as release-check Gate 9 and as the `coverage` gate of `npm run ci:local`.
  */
 const fs = require('fs');
 const os = require('os');

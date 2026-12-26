@@ -35,6 +35,7 @@ function latestRun(cwd) {
 function replayRun(cwd, runId) {
   const id = runId || latestRun(cwd);
   if (!id) return { error: 'no_run', reason: 'no autodev run to replay' };
+  if (!fs.existsSync(path.join(runDir(cwd, id), 'run.json'))) return { error: 'run_not_found', reason: `no autodev run ${id}` };
   const box = readRows(path.join(runDir(cwd, id), 'blackbox.jsonl'));
   if (!box.length) return { error: 'no_blackbox', reason: `run ${id} has no blackbox.jsonl` };
   const norm = (d) => (d ? { reason: d.reason, detail: d.detail } : null);
@@ -80,6 +81,7 @@ function buildDossier(cwd, runId) {
   const id = runId || latestRun(cwd);
   if (!id) return { error: 'no_run', reason: 'no autodev run to report' };
   const dir = runDir(cwd, id);
+  if (!fs.existsSync(path.join(dir, 'run.json'))) return { error: 'run_not_found', reason: `no autodev run ${id}` };
   let run = {};
   try { run = JSON.parse(fs.readFileSync(path.join(dir, 'run.json'), 'utf8')); } catch {}
   const rows = readRows(path.join(dir, 'ledger.jsonl'));

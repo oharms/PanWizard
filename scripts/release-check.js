@@ -8,7 +8,7 @@
  *   1. build:hooks      — hook scripts copy/build cleanly
  *   2. test:all         — full test suite (unit + scenario) passes
  *   3. npm audit        — no known vulnerabilities in production deps
- *                         (we have zero runtime deps, but the dev-deps are checked)
+ *                         (runtime dependencies only: --omit=dev; PAN has none today)
  *   4. doc-lint counts  — no drift-prone count violations in user-facing docs
  *   5. links validate   — doc↔code link graph resolves (no broken references)
  *   6. npm pack dry-run — package builds; size is sane; zero runtime dependencies

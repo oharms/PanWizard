@@ -302,6 +302,11 @@ function cmdReviewDeepAnalyze(cwd, phaseNum, opts, raw) {
   const hardenerContent = opts.hardenerFile ? safeReadFile(resolveAgainstCwd(cwd, opts.hardenerFile)) : '';
   const metaContent = opts.metaFile ? safeReadFile(resolveAgainstCwd(cwd, opts.metaFile)) : '';
   const crossContent = opts.crossFile ? safeReadFile(resolveAgainstCwd(cwd, opts.crossFile)) : '';
+  // An empty merge reads as a clean review: refuse it, as `merge` does.
+  if (!reviewerContent && !hardenerContent && !metaContent && !crossContent) {
+    output({ error: 'No input files provided or readable' }, raw);
+    return;
+  }
   output(mergeReviews(reviewerContent, hardenerContent, metaContent, crossContent), raw);
 }
 

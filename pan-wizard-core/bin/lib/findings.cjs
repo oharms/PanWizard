@@ -37,7 +37,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { output, toPosix, normalizePhaseName, findPhaseInternal, getMilestoneInfo } = require('./core.cjs');
+const { output, error, toPosix, normalizePhaseName, findPhaseInternal, getMilestoneInfo } = require('./core.cjs');
 const { planningPath, planningRel } = require('./utils.cjs');
 const V = require('./verdict.cjs');
 

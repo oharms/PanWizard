@@ -91,6 +91,8 @@ const DEFAULT_RATES = {
   // prefix priced it as Opus 5: cache reads 2.5× high, the rest a quarter high
   // (reality check 2026-09-22, R25). The models overview lists no dated snapshot —
   // from the 4.6 generation on, the dateless id is canonical.
+  // Opus 5.6 (the `opus` alias from Claude Code 2.1.354): the same prices, read 2026-12-26.
+  'claude-opus-5-6':    { input: 4.0,  output: 20.0, cache_read: 0.20, cache_write: 5.0, cache_write_1h: 8.0 },
   'claude-opus-5-5':    { input: 4.0,  output: 20.0, cache_read: 0.20, cache_write: 5.0, cache_write_1h: 8.0 },
   'claude-opus-5':      { input: 5.0,  output: 25.0, cache_read: 0.5,  cache_write: 6.25, cache_write_1h: 10.0 },
   'claude-opus-4-8':    { input: 5.0,  output: 25.0, cache_read: 0.5,  cache_write: 6.25, cache_write_1h: 10.0 },
@@ -108,6 +110,9 @@ const DEFAULT_RATES = {
   // corrected its own figure from $0.20 the same week). Claude Code 2.1.284 points the
   // `sonnet` alias at it on the Anthropic API (model-config, read 2026-10-03). Its own
   // row is what keeps it off Sonnet 5's $0.20 hits through the family prefix.
+  // Sonnet 5.6 (the `sonnet` alias from Claude Code 2.1.354): Sonnet 5.5's prices, read
+  // 2026-12-26. Without the row the prefix priced it as Sonnet 5, cache reads 2x over.
+  'claude-sonnet-5-6':  { input: 2.0,  output: 10.0, cache_read: 0.10, cache_write: 2.50, cache_write_1h: 4.0 },
   'claude-sonnet-5-5':  { input: 2.0,  output: 10.0, cache_read: 0.10, cache_write: 2.50, cache_write_1h: 4.0 },
   'claude-sonnet-5':    { input: 2.0,  output: 10.0, cache_read: 0.20, cache_write: 2.50, cache_write_1h: 4.0 },
   'claude-sonnet-4-6':  { input: 3.0,  output: 15.0, cache_read: 0.3,  cache_write: 3.75, cache_write_1h: 6.0 },

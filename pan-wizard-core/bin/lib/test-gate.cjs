@@ -29,7 +29,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { findPhaseInternal, execGit, output, error, toPosix, safeReadFile } = require('./core.cjs');
-const { planningPath } = require('./utils.cjs');
+const { planningPath, planningRel } = require('./utils.cjs');
 
 const RECORD_VERSION = 1;
 const DEFAULT_TIMEOUT_MS = 15 * 60 * 1000;
@@ -358,12 +358,21 @@ function treeIdOf(cwd) {
   const realIndex = path.resolve(cwd, where.stdout.trim());
   const tmp = path.join(os.tmpdir(), `pan-tree-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.idx`);
   try {
-    if (fs.existsSync(realIndex)) fs.copyFileSync(realIndex, tmp);
+    if (fs.existsSync(realIndex)) {
+      fs.copyFileSync(realIndex, tmp);
+      // The copy keeps the index's time: git re-hashes a file changed in the same second as
+      // the index was written, and a newer copy would hide a same-size edit from it.
+      const at = Math.floor(fs.statSync(realIndex).mtimeMs / 1000);
+      fs.utimesSync(tmp, at, at);
+    }
     const env = { ...process.env, GIT_INDEX_FILE: tmp };
     // ':/' is the whole working tree, wherever in it cwd is.
-    const add = git(['add', '-A', '--', ':/', ':(exclude,top).planning'], env);
+    // `.planning` holds the tracks; --planning-dir can put the active tree elsewhere.
+    const top = git(['rev-parse', '--show-prefix']).stdout.trim();
+    const trees = [...new Set(['.planning', `${top}.planning`, top + planningRel()])];
+    const add = git(['add', '-A', '--', ':/', ...trees.map((t) => `:(exclude,top)${t}`)], env);
     if (add.error || add.status !== 0) return null;
-    const drop = git(['rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', ':(top).planning'], env);
+    const drop = git(['rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', ...trees.map((t) => `:(top)${t}`)], env);
     if (drop.error || drop.status !== 0) return null;
     const w = git(['write-tree'], env);
     return w.error || w.status !== 0 ? null : (w.stdout.trim() || null);

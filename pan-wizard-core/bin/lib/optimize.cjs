@@ -2,9 +2,8 @@
 // optimize.cjs — Circular optimization loop: trace → learn → apply → repeat.
 //
 // Every agent spawn is logged to a trace session. After a build, /pan:learn
-// invokes pan-optimizer to analyze the trace. /pan:learn --optimize apply writes memory
-// entries, config notes, and prompt suggestions back into the project, making
-// the next run smarter.
+// invokes pan-optimizer to analyze the trace. /pan:learn --optimize apply writes config
+// notes and prompt suggestions for a person to act on.
 
 const fs = require('fs');
 const path = require('path');
@@ -647,16 +646,23 @@ function analyzeEvents(events, sessionMeta) {
     timing.session_duration_human = _msToHuman(timing.session_duration_ms);
   }
 
-  // Per-agent intervals: time between consecutive events of the same agent
+  // Per agent: the measured spawn durations, else the time between consecutive events
+  // of that same agent. A gap is never charged across agents: that blamed whoever
+  // acted next for the idle time before it.
   const agentIntervals = {};
   // An interrupt belongs to no agent, so it must not split an agent's interval in two.
   const sorted = [...events].filter(e => e.ts && e.type !== 'interrupt').sort((a, b) => a.ts.localeCompare(b.ts));
-  for (let i = 1; i < sorted.length; i++) {
-    const gap = new Date(sorted[i].ts) - new Date(sorted[i - 1].ts);
-    const agent = sorted[i].agent || 'unknown';
-    if (!agentIntervals[agent]) agentIntervals[agent] = [];
-    agentIntervals[agent].push(gap);
+  const lastTs = {};
+  for (const e of sorted) {
+    const agent = e.agent || 'unknown';
+    if (lastTs[agent]) (agentIntervals[agent] = agentIntervals[agent] || []).push(new Date(e.ts) - new Date(lastTs[agent]));
+    lastTs[agent] = e.ts;
   }
+  const measured = {};
+  for (const e of completions) {
+    if (Number(e.context.duration_ms) > 0) (measured[e.agent || 'unknown'] = measured[e.agent || 'unknown'] || []).push(Number(e.context.duration_ms));
+  }
+  Object.assign(agentIntervals, measured);
 
   // Slow-agent detection: flag agents whose avg interval exceeds 3 minutes
   const slowAgents = [];
