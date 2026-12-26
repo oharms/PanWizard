@@ -2,13 +2,15 @@
 
 Everything about getting PAN into a project, keeping it current, and taking it out again. For the workflow itself, see the [User Guide](USER-GUIDE.md).
 
+PAN needs Node.js 18 or later.
+
 ## Interactive install
 
 ```bash
 npx pan-wizard@latest
 ```
 
-The installer prompts you to choose the **runtime**: Claude Code, OpenCode, Gemini, Codex, Copilot CLI, or all. Location is not prompted: it defaults to the current project (`--local`). To install into your home config directory instead, pass `--global` with a runtime flag, such as `--claude --global`. `--global` alone skips the runtime prompt and installs Claude Code.
+The installer prompts you to choose the **runtime**: Claude Code, OpenCode, Gemini, Codex, Copilot CLI, or all. Location is not prompted: it defaults to the current project (`--local`). To install into your home config directory instead, pass `--global` with a runtime flag, such as `--claude --global`. `--global` alone skips the runtime prompt and installs Claude Code. With no flags and no terminal to prompt in (a CI job, a pipe), the installer installs Claude Code into the current project.
 
 Verify with:
 
@@ -46,12 +48,14 @@ npx pan-wizard --copilot --local   # Install to ./.github/
 npx pan-wizard --all --global      # Install to all directories
 ```
 
-Use `--global` (`-g`) to install into your home config directory; `--local` (`-l`) is the default and may be omitted, except with `--uninstall`, which needs `--global` or `--local`. Use `--claude`, `--opencode`, `--gemini`, `--codex`, `--copilot`, or `--all` to skip the runtime prompt.
+Use `--global` (`-g`) to install into your home config directory; `--local` (`-l`) is the default and may be omitted, except with `--uninstall`, which needs `--global` or `--local`. Use `--claude`, `--opencode`, `--gemini`, `--codex`, `--copilot`, or `--all` to skip the runtime prompt. `-u` is short for `--uninstall`, `-c` for `--config-dir` and `-h` for `--help`.
+
+Two more flags: `--force-statusline` replaces a status line you already have (without it, a non-interactive install keeps yours), and `--skip-warnings` leaves out the closing advice about your default model, Gemini CLI and Codex project trust.
 
 ### What a local install writes outside the runtime directory
 
 - a marker-fenced PAN section in the project's `AGENTS.md`, with a short table of which PAN command a plain request belongs to (`instructions.routing`);
-- for Gemini CLI, `AGENTS.md` added to `context.fileName` in `.gemini/settings.json` so Gemini loads it;
+- for Gemini CLI, `AGENTS.md` added to `context.fileName` in `.gemini/settings.json` (inside its runtime directory, but a file you may own) so Gemini loads it;
 - for Claude Code, a marker-fenced block in `CLAUDE.md` (the `@AGENTS.md` import, and compact instructions that keep PAN's position through compaction) and a `pan` MCP server in `.mcp.json`;
 - for Codex or `--unified-skills`, the shared `.agents/` tree (skills, plus a shared core under `--unified-skills`);
 - a `<runtime dir>/pan-local-patches/` line in `.gitignore` under a `# PAN Wizard` comment, so the update backups are never committed (a missing `.gitignore` is created only in a git repository; uninstall deletes it again when PAN's line was all it held and git does not track it).

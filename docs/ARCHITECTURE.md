@@ -215,7 +215,7 @@ Most commands do no heavy work directly: their substantive logic lives in workfl
 | **Session & Progress** | progress, quick, pause, resume |
 | **Milestone** | milestone-new, milestone-done (`--cleanup`), milestone-audit (`--gaps`) |
 | **Focus** | focus-auto (`--step scan\|plan\|exec\|drift`), focus-docs (`--sync`), focus-design |
-| **System** | help, health, settings (`--profile`), update, debug, todo-add, todo-check, feedback |
+| **System** | help, health, settings (`--profile`), local, update, debug, todo-add, todo-check, feedback |
 | **Deployment** | retro |
 | **Community** | patches |
 | **Spec B v2** | cost, preview, review-deep, knowledge, what-if |
@@ -225,7 +225,7 @@ Most commands do no heavy work directly: their substantive logic lives in workfl
 
 ### Command-Only Files (No Workflow)
 
-These commands are self-contained in their `.md` file and do not delegate to a separate workflow; so are `army`, `autodev`, `cost`, `experiment`, `feedback`, `git`, `hud`, `hygiene`, `knowledge`, `links`, `preview`, `report`, `review-deep` and `what-if`, none of which references a workflow file (`autodev` runs `pan-tools autodev`, whose lean execute unit reads `exec-lean.md` in its own session):
+These commands are self-contained in their `.md` file and do not delegate to a separate workflow; so are `army`, `autodev`, `cost`, `experiment`, `feedback`, `git`, `hud`, `hygiene`, `knowledge`, `links`, `local`, `preview`, `report`, `review-deep` and `what-if`, none of which references a workflow file (`autodev` runs `pan-tools autodev`, whose lean execute unit reads `exec-lean.md` in its own session):
 
 | Command | Reason |
 |---------|--------|
@@ -328,7 +328,7 @@ For deep dives on each agent's inputs, outputs, behaviors, and unique features, 
 **Location:** `pan-wizard-core/bin/lib/*.cjs`
 **CLI entry:** `pan-wizard-core/bin/pan-tools.cjs`
 
-The Node.js runtime layer. Zero external dependencies — only Node.js built-in modules (`fs`, `path`, `child_process`, `os`, `crypto`, `readline` for `merge confirm`'s terminal prompt, and `http`/`https` for `delegate`'s local model endpoint; the CLI entry also loads `module` to turn on Node's compile cache). Commands and workflows call `pan-tools.cjs` via bash and parse JSON output.
+The Node.js runtime layer. Zero external dependencies — only Node.js built-in modules (`fs`, `path`, `child_process`, `os`, `crypto`, `readline` for `merge confirm`'s terminal prompt, `vm` for the plan-structure check that a `node -e` verify command parses, and `http`/`https` for `delegate`'s local model endpoint; the CLI entry also loads `module` to turn on Node's compile cache). Commands and workflows call `pan-tools.cjs` via bash and parse JSON output.
 
 ### CLI Interface
 
@@ -351,14 +351,14 @@ The dispatcher in `pan-tools.cjs` routes top-level commands (plus `init` sub-cas
 | **Frontmatter** | `frontmatter get`, `frontmatter set`, `frontmatter merge`, `frontmatter validate` |
 | **Template** | `template select`, `template fill` |
 | **Scaffold** | `scaffold context`, `scaffold uat`, `scaffold verification`, `scaffold phase-dir` |
-| **Verify** | `verify plan-structure`, `verify phase-completeness`, `verify references`, `verify commits`, `verify artifacts`, `verify key-links`, `verify reconcile`, `verify stubs`, `verify scope`, `verify stale`, `verify plan-set`, `verify test-integrity`, `verify red`, `verify mutate`, `verify review-focus`, `verify decisions`, `verify gates`, `verify requirements`, `verify traceability` |
+| **Verify** | `verify plan-structure`, `verify phase-completeness`, `verify references`, `verify commits`, `verify artifacts`, `verify key-links`, `verify reconcile`, `verify stubs`, `verify scope`, `verify stale`, `verify refresh`, `verify plan-set`, `verify test-integrity`, `verify red`, `verify mutate`, `verify review-focus`, `verify decisions`, `verify gates`, `verify requirements`, `verify traceability` |
 | **Test** | `test run [--phase N] [--baseline] [--rebaseline] [--command <cmd>] [--timeout <ms>] [--fresh]`, `test detect` |
 | **Review / Research** | `review scope <phase>`, `review cross-family <phase>`, `review vote`, `research lint <phase\|path>`, `research check <questions> <research> [--market]` |
 | **Size** (right-sized ceremony) | `size phase <N> [--quality] [--full]`, `size task "<description>" \| --file <path>`, `size phase-plan <N>`, `size quick-plan --out <file> [--num N] "<description>"`, `size plan-check <N>` |
 | **Delegate** (ADR-0053) | `delegate status`, `delegate run`, `delegate setup`, `delegate attribute` |
 | **Validate** | `validate consistency`, `validate health`, `validate deployment` |
 | **Init** | `init execute-phase`, `init plan-phase`, `init new-project`, `init quick`, `init progress` (compound commands for each major workflow) |
-| **Milestone** | `milestone complete`, `requirements mark-complete` |
+| **Milestone** | `milestone complete`, `requirements mark-complete`, `requirements reopen` |
 | **Focus** | `focus scan`, `focus plan`, `focus sync`, `focus exec`, `focus auto`, `focus route`, `focus open`, `focus close`, `focus design`, `focus classify-stages`, `focus reflection` |
 | **Memory** (E-4) | `memory read`, `memory append`, `memory list`, `memory compact`, `memory select`, `memory record`, `memory prune`, `memory budget`, `memory optimize`, `memory rebuild` |
 | **Cache** (E-1) | `cache prime [--summary]` |
@@ -382,8 +382,10 @@ The dispatcher in `pan-tools.cjs` routes top-level commands (plus `init` sub-cas
 | **Operations** | `preflight`, `dashboard`, `learnings extract`, `learnings list`, `learnings prune`, `deps validate` |
 | **Learnings & lint** | `learn promote/unpromote/list-promoted/build-index/topics-for/lint`, `skills index/align`, `hygiene scan/clean`, `links validate`, `doc-lint` |
 | **Autonomy** | `autodev run`, `autodev resume`, `autodev status`, `autodev report`, `autodev replay`, `next-action`, `worktree preflight` |
-| **UAT / Debug / Merge** | `uat record`, `uat status`, `debug repro`, `debug similar`, `merge request`, `merge confirm` |
-| **Utility** | `resolve-model`, `models check`, `generate-slug`, `current-timestamp`, `context-budget`, `websearch`, `progress`, `todo`, `version` |
+| **Durable state** (ADR-0052) | `pause open`, `pause answer`, `pause list`, `pause cancel`, `journal step`, `journal show`, `journal resume-point` |
+| **Experiment** | `experiment new/list/manifest/run/status/stop/harvest/prune` |
+| **UAT / Debug / Merge** | `uat record`, `uat status`, `uat evidence`, `debug repro`, `debug similar`, `merge request`, `merge confirm` |
+| **Utility** | `resolve-model`, `models check`, `generate-slug`, `current-timestamp`, `context-budget`, `websearch`, `progress`, `todo`, `feedback`, `find-phase`, `phase-plan-index`, `version` |
 
 ### Module Inventory
 
@@ -394,12 +396,12 @@ The dispatcher in `pan-tools.cjs` routes top-level commands (plus `init` sub-cas
 | `utils.cjs` | Shared utilities: `readJsonFile()`, `planningPath()`, `listPhaseDirs()`, `filterPlanFiles()`, `filterSummaryFiles()`, `classifyPhaseStatus()`, `planningRel()` |
 | `frontmatter.cjs` | YAML-like frontmatter CRUD: `extractFrontmatter()`, `patchFrontmatter()` (in-place key edits, used for state.md), `reconstructFrontmatter()`, get/set/merge/validate |
 | `config.cjs` | Config CRUD: create default `config.json`, get/set with dot-notation paths (e.g., `workflow.auto_advance`), standards catalog (list, select, remove, status, recommend, phase-track, tools) |
-| `state.cjs` | state.md operations: load, get, update, patch, json output (`state load` and `state json` carry `contract: "1.0"`, `STATE_CONTRACT` in constants.cjs, as `progress` JSON does), `readStateSafe()`, frontmatter sync; writes serialize through lock.cjs (ADR-0030) |
+| `state.cjs` | state.md operations: load, get, update, patch, json output (`state load` and `state json` carry `contract: "1.0"`, `STATE_CONTRACT` in constants.cjs, as `progress` JSON does), `readStateSafe()`, frontmatter sync; writes serialize through store.cjs, under lock.cjs's lock (ADR-0030) |
 | `lock.cjs` | Advisory file locking (`withFileLock`, stale-steal) + atomic temp-rename writes (`writeFileAtomic`) for .planning/ concurrency (ADR-0030). Holds are re-entrant within a process (re-entry checks the lock file still names this process) and released at exit (`holdLock`); `strict` callers do not run their section on timeout (7 s, `PAN_LOCK_WAIT_MS` in tests). A lock is stale only when it is over 10 s old and its holder (`<pid>@<host>` in the file) is gone, so a live command keeps its lock however long it runs. Lock files live outside the project, in a per-user `pan-locks-<user>/` under the system temp directory, named by a hash of the guarded file's real directory and name (`lockPathFor`) |
 | `store.cjs` | One write path for orchestration files: `updateRecord` (JSON records, read inside the lock, `_rev` incremented, `expectRev` compare-and-swap, strict), `updateText` (markdown, `expectHash` on the raw bytes), `appendLine` (JSONL with `seq`), `reserveDir` (numbered directories claimed under a lock), `locked` (a writer that reads and writes planning markdown in one place holds the file's lock from read to write: `withState`, `compactState`, `compactRoadmap`, the memory optimiser), and `lockCommand`, which the dispatcher calls for the writing subcommands whose read and write sit in separate functions (`COMMAND_LOCKS`; `concurrency.strict` turns a timeout into `lock_timeout`). `updateRecord`'s `transition` option checks a status change against transitions.cjs inside the lock; `replaceUnreadable` lets a whole-record writer move an unparseable file aside and replace it |
 | `transitions.cjs` | The declared state machine of each entity PAN writes a status for: `focus.run` (auto-run.json), `plan.step` (a journal step), `pause` (a typed pause), `autodev.run` (run.json), `merge.request` (merge-gate approvals) and `phase` (the disk status next-action routes on), plus the Quick Tasks status values. `checkTransition` / `checkRecord` return `illegal_transition` or `unknown_state` with the `allowed` states; only a change of status is checked, and a record with a new identity starts over |
 | `journal.cjs` | The step journal a plan resumes from: `<plan>-journal.jsonl` beside each plan (and each focus cycle's plan), one line per step event appended through `store.appendLine`. `resumePoint` returns the first task whose latest event is not `completed` with an artifact that still checks out (a commit reachable from HEAD, or a file with the recorded hash), so a stale line makes PAN redo a step, never skip one. A task commit is evidence on its own: a `PAN-Step: <plan>/task-N` line in its message counts while the commit is reachable from HEAD and not reverted (`trailerIndex`: two `git log` calls over HEAD's newest 1000 commits per process and HEAD, the second reading only commits with a `PAN-Step` or revert line; a failed scan is reported as `trailer_scan_failed`), so a plan with no journal line for a task, or no journal file, still resumes after it. A journal row that re-started, failed, paused or forced the step after that commit wins. `open_work` carries it as `resume_at` |
-| `pause.cjs` | Typed pauses for a person's answer: `.planning/pauses/<id>.json` with the question, what answer it `expects`, and `status` (open, answered, expired, cancelled; the `pause` table). `openPause` (a checkpoint, a plan-check override, an autodev `human_needed` stop), `answerPause` (checked against `expects` inside the lock; a second answer is refused), `cancelPause`, `listPauses`, and `pauseNextStep`, which next-action asks before focus and phase routing. Expiry: `orchestration.pause_ttl_hours` |
+| `pause.cjs` | Typed pauses for a person's answer: `.planning/pauses/<id>.json` with the question, what answer it `expects`, and `status` (open, answered, expired, cancelled; the `pause` table). `openPause` (a checkpoint, a plan-check override, a spec conflict, an autodev `human_needed` stop), `answerPause` (checked against `expects` inside the lock; a second answer is refused), `cancelPause`, `listPauses`, and `pauseNextStep`, which next-action asks before focus and phase routing. Expiry: `orchestration.pause_ttl_hours` |
 | `pause-schema.cjs` | The small language a pause's `expects` is written in (`enum` with optional per-value notes, `string`, `boolean`, a flat `object`) and the validator that checks an answer against it |
 | `init.cjs` | Compound init commands: bootstrap all file paths and config for execute-phase, plan-phase, progress, phase-op, and the other major workflows |
 | `phase.cjs` | Phase CRUD facade: list, add, insert (decimal numbering), complete, next-decimal; re-exports phase-remove.cjs |
@@ -439,9 +441,9 @@ The dispatcher in `pan-tools.cjs` routes top-level commands (plus `init` sub-cas
 | `campaign.cjs` | **(ADR-0034)** Scheduled self-resuming campaigns: `parseCadence`, `writeSchedule`/`readSchedule`, `isRunDue` (enabled/paused/budget/next-due), `recordRun` (advance next-due + per-day spend), `isDreamDue`. Descriptor at `.planning/orchestration/schedule.json`. PAN owns the due-check; the host scheduler fires `/pan:army --continue`. Never relaxes the human merge gate. |
 | `hud.cjs` | **(ADR-0035)** Single-page HTML army + project dashboard. `collectHudData` (pure: aggregates state.md, roadmap/phases, squad registry, campaign schedule, army worktrees, cost ledger, requirements, verification, git log), `renderHud` (self-contained HTML — no server/network/external assets), `cmdHud`. A read-only **view**: owns no state, writes only its HTML file (`.planning/hud.html`, or the `--out` path). Army-only panels degrade gracefully when no campaign/worktrees exist. Reads `squads.cjs` + `campaign.cjs` + `worktree.cjs` + `cost.cjs`, and `focus.cjs` lazily for the focus activity. |
 | `skill-align.cjs` | **(ADR-0038)** Skill-Aligned Decomposition pass. `buildSkillIndex(root)` walks commands/templates/references + learnings topics on the fly (nothing persisted); `alignTasks(root, tasks, opts)` scores draft planner tasks via `scoreRelevance` (glue-word stop-list, capped scoring head) and returns per-task top-k matches plus a deduped, token-budgeted `vocabulary` hint list with explicit `dropped` overflow. Advisory + fail-open: missing roots are skipped and reported. Used by `pan-planner`'s `skill_alignment` step. `cmdSkillsIndex` / `cmdSkillsAlign`. |
-| `hygiene.cjs` | Project cleanup + version alignment. `scanHygiene` runs the checks named by its finding ids: `version-alignment` (per-runtime manifest version vs latest, untracked installs), `legacy-filenames`, `tmp-orphans`, `memory-bloat`, `memory-stale` (entries `memory select` leaves out: cited code gone, or unused past the expiry window — fix `prune-memory`), `memory-format` (an `info` finding for a memory file with no `## Entries` list, which is never loaded), `host-memory` (read-only, once per project: Claude Code's auto-memory index past its 200-line / 25 KB session-start load limit, or holding content where a pointer belongs; PAN never writes that store, MI-010), `host-memory-routing` (read-only, `info`: a Claude Code memory note that describes doing PAN's work another way, reported by file and rule id, never its text), `codex-hook-trust` (read-only, `warn`: PAN hooks in `.codex/hooks.json` with no `trusted_hash` under their key in the user-level Codex `config.toml`, which Codex skips silently), `poisoned-ledger` (via `cost.cjs isSuspectRecord`, gated on record count *or* token mass), `stale-traces`, `stale-reports`, `cache-context` (cached-context bloat, plus the prompt-cache lifetime recommendation — `info`, raised to `warn` once the re-written tokens reach context-budget.cjs's `TTL_WARN_TOKENS`), `planning-fragment`, `foreign-planning-tree` (via `foreign-planning.cjs` — a tree that belongs to another tool gets that one warning and no per-tree checks), and `shared-planning-tree` (an `info` finding for a tree another tool writes into beside PAN; the per-tree checks still run). `cleanHygiene` applies only the safe subset (case-hop renames, orphan deletion, `compactMemory`, `pruneMemory` (archive-first), `state compact` and `roadmap compact` (history-first), ledger quarantine-by-rename, pruning of old trace sessions and optimization reports) — dry-run by default, `--apply` to execute; installer re-runs and fragment removal always stay manual. `cmdHygieneScan` / `cmdHygieneClean`. |
+| `hygiene.cjs` | Project cleanup + version alignment. `scanHygiene` runs the checks named by its finding ids: `version-alignment` (per-runtime manifest version vs latest, untracked installs), `legacy-filenames`, `tmp-orphans`, `memory-bloat`, `memory-stale` (entries `memory select` leaves out: cited code gone, or unused past the expiry window — fix `prune-memory`), `memory-format` (an `info` finding for a memory file with no `## Entries` list, which is never loaded), `host-memory` (read-only, once per project: Claude Code's auto-memory index past its 200-line / 25 KB session-start load limit, or holding content where a pointer belongs; PAN never writes that store, MI-010), `host-memory-routing` (read-only, `info`: a Claude Code memory note that describes doing PAN's work another way, reported by file and rule id, never its text), `codex-hook-trust` (read-only, `warn`: PAN hooks in `.codex/hooks.json` with no `trusted_hash` under their key in the user-level Codex `config.toml`, which Codex skips silently), `poisoned-ledger` (via `cost.cjs isSuspectRecord`, gated on record count *or* token mass), `stale-traces`, `stale-reports`, `open-task-stale`, `focus-stale-run`, `pause-open-stale` (a pause open for a week), `journal-abandoned` (a plan whose journal stopped a day ago with no summary), `trailer-scan-failed` (`PAN-Step` commits could not be read), `phase-state` (every open phase the phase gate would refuse, or that is ready to complete, with its next command), `cache-context` (cached-context bloat, plus the prompt-cache lifetime recommendation — `info`, raised to `warn` once the re-written tokens reach context-budget.cjs's `TTL_WARN_TOKENS`), `planning-fragment`, `foreign-planning-tree` (via `foreign-planning.cjs` — a tree that belongs to another tool gets that one warning and no per-tree checks), and `shared-planning-tree` (an `info` finding for a tree another tool writes into beside PAN; the per-tree checks still run). `cleanHygiene` applies only the safe subset (case-hop renames, orphan deletion, `compactMemory`, `pruneMemory` (archive-first), `state compact` and `roadmap compact` (history-first), ledger quarantine-by-rename, pruning of old trace sessions and optimization reports) — dry-run by default, `--apply` to execute; installer re-runs and fragment removal always stay manual. `cmdHygieneScan` / `cmdHygieneClean`. |
 | `phase-report.cjs` | Per-phase graphical HTML report + project-level timeline index (`pan-tools report phase <N>` \| `index` \| `all`). Three layers mirroring hud.cjs: `collectPhaseData`/`collectIndexData` (pure `.planning/` reads), `renderPhaseHtml`/`renderIndexHtml` (pure self-contained docs), `cmdReport` and `renderAllToDisk` (the regeneration `report all` and focus-auto's checkpoint run) as the only side-effecting layer. Reuses hud.cjs's rendering foundation verbatim so both surfaces render identically. |
-| `agents-md.cjs` | AGENTS.md universal rules layer (ADR-0028 Phase 3). Single source of truth for the marker-fenced PAN section and PAN's `CLAUDE.md` block: the `@AGENTS.md` import plus a `# Compact instructions` section that tells Claude Code's compaction summary what to keep for PAN work to resume (an older import-only block is updated in place); lives under the core so the installer AND an installed `memory rebuild` regenerate byte-identical content. User content outside the markers is never touched. It also holds the routing table (`ROUTES`, which must match the `route:` frontmatter of the routed commands; tests/project-memory-routing.test.cjs) and the `instructions.routing` modes: `off`, `advisory` (default), `exclusive`. |
+| `agents-md.cjs` | AGENTS.md universal rules layer (ADR-0028 Phase 3). Single source of truth for the marker-fenced PAN section and PAN's `CLAUDE.md` block: the `@AGENTS.md` import plus a `# Compact instructions` section that tells Claude Code's compaction summary what to keep for PAN work to resume (an older import-only block is updated in place); lives under the core so the installer AND an installed `memory rebuild` regenerate byte-identical content. User content outside the markers is never touched. It also holds the routing table (`ROUTES`, which must match the `route:` frontmatter of the routed commands; tests/project-memory-routing.test.cjs) and the `instructions.routing` modes: `off` (default), `advisory`, `exclusive`. |
 | `memory-rebuild.cjs` | `memory rebuild [--apply] [--only agents-md]` (dry-run by default; refuses inside the source repo): regenerates the derived tools memory — the marker-fenced PAN section of `AGENTS.md` in the project's routing mode, the `CLAUDE.md` `@AGENTS.md` bridge when a Claude install is visible (in the project, or a global one), and `state.md`'s position keys, patched in place from its body with comments and unknown keys kept (a stacked-frontmatter `state.md` is reported as refused) — and warns on directive-like lines in `AGENTS.md`/`CLAUDE.md` (ADR-0040). |
 | `memory-optimize.cjs` | Memory compaction and the quarantine path for entries carrying injected directives (ADR-0040). |
 | `suggest.cjs` | **(2026-08)** "Did you mean" corrections for an unknown command. PURE. `buildSubcommandIndex()` parses the dispatcher's own `Unknown <group> subcommand. Available:` strings (and the `Unknown init workflow:` / `<group> subcommand required. Available:` variants) — load-bearing text a user sees, so it cannot rot quietly — and `suggestCommand()` resolves a namespace miss (`trace` → `pan-tools optimize trace`) or a near-miss typo. Runs on the ERROR PATH ONLY, so a healthy invocation pays nothing, and fails open to the plain message. |
@@ -453,28 +455,29 @@ The dispatcher in `pan-tools.cjs` routes top-level commands (plus `init` sub-cas
 | `findings.cjs` | **(evidence loop, ADR-0049)** The findings ledger `.planning/findings.jsonl` (verdict, finding and disposition rows; append-only; folded on read). `recordVerdict()` is idempotent per artifact, numbers attempts per agent and phase, closes earlier findings only on evidence (a judge's `resolved` answer or a passing code fact, never silence), keeps a reworded finding's id, and logs `verdict_*` / `verdict_retry` trace events. Learned suppressions: a dismissed finding is filtered on re-report while its file is unchanged (scoped to its phase, or to any phase once the same judge dismissed it in two phases), and retires when the file changes; security findings (any `pan-hardener` finding, or a security term in the summary), logic findings (`defect`, `contradicts`, `missing`, `partial`) and findings with no file are never suppressed. Also `disposeFindings()` (reason required for deferred, dismissed and decision), `listFindings()` and `findingsDebt()` (milestone-audit's tech debt). Backs `findings record/list/dispose/debt/suppressions` and `pan://findings`. |
 | `plan-lint.cjs` | **(program P2, P4)** Plan intent checked in code. `verify review-focus <phase>`: every plan has a `## Review Focus` with at most five items, each naming a task and a test, or one `None — <reason>` line. `verify decisions <phase>`: a plan citing a `DD-N` id the phase design does not record, and a recorded decision no plan cites, are flagged; a design from before ids is `legacy` (a warning). `verify gates <phase>`: a task's `<verify>` command that already passes before any work is flagged. |
 | `research-lint.cjs` | **(program P3)** `research lint <phase\|path>`: reads a research file's `## Claims` table. A claim with no source or no valid checked date is an error; one older than its type's freshness window (versions, prices and security 30 days, APIs 90, general claims 180, practices 365) is `stale`. The plan-checker weighs the result. |
-| `usage.cjs` | **(program L9)** `usage`: local census of installed commands and agents against the cost ledger and trace sessions (used, never used, unfinished). Reads `cost.cjs` `readRecords` and the trace sessions' `session.json`; writes nothing. |
+| `usage.cjs` | **(program L9)** `usage`: local census of installed commands and agents against the cost ledger, the command log and the trace sessions (used, never used, unfinished). Reads `cost.cjs` `readRecords`, `.planning/metrics/commands.jsonl`, the trace sessions' `session.json` and the findings ledger's verdicts; writes nothing. |
 | `feedback.cjs` | `feedback`: the shareable learning report (`/pan:feedback`): a closed-vocabulary model of the findings, cost, guard and trace ledgers, test runs, config and usage census; coarsened; rendered with a `pan-feedback/1` block; scanned by `redact.cjs` and refused on any hit. Writes nothing. |
 | `redact.cjs` | Privacy scan for text PAN prints to be shared: rule names for credentials, e-mails, URLs, paths, addresses and project canaries; never the matched text. |
-| `phase-gate.cjs` | **(program V1)** `phase gate <N>`: whether a phase may be marked complete, in code. Refuses (one reason code each) on a plan without a summary, no verification, a failed one (with code facts applied), `human_needed` without a recorded approval, a stale verification, a reconcile contradiction, a failed test gate, open critical/high findings, committed stubs, or a test-integrity violation; what it could not check is listed in `not_checked`. `workflow.phase_gate` is `enforce` by default (also when unset or unrecognised): a refusal stops `phase complete` unless `--force --reason`, which records the override as a decision; `warn` reports the reasons and proceeds. `phase complete`, the native `pan-exec-waves` script and the MCP merge request all use it. |
+| `phase-gate.cjs` | **(program V1)** `phase gate <N>`: whether a phase may be marked complete, in code. Refuses (one reason code each) on a phase with no plans, a plan without a summary, no verification, an unreadable one, a failed one (with code facts applied), `human_needed` without a recorded approval, a stale verification, a reconcile contradiction, a failed test gate, open critical/high findings, committed stubs, or a test-integrity violation; what it could not check is listed in `not_checked`. `phaseStates()` gives the verdict and next command for every open phase (`hygiene scan`, `feedback`). `workflow.phase_gate` is `enforce` by default (also when unset or unrecognised): a refusal stops `phase complete` unless `--force --reason`, which records the override as a decision; `warn` reports the reasons and proceeds. `phase complete`, the native `pan-exec-waves` script and the MCP merge request all use it. |
 | `test-gate.cjs` | **(program V2)** `test run` / `test detect`: the engine runs the project's tests in any language (`workflow.test_command`, else package.json, pytest, go, cargo, Maven, Gradle, make), parses the runner's own output into counts and failing-test ids, and writes `{NN}-test-baseline.json` before execution and `{NN}-test-run.json` after. A failure the baseline already had is pre-existing; a new one is a regression; a suite that did not run is failed, never skipped. The verifier copies its status, reconcile cross-checks it, and the verdict recorder and the phase gate take it as a code fact. On an unchanged working tree (its git tree, `.planning/` and ignored files left out) `test run --phase N` returns the recorded result, passed or failed, with `reused: true` instead of running again; `--fresh` runs anyway. |
 | `mutate.cjs` | **(program V5)** `verify mutate --phase N`: per-language mutation operators (JS/TS, C-family, Python) applied one at a time to the lines the phase changed, in a worktree at HEAD, with a seeded sample, a flake pre-check, and survivors written to `{NN}-mutation.json`. `workflow.mutation_gate`: `report` (default), `off`, `gate` (opt-in: a score below `workflow.mutation_floor`, 0.6, fails). `scripts/mutation-probe.cjs` imports its operator table. |
 | `verify-red.cjs` | **(program V4)** `verify red <phase>`: each test file the phase's plan commits added or changed must fail in a throwaway worktree at the phase's base (the parent of its oldest plan commit) and pass at HEAD; a test that passes at the base is `not_red` (tautological, or testing something the phase did not change). Runs one file at a time through test-gate's `fileCommand`; exports `withWorktree` for the mutation report. |
 | `verify-integrity.cjs` | **(program V3)** `verify test-integrity <phase>`: walks the phase's plan commits and reports a deleted test, a skip or only marker added (JS, Python, Go, Rust, Java), assertions dropped, an assertion edited in a test no plan declares, a rewritten snapshot, or an assertion that cannot fail; a renamed test is a warning. Uses verify-scope's `committedFiles()`. |
 | `verify-plan-set.cjs` | **(program V7)** `verify plan-set <phase>`: the plan checks code can make, before the plan checker runs (requirement coverage, same-wave file overlap, missing, self and future references, cycles, wave gaps). `planCheckStatus()` binds a passing plan check to the plans it checked through the `plans_sha` the recorder stores with every plan-checker verdict; `planDrift()` lists planned files changed since a plan's `planned_commit`. `init execute-phase` carries both as `plan_check` and `plan_drift`. |
-| `verify-scope.cjs` | **(evidence loop)** `scopePhase()`: the files a phase changed (plan commits by subject, plus summary key-files) that its plans did not declare in `files_modified`. The planning tree, lockfiles and PAN's runtime directories are excluded. Backs `verify scope`. `reviewScope()` backs `review scope <phase>`: the changed files with each plan's objective, must_haves and Review Focus, the claimed requirements' text, and `unlisted` files no summary lists, for the reviewer's `<intent>` block. Also `verificationFreshness()`: whether a phase's verification still describes the code (`fresh`, `stale`, `unverified` or `unknown`, from the covered files changed since `verified_commit`), which backs `verify stale` and the per-phase `verification` state in `progress` output. Re-exported by verify.cjs; commands.cjs reads `verificationFreshness` directly. |
+| `verify-scope.cjs` | **(evidence loop)** `scopePhase()`: the files a phase changed (plan commits by subject, plus summary key-files) that its plans did not declare in `files_modified`. The planning tree, lockfiles and PAN's runtime directories are excluded. Backs `verify scope`. `reviewScope()` backs `review scope <phase>`: the changed files with each plan's objective, must_haves and Review Focus, the claimed requirements' text, and `unlisted` files no summary lists, for the reviewer's `<intent>` block. Also `verificationFreshness()`: whether a phase's verification still describes the code (`fresh`, `stale`, `unverified` or `unknown`, from the covered files changed since `verified_commit`), which backs `verify stale` and the per-phase `verification` state in `progress` output, and `refreshVerification()`, which backs `verify refresh`: it moves `verified_commit` to HEAD when every changed line is a comment or blank. Re-exported by verify.cjs; commands.cjs reads `verificationFreshness` directly. |
 | `autodev.cjs` | **(program A1)** `autodev run/resume/status`: the deterministic outer loop — reads `.planning/`, asks `next-action` for the next unit, decides in code whether to stop, runs each unit in a fresh headless host session; ledger and state under `.planning/autodev/`. A fresh run refuses with `focus_active` beside a live focus run or an open focus cycle. A phase `sizing.cjs` sizes lean runs its execute unit in one session through `workflows/exec-lean.md` (`LEAN_WORKFLOW`, `unitPrompt`): the session does the executor's work, then one `pan-reviewer` pass, then the verifier; the cost and trace hooks attribute that session to command `exec-lean`. |
 | `autodev-report.cjs` | **(program A5)** `autodev replay` (re-runs the stop logic over `blackbox.jsonl`) and `autodev report` (`dossier.md`/`dossier.html` beside the ledger). |
 | `failure-class.cjs` | **(program A4)** Classifies a failed autodev unit and routes it: retry with the error tail, fresh restart, tier escalation, quarantine, ask a human, or stop on budget. No CLI surface. |
 | `ci.cjs` | **(program A2)** CI as autodev's oracle: `gh pr checks` (`--ci`), or the project's own `npm run ci:local`/`npm test` (`--ci local`); fix rounds and a breaker. No CLI surface of its own. |
 | `hosts.cjs` | **(program A0)** One table of how PAN runs each host CLI: the autonomous runner argv, the model family, the read-only review argv, the headless harness argv. No CLI surface. |
 | `design-handoff.cjs` | `design paths`, `design handoff`: where `/pan:focus-design` writes its spec, ADR and checker verdict (`docs/specs/` and `docs/decisions/` when the project has both, else `.planning/designs/<slug>/`), and the hand-off of a finished design to a roadmap phase (planned with `--prd <spec>`) or to focus. |
-| `next-action.cjs` | **(program L7)** `next-action`: reads roadmap.md and the phase directories into the MCP orchestrator's snapshot and maps its decision to a command. `nextStep()` (what the verb prints) puts an open focus cycle or a stale focus run first, then the phase router `routeNextAction()`. |
+| `next-action.cjs` | **(program L7)** `next-action`: reads roadmap.md and the phase directories into the MCP orchestrator's snapshot and maps its decision to a command. `nextStep()` (what the verb prints) puts an open pause first, then an open focus cycle or a stale focus run, then the phase router `routeNextAction()`. |
 | `sizing.cjs` | Right-sized ceremony: decides lean or full per phase and quick task (`size phase/task`). A phase is lean when every requirement mapped to it is precisely specified (an acceptance criterion or a named artifact) and there are at most `LEAN_CEILING_FACTOR` (3) × `workflow.lean_max_requirements` (default 5) of them; above `lean_max_requirements` the engine splits the lean phase into plans of at most that many tasks, each in its own wave (`size phase-plan`, `planLeanPhase`). Writes a lean quick task's plan (`size quick-plan`) and checks lean plans in code (`size plan-check`). The `quality` profile, `workflow.ceremony: full`, `--quality` and `--full` keep the full path. |
 | `cross-family.cjs` | **(program R4)** `review cross-family <phase>`: one read-only review on another host's CLI, off unless `workflow.cross_family_review` names a host. |
 | `review-vote.cjs` | **(program R2)** `review vote`: merges k reviewer passes; a finding survives only with a quorum. |
 | `merge.cjs` | **(program L6a)** `merge request` / `merge confirm`: the human merge gate on the CLI; confirm only in an interactive terminal. |
 | `uat.cjs` | **(program L8)** `uat record` / `uat status`: UAT results written through the engine into `{phase}-uat.md`. |
+| `browser-evidence.cjs` | `uat evidence <phase>`: validates the `{phase}-browser-evidence.json` that `pan-ui-prober` writes and says whether UAT would use it (not when `workflow.browser_evidence` is off, or when its commit is not HEAD). `scaffold uat` turns failed, judgment and unchecked behaviours into UAT tests and lists the passed ones under "Machine-checked". |
 | `debug-cases.cjs` | **(program P5)** `debug repro <slug>` / `debug similar "<symptom>"`: a debug session's reproduction as its closing check, and the resolved case base. |
 | `delegate.cjs` | **(ADR-0053)** `delegate status`, `delegate run`, `delegate setup`, `delegate attribute`: local executor offload. Runs a local OpenAI-compatible model's tool loop (`list_files`, `read_file`, `write_file` for the `--allow` files only, `run_verify`, `finish`) confined to the project, records each run under `.planning/delegations/`, and prints the measured `PAN-Delegated` attribution trailer. It never stages or commits. |
 | `open-work.cjs` | `openWork()`: the work started and not finished (unfinished phase plans, open quick tasks and focus cycles, debug sessions, `.continue-here` checkpoints) for `init resume`. Its `in_flight` answer is pinned to the guard's own `workInFlight` by `tests/open-work.test.cjs`, since a hook cannot require core. |
@@ -489,7 +492,7 @@ The dispatcher in `pan-tools.cjs` routes top-level commands (plus `init` sub-cas
 
 Markdown and JSON files that survive context resets. This is the single source of truth for project state.
 
-The tree below shows the core files. Depending on which features a project has used it also carries a phase's `.continue-here.md` (from `/pan:pause`), `learnings.md`, `standards.md`, `state-history.md`, `roadmap-history.md`, `playbook.md`, `hud.html`, `report-index.html`, `report-bundle.html` and the `milestones/`, `memory/`, `bus/`, `metrics/`, `optimization/`, `orchestration/`, `counterfactuals/`, `conversations/`, `reviews/`, `bridge/`, `focus/` and `tracks/` directories.
+The tree below shows the core files. Depending on which features a project has used it also carries a phase's `.continue-here.md` (from `/pan:pause`), `learnings.md`, `standards.md`, `state-history.md`, `roadmap-history.md`, `playbook.md`, `hud.html`, `report-index.html`, `report-bundle.html`, `guard.jsonl` and the `milestones/`, `memory/`, `bus/`, `metrics/`, `optimization/`, `orchestration/`, `counterfactuals/`, `conversations/`, `reviews/`, `pauses/`, `autodev/`, `delegations/`, `designs/`, `focus/` and `tracks/` directories.
 
 ```text
 .planning/
@@ -534,6 +537,8 @@ The tree below shows the core files. Depending on which features a project has u
       XX-plan-check.md  The plan checker's report, saved by plan-phase
       XX-design-check.md  The design checker's report, saved by design-phase
       XX-uat.md         User acceptance test results
+      XX-test-baseline.json, XX-test-run.json  The engine's test runs, before and after execution (`pan-tools test run`)
+      XX-YY-journal.jsonl  Step journal a plan resumes from (`pan-tools journal`)
 ```
 
 ### File Lifecycle
@@ -613,9 +618,9 @@ The shipped hooks (copied to `hooks/dist/` by `npm run build:hooks` — pure Nod
 | `pan-context-monitor.js` | PostToolUse | Reads the bridge file, or the session transcript when no fresh bridge exists (headless `claude -p`, a status line that is not PAN's; a subagent's call reads the subagent's own transcript), and injects a note when the room left before the host compacts is ≤35% (WARNING) or ≤25% (CRITICAL) |
 | `pan-check-update.js` | SessionStart | Background check for PAN updates with caching |
 | `pan-cost-logger.js` | SubagentStop | Appends subagent cost record to `.planning/metrics/tokens.jsonl` (consumed by `/pan:cost`) |
-| `pan-trace-logger.js` | SubagentStop | Appends decision/redundancy events, plus redacted `error`/`tool_error` events for the failed tool calls in a subagent's own transcript (Claude Code), to `.planning/optimization/traces/<session>/trace.jsonl` (consumed by `/pan:learn`, `/pan:learn --optimize`); each `agent_completion` also carries the spawn's tool-call and test-cadence counts (`tool_calls`, `tool_errors`, `test_runs`, `test_ms`, `test_output_chars`, `test_reruns_without_edit`; trace schema v6); auto-creates day-scoped trace session |
+| `pan-trace-logger.js` | SubagentStop; also Interrupt on Claude Code (one `interrupt` event per stopped turn) | Appends decision/redundancy events, plus redacted `error`/`tool_error` events for the failed tool calls in a subagent's own transcript (Claude Code), to `.planning/optimization/traces/<session>/trace.jsonl` (consumed by `/pan:learn`, `/pan:learn --optimize`); each `agent_completion` also carries the spawn's tool-call and test-cadence counts (`tool_calls`, `tool_errors`, `test_runs`, `test_ms`, `test_output_chars`, `test_reruns_without_edit`; trace schema v6); auto-creates day-scoped trace session |
 | `pan-guard.js` | PreToolUse (Gemini CLI: BeforeTool; Copilot CLI: preToolUse) | Reports, or under `hooks.guard: enforce` denies, a credential written into a file, a direct write to PAN's state, a judge writing outside the planning tree and, with `instructions.routing: exclusive`, a write outside the planning tree while no PAN unit of work (phase plan, quick task or focus cycle, debug session) is in flight; reports undeclared test edits (program A7, A7b) |
-| `pan-stop-guard.js` | Stop (Copilot CLI: agentStop; Gemini CLI: AfterAgent) | Blocks a session stop once when the auto-advance chain dropped at a phase boundary (autonomy armed in config, no failure/gaps/blocker in state, roadmap phases unbuilt) and instructs the agent to continue the chain; fail-open, one-shot, escape hatch `workflow.stop_guard: false` — see `docs/HOOKS.md` |
+| `pan-stop-guard.js` | Stop (Copilot CLI: agentStop; Gemini CLI: AfterAgent) | Blocks a session stop once when the auto-advance chain dropped at a phase boundary (autonomy armed in config, no failure/gaps/blocker in state, roadmap phases unbuilt) and instructs the agent to continue the chain; fail-open, one-shot, escape hatch `workflow.stop_guard: false`; also logs each PAN command turn to `.planning/metrics/commands.jsonl`, which `usage` reads — see `docs/HOOKS.md` |
 | `pan-state-reinject.js` | SessionStart, matcher `compact` (Gemini CLI: PreCompress, then AfterTool; Copilot CLI: preCompact, then postToolUse) | After a context compaction, injects the phase, plan, status and stop point from `state.md` as `additionalContext`; on Gemini and Copilot in two steps, a marker before the compaction and the block on the next tool result; silent without work in flight, never writes into the project (the marker sits in the per-user temp directory) — see `docs/HOOKS.md` |
 
 The statusline hook produces metrics; the context monitor consumes them. They communicate through a bridge file (`<os-tmpdir>/pan-hooks-{uid}/claude-ctx-{session_id}.json`, a per-user 0700 dir) to avoid coupling. Where no fresh bridge exists (a headless `claude -p` run renders no status line), the monitor reads the session transcript the hook payload names instead. The two SubagentStop hooks (cost-logger and trace-logger) fire in parallel after every sub-agent completion (recording nothing for Claude Code's own helper agents, which carry no agent type and no transcript) and write to independent log files.
@@ -750,7 +755,7 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   │  LAYER 1: Foundation (no internal deps)
   ├── constants.cjs
   ├── planning-root.cjs   (ADR-0043 — which .planning tree a command acts on)
-  ├── lock.cjs            (ADR-0030 — advisory file locking, used by state.cjs, store.cjs, bus.cjs and the merge gate)
+  ├── lock.cjs            (ADR-0030 — advisory file locking, used by store.cjs, bus.cjs, focus.cjs and the merge gate, and lazily by memory-optimize.cjs and roadmap-compact.cjs)
   │
   │  LAYER 2: Core (depends on constants, utils + Node.js builtins; roadmap-compact lazily)
   ├── core.cjs
@@ -772,7 +777,8 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   ├── config.cjs
   │     ├── core.cjs
   │     ├── constants.cjs
-  │     └── utils.cjs
+  │     ├── utils.cjs
+  │     └── delegate.cjs (lazy)
   │
   ├── context-budget.cjs
   │     ├── core.cjs
@@ -784,15 +790,14 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   │     ├── core.cjs
   │     ├── constants.cjs
   │     ├── utils.cjs
-  │     └── roadmap-compact.cjs (lazy)
+  │     └── roadmap-compact.cjs, state.cjs (lazy)
   │
   ├── state.cjs
   │     ├── core.cjs
   │     ├── frontmatter.cjs
   │     ├── constants.cjs
   │     ├── utils.cjs
-  │     ├── lock.cjs
-  │     └── memory-optimize.cjs (lazy)
+  │     └── store.cjs, memory-optimize.cjs (lazy)
   │
   ├── store.cjs
   │     ├── lock.cjs
@@ -804,6 +809,7 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   │
   ├── journal.cjs
   │     ├── core.cjs
+  │     ├── utils.cjs
   │     ├── store.cjs
   │     └── transitions.cjs
   │
@@ -830,6 +836,7 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   │     ├── config.cjs (also lazily, for the defaults), links.cjs (lazy)
   │     ├── roadmap.cjs (roadmapRequirementIds — the --repair requirements sync)
   │     ├── test-gate.cjs (lazy — the recorded test run for reconcile, a full run for `validate health --full`)
+  │     ├── milestone.cjs, verify-integrity.cjs (lazy)
   │     └── verify-{drift,retro,deploy,preflight,scope}.cjs (re-exported)
   │
   ├── phase.cjs (facade)
@@ -841,6 +848,7 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   │     ├── roadmap.cjs
   │     ├── phase-gate.cjs (lazy — `phase complete` runs the gate first)
   │     ├── requirements-lint.cjs (lazy — `phase complete` ticks requirements)
+  │     ├── milestone.cjs (lazy)
   │     └── phase-remove.cjs (re-exported)
   │
   ├── milestone.cjs
@@ -848,7 +856,8 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   │     ├── frontmatter.cjs
   │     ├── state.cjs
   │     ├── constants.cjs
-  │     └── utils.cjs
+  │     ├── utils.cjs
+  │     └── roadmap.cjs (lazy)
   │
   │  LAYER 5: Aggregator modules (depend on multiple Layer 4 modules)
   ├── commands.cjs
@@ -861,6 +870,7 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   │     ├── verify-scope.cjs (verificationFreshness)
   │     ├── hygiene.cjs (lazy — compareVersions)
   │     ├── cost.cjs (lazy — the ledger path the commit guard exempts)
+  │     ├── redact.cjs (lazy — credential patterns), browser-evidence.cjs (lazy — `scaffold uat`)
   │     └── commands-learnings.cjs (re-exported)
   │
   ├── focus.cjs
@@ -871,7 +881,8 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   │     ├── commands.cjs
   │     ├── utils.cjs
   │     ├── cost.cjs (weeklyLimitStop; also lazily)
-  │     ├── memory-optimize.cjs (lazy)
+  │     ├── store.cjs, lock.cjs
+  │     ├── memory-optimize.cjs, journal.cjs (lazy)
   │     ├── git.cjs, state-write.cjs, test-gate.cjs, autodev.cjs (lazy — focus close commits and records a cycle; focusActivity reads autodev)
   │     └── phase-report.cjs (lazy)
   │
@@ -885,14 +896,14 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   │     ├── codebase.cjs
   │     ├── planning-root.cjs
   │     ├── foreign-planning.cjs
-  │     └── open-work.cjs, test-gate.cjs (lazy — open-work for `init resume`)
+  │     └── open-work.cjs, test-gate.cjs, store.cjs (lazy — open-work for `init resume`, store to reserve a quick-task directory)
   │
   │  Evidence loop (ADR-0049)
   ├── verdict.cjs        (pure; depends on: crypto only)
   ├── findings.cjs       (depends on: core, utils, verdict; optimize, test-gate, verify-plan-set and verify-red lazily — the last for `findings prove`)
   │
   │  LAYER 6: Spec B v2 modules, with the older codebase.cjs and memory.cjs
-  ├── bus.cjs            (depends on: core, utils)
+  ├── bus.cjs            (depends on: core, utils, lock)
   ├── cost.cjs           (depends on: core, utils — shared infrastructure: read by commands, context-budget, cost-rebuild, focus, hud, hygiene, memory, optimize, phase-report, preview, usage, and lazily by autodev and feedback)
   ├── preview.cjs        (depends on: core, constants, utils, frontmatter, verify; cost and roadmap lazily — for the cost forecast and phase dependencies)
   ├── review-deep.cjs    (depends on: core, utils, verdict — a report's pan-verdict block)
@@ -914,15 +925,15 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   │
   │  LAYER 9: skill alignment, hygiene
   ├── skill-align.cjs    (depends on: core, constants, knowledge — scoreRelevance reuse, learn-index — topics)
-  ├── hygiene.cjs        (depends on: core, constants, utils, memory — compaction, cost — suspect-record quarantine, context-budget, planning-root, state-compact, roadmap-compact and focus (lazy), foreign-planning)
+  ├── hygiene.cjs        (depends on: core, constants, utils, memory — compaction, cost — suspect-record quarantine, context-budget, planning-root, state-compact, roadmap-compact, focus, pause, journal and phase-gate (lazy), foreign-planning)
   │
   │  LAYER 10: the cached-context bound (ADR-0044) and foreign-tree detection (2026-09) — planning-root.cjs (ADR-0043) sits in Layer 1
-  ├── state-compact.cjs  (depends on: core, constants, utils; state lazily — writeStateMd; read lazily by hygiene)
+  ├── state-compact.cjs  (depends on: core, constants, utils; state lazily — writeStateMd — and store; read lazily by hygiene)
   ├── foreign-planning.cjs (depends on: constants — FOREIGN_PLANNING_MARKERS, utils — planningPath; consumed by hygiene, verify, init)
-  ├── roadmap-compact.cjs (depends on: core, constants, utils; read lazily by core, roadmap and phase-report for a compacted phase's section, and by hygiene to offer and run the compaction)
+  ├── roadmap-compact.cjs (depends on: core, constants, utils; store and lock lazily; read lazily by core, roadmap and phase-report for a compacted phase's section, and by hygiene to offer and run the compaction)
   │
   │  Modules the layers above do not draw
-  ├── memory-optimize.cjs (depends on: core, utils, state, memory; read by memory-rebuild, and lazily by state, memory and focus)
+  ├── memory-optimize.cjs (depends on: core, utils, state, memory; store and lock lazily; read by memory-rebuild, and lazily by state, memory and focus)
   ├── memory-rebuild.cjs (depends on: core, utils, state, agents-md, memory-optimize)
   ├── agents-md.cjs      (no internal deps; read by memory-rebuild and bin/install-lib.cjs)
   ├── phase-report.cjs   (depends on: core, constants, utils, frontmatter, verify, hud, cost; roadmap-compact lazily; read lazily by focus)
@@ -942,11 +953,11 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   ├── verify-plan-set.cjs (depends on: core, constants, utils, frontmatter, roadmap, phase; findings, verdict and requirements-lint lazily; read by init, plan-lint, sizing, and lazily by findings and autodev)
   ├── plan-lint.cjs      (depends on: core, constants, verify-plan-set, verify-scope)
   ├── research-lint.cjs  (depends on: core, verify-scope)
-  ├── usage.cjs          (depends on: core, cost, utils; read by feedback)
-  ├── open-work.cjs      (depends on: constants, utils, frontmatter; read lazily by init)
+  ├── usage.cjs          (depends on: core, constants, cost, utils; findings lazily; read by feedback)
+  ├── open-work.cjs      (depends on: constants, utils, frontmatter; journal and pause lazily; read lazily by init)
   ├── design-handoff.cjs (depends on: core, utils; phase lazily)
-  ├── next-action.cjs    (depends on: core, utils, roadmap, and mcp/orchestrator.cjs outside lib/; focus lazily; read by autodev)
-  ├── autodev.cjs        (depends on: core, utils, hosts, next-action, failure-class; verify-plan-set, sizing, cost, worktree, ci, focus and autodev-report lazily)
+  ├── next-action.cjs    (depends on: core, utils, roadmap, and mcp/orchestrator.cjs outside lib/; focus and pause lazily; read by autodev)
+  ├── autodev.cjs        (depends on: core, utils, store, hosts, next-action, failure-class; verify-plan-set, sizing, cost, worktree, ci, focus, pause and autodev-report lazily)
   ├── autodev-report.cjs (depends on: core, utils, autodev; roadmap and findings lazily)
   ├── failure-class.cjs  (depends on: core; read by autodev)
   ├── ci.cjs             (autodev lazily; read by autodev)
@@ -955,23 +966,24 @@ pan-tools.cjs (CLI entry point — routes to all modules)
   ├── review-vote.cjs    (depends on: core, verdict, findings)
   ├── sizing.cjs         (depends on: core, roadmap, constants, utils, verify-plan-set; test-gate, requirements-lint, verify, plan-lint and findings lazily; read by autodev)
   ├── requirements-lint.cjs (depends on: core, utils, constants, test-gate; read by phase, sizing, verify-plan-set)
-  ├── state-write.cjs    (depends on: core, utils, state; read lazily by focus)
+  ├── state-write.cjs    (depends on: core, utils, state; store and transitions lazily; read lazily by focus)
   ├── feedback.cjs       (depends on: core, utils, redact, usage; config, phase-gate, verify-scope, findings, verdict, cost and optimize lazily)
   ├── redact.cjs         (depends on: core; read by feedback)
   ├── debug-cases.cjs    (depends on: core, test-gate)
   ├── delegate.cjs       (depends on: constants, core, utils; read by config)
   ├── merge.cjs          (depends on: core, and mcp/merge-gate.cjs outside lib/)
   ├── uat.cjs            (depends on: core)
-  └── re-exported submodules: verify-drift (core, constants, utils), verify-retro (core, frontmatter, constants, utils; memory lazily), verify-deploy (core), verify-preflight (core, state, constants, utils; focus lazily), verify-scope (core, frontmatter, constants, utils; roadmap lazily; also read by commands, verify-integrity, verify-red, plan-lint, research-lint, and lazily by phase-gate, cross-family and feedback), phase-remove (core, state, constants, utils), commands-learnings (core, frontmatter, constants, utils)
+  ├── browser-evidence.cjs (core and utils lazily; read lazily by commands)
+  └── re-exported submodules: verify-drift (core, constants, utils), verify-retro (core, frontmatter, constants, utils; memory lazily), verify-deploy (core), verify-preflight (core, state, constants, utils; focus lazily), verify-scope (core, frontmatter, constants, utils; roadmap and optimize lazily; also read by commands, verify-integrity, verify-red, plan-lint, research-lint, and lazily by phase-gate, cross-family and feedback), phase-remove (core, state, constants, utils), commands-learnings (core, frontmatter, constants, utils)
 ```
 
 **Key observations:**
 - `constants.cjs` is the foundation for the planning-file modules (core, utils, config, state, phase, verify, focus, init …); many leaf modules reach it only through core/utils, and `planning-root.cjs` and `lock.cjs` require nothing internal
 - `core.cjs` depends on `constants.cjs` and `utils.cjs` (plus Node.js builtins, and `roadmap-compact.cjs` lazily, to read a compacted phase's section back from the history) and provides the `output()`/`error()` I/O contract — including the point where nearly every exit code is decided (doc-lint's `--raw` branches, `state load --raw` and `--help` exit directly): `error()` is stderr + exit 1, while `output()` derives its code from the payload (a truthy top-level key in the **error family** — `error` or `*_error` — exits non-zero) unless a command passes one explicitly or opts out with `EXIT_OK`. Sites that report a failure as `<verb>: false` carry an error-family key so this one derivation covers them too, including payloads built by pure functions elsewhere and passed straight through by the dispatcher. See CLI-REFERENCE "Error Shape".
 - `frontmatter.cjs` is widely depended upon (state, verify, phase, milestone, commands, template all use it)
-- Of the modules in Layers 6 and 7 only `bus`, `preview`, `review-deep`, `whatif` and `distill` are leaves (the dispatcher alone loads them): `cost.cjs` and `memory.cjs` are shared infrastructure with many consumers, `codebase.cjs` feeds init, `knowledge.cjs` feeds skill-align, `git.cjs` feeds focus (lazily, for `focus close`) and `optimize.cjs` feeds findings, memory, phase-gate and feedback (lazily, for trace events) — remove those with care
+- Of the modules in Layers 6 and 7 only `bus`, `preview`, `review-deep`, `whatif` and `distill` are leaves (the dispatcher alone loads them): `cost.cjs` and `memory.cjs` are shared infrastructure with many consumers, `codebase.cjs` feeds init, `knowledge.cjs` feeds skill-align, `git.cjs` feeds focus (lazily, for `focus close`) and `optimize.cjs` feeds findings, memory, phase-gate, verify-scope and feedback (lazily, for trace events) — remove those with care
 - `git.cjs` reuses `runCommitSafetyChecks` from `commands.cjs`; `optimize.cjs` reads `cost.cjs`; `optimize.cjs` and `distill.cjs` also use `utils.cjs` (`git.cjs` does not)
-- Cycles exist — `core ⇄ utils`, `core ⇄ roadmap-compact` (with `utils` on the same loop), `state ⇄ memory-optimize`, `memory ⇄ memory-optimize`, `memory ⇄ optimize` (with `findings` on the same loop), `state-compact → state → … → commands → hygiene → state-compact`, `findings ⇄ verify-plan-set` (with `phase → phase-gate → findings` on the same loop) and `verify → verify-preflight → focus → phase-report → verify` — all but the first two meet in one larger knot, and each is broken by a lazy in-function `require`: the load-time (top-level) require graph is a DAG
+- Cycles exist — `core ⇄ utils`, `core ⇄ roadmap-compact` (with `utils` and `store` on the same loop), `state ⇄ memory-optimize`, `memory ⇄ memory-optimize`, `memory ⇄ optimize` (with `findings` on the same loop), `autodev ⇄ focus`, `autodev ⇄ ci`, `autodev ⇄ autodev-report`, `state-compact → state → … → commands → hygiene → state-compact`, `findings ⇄ verify-plan-set` (with `phase → phase-gate → findings` on the same loop) and `verify → verify-preflight → focus → phase-report → verify` — all but the first two meet in one larger knot, and each is broken by a lazy in-function `require`: the load-time (top-level) require graph is a DAG
 - `pan-tools.cjs` requires every module with a CLI surface (the foundation and the re-exported submodules load transitively) but is itself a script (no `module.exports`)
 
 ---
@@ -1077,7 +1089,7 @@ Node's built-in `node:test` runner, which PAN's own suite uses, and the hook cop
 
 ### 2. Zero Runtime Dependencies
 
-The core library uses only Node.js built-in modules (`fs`, `path`, `child_process`, `os`, `crypto`, `readline`, and `http`/`https` for `delegate`; the CLI entry also loads `module` for Node's compile cache). This keeps installation fast, eliminates supply chain risk, and ensures the tool works offline after install.
+The core library uses only Node.js built-in modules (`fs`, `path`, `child_process`, `os`, `crypto`, `readline`, `vm`, and `http`/`https` for `delegate`; the CLI entry also loads `module` for Node's compile cache). This keeps installation fast, eliminates supply chain risk, and ensures the tool works offline after install.
 
 ### 3. Markdown-as-Code
 

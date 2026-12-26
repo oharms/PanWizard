@@ -40,7 +40,7 @@ Run state defaults to `<test dir>\harness-runs\<run-id>\` on Windows, the test d
 first of `C:\Project\pantesting` and `D:\pantesting` that exists (`<os temp>/pan-harness-runs/` otherwise; `--state-dir` or `PAN_HARNESS_STATE` overrides it).
 The `two-plan-phase` seed sets `workflow.plan_check: false`: its plans are a fixture that never went through `/pan:plan-phase`, and exec-phase stops on plans with no recorded plan check, so the scenarios that run exec-phase on it would stop and ask instead.
 
-The test-cadence A/B (`docs/specs/test_cadence_featureai.md`, C6) is the pair `test-cadence-task-live` and `test-cadence-group-live` on the `cadence-plan` seed: one plan of four independent tasks, each verified with `npm test`, and a suite that waits three seconds a run so the cadence shows in the timings. Each arm sets `workflow.test_cadence` and commits it (`scripts/set-cadence.cjs`), runs the plan through `/pan:exec-phase 1 --plan 01-01 --fast` with the session persisted, and `scripts/check-cadence.cjs` reports the executor's `test_runs`, `test_seconds`, `test_output_chars` and `reruns_without_edit` from the trace, and fails the step unless the suite passes and every task has its own `PAN-Step` commit. Paid: run both arms in one invocation with `--repeat` (for example `node harness/src/run.cjs --tier 2 --scenario test-cadence-task-live --scenario test-cadence-group-live --repeat 3 --max-usd <N>`) so their reps interleave, then compare the arms' reports. `group` becomes the default only if it cuts test runs by 40% and time in tests by 30% with no failed outcome.
+The test-cadence A/B (`docs/specs/test_cadence_featureai.md`, C6) is the pair `test-cadence-task-live` and `test-cadence-group-live` on the `cadence-plan` seed: one plan of four independent tasks, each verified with `npm test`, and a suite that waits three seconds a run so the cadence shows in the timings. Each arm sets `workflow.test_cadence` and commits it (`scripts/set-cadence.cjs`), runs the plan through `/pan:exec-phase 1 --plan 01-01 --fast` with the session persisted, and `scripts/check-cadence.cjs` reports the executor's `test_runs`, `test_seconds`, `test_output_chars` and `reruns_without_edit` from the trace, and fails the step unless the suite passes and every task has its own `PAN-Step` commit. Paid: run both arms in one invocation with `--repeat` (for example `node harness/src/run.cjs --tier 2 --scenario test-cadence-task-live --scenario test-cadence-group-live --repeat 3 --max-usd <N>`) so their reps interleave, then compare the arms' reports. The bar was 40% fewer test runs and 30% less time in tests with no failed outcome; `group` met it on `2026-12-02` and is now the default (ADR-0054). `test-cadence-mixed-task-live` and `test-cadence-mixed-group-live` repeat the comparison on the `cadence-mixed` seed, whose shared file and integration-tier check group least.
 
 A finished run keeps only `report.md`, `report.json` and `steps/`: the extracted package and the
 workspaces (about 200 MB a run) are deleted once the reports are written. `--keep` leaves them,
@@ -51,7 +51,7 @@ for debugging a failed step.
 | Tier | Steps | Cost | Default |
 |---|---|---|---|
 | 0 | `pan`, `fs`, `sh`, `build`, `cli`, `mcp`, and `model` and `user` steps backed by the model double | none | yes |
-| 1 | + `model` steps (one headless `claude -p` run each, however many turns it takes), or a `cli` step marked `paid: true` (another CLI's model run) | your Claude usage, or that CLI's credits | capped at $15 unless `--max-usd` says otherwise |
+| 1 | + `model` steps (one headless `claude -p` run each, however many turns it takes), a `cli` step marked `paid: true` (another CLI's model run), or an `sh` step marked `spends: true` (a script that runs model sessions itself) | your Claude usage, or that CLI's credits | capped at $15 unless `--max-usd` says otherwise |
 | 2 | + chain runs (a whole `/pan-exec-waves`) | more | set `--max-usd` to fit (the $15 default buys about one chain rep), run `--repeat 5` |
 
 A model-tier run (`--tier 1` or `2`) is capped at **$15** when no `--max-usd` is given; `PAN_HARNESS_MAX_USD` changes that default, `--max-usd` overrides both, and `--max-usd 0` spends nothing (each model step is then recorded as `budget`, never green). Tier 0 spends nothing and has no cap. The cap is **split equally across the
@@ -161,7 +161,9 @@ scenario carries `"minVersion": "2.1.261"`. An unmet requirement **skips** the s
 records the reason it found; it is never green.
 
 Step kinds: `pan` (installed `pan-tools` argv), `fs` (assert; `read: <rel>` puts a file's
-text in stdout for `json:` assertions), `sh` (a script under `harness/scripts/`), `build`
+text in stdout for `json:` assertions), `sh` (a script under `harness/scripts/`; `spends: true`, tier 1 or 2 only, marks one that runs
+model sessions itself: it gets what is left of its budget as `PAN_HARNESS_STEP_MAX_USD`, and the
+`cost_usd` it prints counts against the cap), `build`
 (a repo `scripts/*.js` builder with the output override), `cli` (a bare command on PATH;
 `paid: true` marks one that spends that CLI's model credits — it may not live in tier 0,
 and it counts as a tier-1 scenario's model step; its credits are not counted against `--max-usd`),

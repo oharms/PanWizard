@@ -195,7 +195,7 @@ docs(04-02): complete refresh-token plan
 
 ### Why Per-Task Commits?
 
-- **Failure recovery:** If task 3 fails, tasks 1-2 are already committed
+- **Failure recovery:** If a task fails, the tasks verified before it are already committed. Under the default `workflow.test_cadence: group`, up to 3 adjacent tasks are verified together, and none of them is committed until every check passes
 - **Observability:** `git log --grep="04-01"` shows all work for a specific plan
 - **Granularity:** Each commit represents a single, logical change
 - **Rollback:** Can revert individual tasks without losing the whole plan
@@ -293,7 +293,7 @@ How the executor hands a task's code to a model on your own machine ([ADR-0053](
 
 1. The orchestrator (`quick.md`, `exec-phase.md`) runs `delegate status --raw` once and passes the result to each executor as `<local_offload_status>`, so a smaller executor model does not have to remember to check.
 2. For each eligible task the executor writes a spec next to the plan (`{phase}-{plan}-task-{N}-delegate.md`): the goal, the interface, the files it may write and the verification command.
-3. `pan-tools delegate run --spec … --allow <file> … --verify "<command>"` runs the tool loop against the OpenAI-compatible endpoint.
+3. `pan-tools delegate run --spec … --allow <file>[,<file>…] --verify "<command>"` runs the tool loop against the OpenAI-compatible endpoint.
 4. The executor reviews the diff and re-runs the verification itself. A failure appends fix notes to the spec and runs again, up to `max_rounds`; then the executor takes the task back.
 
 ### The confinement

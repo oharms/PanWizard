@@ -381,9 +381,8 @@ With these off (research is already off by default), `plan-phase` skips the rese
 plan-checker agent (the code checks on the plans still run; they cost no model call). Planning still happens, but it relies on the model's
 built-in knowledge instead of dedicated research passes.
 
-**Token savings:** A typical phase with research and plan-check might use
-80-120k tokens across the sub-agents. Disabling both reduces `plan-phase`
-to roughly 15-25k tokens -- a 70-80% reduction.
+**Token savings:** Each agent that does not run is a whole context you do not pay for.
+How much that saves depends on the phase; `/pan:cost` shows what yours used.
 
 ### The workflow is identical
 

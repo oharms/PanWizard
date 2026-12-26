@@ -33,7 +33,7 @@ When Claude Code's payload carries `rate_limits` (a subscription's 5-hour and 7-
 {
   "session_id": "abc123",
   "remaining_percentage": 28.5,
-  "used_pct": 89,
+  "used_pct": 86,
   "total_input_tokens": 143000,
   "context_window_size": 200000,
   "compact_window": 200000,
@@ -76,7 +76,7 @@ When Claude Code's payload carries `rate_limits` (a subscription's 5-hour and 7-
 **Without the status line.** `claude -p` renders no status line (checked `2026-10-04`), and a user may run a status line of their own, so often there is no bridge. Then the monitor reads the transcript the payload names:
 - **The tokens in context:** the newest assistant record's `input_tokens + cache_read_input_tokens + cache_creation_input_tokens`. That record issued the tool call the hook runs after, and the sum is what the status line reports as `context_window.total_input_tokens`. Only the tail of the file is read, and further back only while a large tool result hides the record (at most 4 MB).
 - **After a compaction:** a `compact_boundary` record after the newest call means the context was just rebuilt, so there is no note until the next call measures it.
-- **The window:** Claude Code 2.1.345 and later send it in the hook payload (`context_window.context_window_size`, the model's window, not the point it compacts at). On the main thread that figure wins. In a subagent it is used only when the rules below give no answer, because whose window it carries there is not proven. Without it, the window comes from the model id on that record, by the rules of Claude Code's model-config page. On the Anthropic API, the models it lists with a native 1M window get 1M; the hook keeps that list in `modelWindowFor()`. Opus and Sonnet models without a native 1M window have 200K unless their `[1m]` variant is configured (`model` in settings, or `ANTHROPIC_MODEL`), and Haiku has 200K. A context past 200K can only be a 1M window, and that rule comes first. Otherwise `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` means 200K everywhere. On Bedrock, Google Cloud or Foundry a native-1M model's window is unknown from its id, and a window known from neither source gives no note rather than a guess.
+- **The window:** Claude Code 2.1.345 and later send it in the hook payload (`context_window.context_window_size`, the model's window, not the point it compacts at). On the main thread that figure wins. In a subagent it is used only when the rules below give no answer, because whose window it carries there is not proven. Without it, the window comes from the model id on that record, by the rules of Claude Code's model-config page. On the Anthropic API, the models it lists with a native 1M window get 1M; the hook keeps that list in `modelWindowFor()`. Opus and Sonnet models without a native 1M window have 200K unless their `[1m]` variant is configured (`model` in settings, or `ANTHROPIC_MODEL`), and Haiku models without one have 200K. A context past 200K can only be a 1M window, and that rule comes first. Otherwise `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` means 200K everywhere. On Bedrock, Google Cloud or Foundry a native-1M model's window is unknown from its id, and a window known from neither source gives no note rather than a guess.
 - **Subagents:** a tool call inside a subagent carries `agent_id`, and its payload still names the main transcript. The monitor measures the subagent's own file and never the main session's bridge: `agent_transcript_path` when the payload carries one, else `<session>/subagents/agent-<id>.jsonl`, or for a subagent the Workflow tool spawned, `<session>/subagents/workflows/<run>/agent-<id>.jsonl`. It debounces each subagent apart.
 - **Codex and Copilot:** PAN does not register the monitor there. Codex has no status-line bridge and its transcript has another shape, and Copilot's documented payload is camelCase (`sessionId`, `transcriptPath`) while the monitor reads only `session_id`, so it could never measure on either; an upgrade removes an older install's entry. In a project that also has the Claude Code install, Copilot runs the `.claude/settings.json` registration, and what Copilot passes that one has not been observed.
 
@@ -246,7 +246,7 @@ Judge verdicts (verifier, plan checker, reviewer, design checker) reach the trac
 
 Tool-failure capture needs a per-agent transcript, so today it works on Claude Code only. On Copilot CLI both loggers read the camelCase payload the Copilot hooks reference documents: `sessionId`, `transcriptPath`, `agentId`, and `agentName`, which is the agent's configured name and wins over `agentType`, the kind of agent. Before that, every Copilot spawn was booked as `unknown`. Copilot has one session transcript and no per-subagent file, so its rows carry the agent's name, `token_source: agent-transcript-missing`, and no captured failures. This payload shape is documented, not yet observed live; the fixture says so. Codex fires `SubagentStop`, but its per-agent transcript layout is unverified, so no capture is claimed there.
 
-**Why the loggers stay synchronous.** Claude Code's `async: true` would run a hook without blocking the session. The cost and trace loggers keep a read-modify-write cursor file shared by every stop, so overlapping asynchronous runs could lose each other's updates. A lost cursor entry makes the next stop re-read that transcript from the start and count its tokens twice. That is the defect class the per-agent attribution work fixed, so do not add `async` to these two (market item M16, declined 2026-09-28). The Codex registration does not follow this: there the installer gives both loggers `async: true` (`mergeCodexHooksConfig` in `bin/install-lib.cjs`).
+**Why the loggers stay synchronous.** Claude Code's `async: true` would run a hook without blocking the session. The cost and trace loggers each keep a read-modify-write cursor file shared by every stop. A run takes a lock on it, but waits only about a second and then goes ahead without it, so overlapping asynchronous runs could still lose each other's updates. A lost cursor entry makes the next stop re-read that transcript from the start and count its tokens twice. That is the defect class the per-agent attribution work fixed, so do not add `async` to these two (market item M16, declined 2026-09-28). The Codex registration does not follow this: there the installer gives both loggers `async: true` (`mergeCodexHooksConfig` in `bin/install-lib.cjs`).
 
 ### Host-internal helper agents
 
@@ -286,9 +286,9 @@ A tool result is the first point after a compaction where both hosts take added 
 
 Checked live on Copilot CLI 1.0.88 (`2026-10-03`): a manual `/compact` fired `preCompact` and left the marker, and the first tool call after it returned the block, which Copilot appended to the tool result as "Additional guidance from postToolUse hooks" and the model quoted back. Not yet checked live on Gemini CLI, whose test session could not sign in; the Gemini half rests on the v0.61.0 hooks reference and the unit tests.
 
-**What it injects:** a short block — current phase and name, plan `N of M`, status, the `Stopped At` line (or the last activity when there is none), the resume file, and the first unticked roadmap phase — followed by an instruction to re-read `state.md` and the current plan before the next step. Each field is truncated on its own and the block stays under 2,000 characters, well inside the host's 10,000-character limit. Template placeholders (`[X]`) and `None` are not treated as values.
+**What it injects:** a short block — current phase and name, plan `N of M`, status, the `Stopped At` line (or the last activity when there is none), the resume file, and the first unticked roadmap phase — followed by an instruction to re-read `state.md` and the current plan before the next step, and one to re-read the workflow file of the PAN command that was running, because a compaction keeps only the start of a command's instructions. On Claude Code and Codex the hook looks for that command in the session transcript and names it and its file when it finds both; otherwise the line is general. Each field is truncated on its own and the block stays under 2,000 characters, well inside the host's 10,000-character limit. Template placeholders (`[X]`) and `None` are not treated as values.
 
-**When it is silent:** no `state.md`, no `Current Phase`, no `roadmap.md`, or every roadmap phase already ticked. It reads the planning tree the payload's `cwd` names (honouring `PAN_PLANNING_DIR`/`PAN_TRACK` like every PAN hook that reads the planning tree) and writes nothing into the project — the field sweep found hooks that scaffolded `.planning/` in projects that never ran PAN, and this one cannot. The Gemini and Copilot marker is the only file it writes, and it lives in the OS temp directory.
+**When it is silent:** no `state.md`, no `Current Phase`, no `roadmap.md`, or every roadmap phase already ticked. Also when the payload carries an `agent_id`: a subagent compacted, and the block is the main session's position. It reads the planning tree the payload's `cwd` names (honouring `PAN_PLANNING_DIR`/`PAN_TRACK` like every PAN hook that reads the planning tree) and writes nothing into the project — the field sweep found hooks that scaffolded `.planning/` in projects that never ran PAN, and this one cannot. The Gemini and Copilot marker is the only file it writes, and it lives in the OS temp directory.
 
 **Failure posture:** fail-open — malformed stdin, a payload without a session id (the marker modes), or an unreadable file exits 0 with no output.
 
@@ -335,9 +335,9 @@ A command turn is recorded once per session: a later stop that still finds the s
 
 ### pan-guard.js (program A7)
 
-**Runtime support:** Claude Code and Codex (`PreToolUse`, synchronous on Codex: an `async` handler cannot deny), Gemini CLI (`BeforeTool`) and Copilot CLI (`preToolUse`), plus the Claude plugin's `hooks/hooks.json`. Not OpenCode. The command carries `--host <runtime>`, because each host's payload and its way of denying a call differ; a camelCase Copilot payload (`toolName`, `toolArgs`) gets Copilot's deny whatever the flag says, because Copilot also runs the hooks in `.claude/settings.json`. In a project with both installs the `.github` copy steps aside for the Claude registration, as the other hooks do. Live behaviour on Gemini is unproven without a key.
+**Runtime support:** Claude Code and Codex (`PreToolUse`, synchronous on Codex: an `async` handler cannot deny), Gemini CLI (`BeforeTool`) and Copilot CLI (`preToolUse`), plus the Claude plugin's `hooks/hooks.json`. Not OpenCode, and not in the Agent Plugins bundle. The command carries `--host <runtime>`, because each host's payload and its way of denying a call differ; a camelCase Copilot payload (`toolName`, `toolArgs`) gets Copilot's deny whatever the flag says, because Copilot also runs the hooks in `.claude/settings.json`. In a project with both installs the `.github` copy steps aside for the Claude registration, as the other hooks do. Live behaviour on Gemini is unproven without a key.
 
-**What it does:** reads the tool call (`tool_name` and `tool_input` on Claude, Codex and Gemini; `toolName` and the JSON string `toolArgs` on Copilot; Codex's `apply_patch` text for the files a patch adds or updates) and checks each file about to be written:
+**What it does:** reads the tool call (`tool_name` and `tool_input` on Claude, Codex and Gemini; `toolName` and the JSON string `toolArgs` on Copilot; Codex's `apply_patch` text for the files a patch adds or updates) and checks each file about to be written. A file that a shell command writes (a redirect, `sed -i`, a script) is not seen:
 
 - **secret_write**: the written text holds a credential, a known token shape (`ghp_`, `sk-ant-`, `AKIA`, a private key block …) or a quoted key=value secret (`api_key`, `password`, `client_secret` …) of twelve or more characters, mixing letters and digits, that is not a placeholder (`process.env`, `${VAR}`, `your-…`); unquoted `.env`-style values are not matched;
 - **state_write**: a direct write to `state.md`, `findings.jsonl` or `metrics/tokens.jsonl`, which pan-tools owns (state.md through the `pan-tools state` verbs, `findings.jsonl` through `findings record`);
@@ -492,6 +492,16 @@ Hooks are automatically installed and registered during `npx pan-wizard`. The bl
           {
             "type": "command",
             "command": "node ~/.claude/hooks/pan-stop-guard.js"
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ~/.claude/hooks/pan-trace-logger.js"
           }
         ]
       }

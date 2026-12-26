@@ -124,7 +124,7 @@ Shows your overall project status and tells you what to do next — plan the nex
 PAN emits all of these unconditionally. They pay off in full on Claude Code with a frontier reasoning model (Opus, for example); elsewhere they degrade rather than error, as described below the list:
 
 - **Prompt caching** — the host caches each agent's prompt prefix by itself; nothing PAN runs can mark another agent's prompt for caching. What PAN controls is how much every agent re-reads: phase agents read their phase's roadmap slice instead of the whole roadmap and requirements, and `state compact` and `roadmap compact` keep the always-read planning files small (`/pan:hygiene` flags them when they grow). Requires a model/runtime that supports prompt caching.
-- **Effort-tuned reasoning** — every agent declares an `effort:` level (`AGENT_BASE_EFFORT` in `core.cjs`): the plan and design checkers, planner, designer, debugger and conductor run at `xhigh`, execution, verification, release, the hardener, the roadmapper and the remaining specialists (optimizer, previewer, counterfactual, integration checker, experiment runner) at `high`, research, knowledge, the distiller and the reviewer/meta-reviewer at `medium`, and the mechanical `pan-document_code` pass at `low`. Catches logic gaps earlier where it matters most.
+- **Effort-tuned reasoning** — every agent declares an `effort:` level (`AGENT_BASE_EFFORT` in `core.cjs`): the plan and design checkers, planner, designer, debugger and conductor run at `xhigh`, execution, verification, release, the hardener, the roadmapper and the remaining specialists (optimizer, previewer, counterfactual, integration checker, experiment runner) at `high`, research, knowledge, the distiller, the browser prober and the reviewer/meta-reviewer at `medium`, and the mechanical `pan-document_code` pass at `low`. Catches logic gaps earlier where it matters most.
 - **Single-shot map-codebase** — repos that fit the single-shot threshold (≤700K tokens, measured by `pan-tools codebase estimate-size`) map in a single agent instead of several parallel ones. Mode is chosen by repo size alone; holding a repo that large in one pass needs a model with a 1M-context window, so on smaller-context models prefer the sharded path (the command's hard-coded `estimate-size --threshold 700000` call decides the mode; lower that threshold in the command to force `sharded`).
 - **How a lesson reaches the next phase** — through what the phase agents already read: `.planning/state.md` (its decisions), the phase summaries, the code and its tests, and the project's own instructions (`CLAUDE.md` or `AGENTS.md`, outside PAN's section). A lesson that should hold for the rest of the project belongs in those instructions, or in a test that fails when it is broken.
 - **The agent memory store** — `.planning/memory/<agent>.md` keeps lessons you record (`memory append`, or the gated `memory record`) and `/pan:retro --write-memory`'s recurring gap patterns. **PAN's workflows do not load it into agents.** Harness runs found that a recorded lesson changed nothing that `state.md`, the summaries and the code did not already carry. Read it with `/pan:knowledge`.
@@ -344,6 +344,7 @@ Some commands were folded into flags of another command. The old names keep work
 | `/pan:exec-phase <N>` | Execute all plans in parallel waves | After planning is complete |
 | `/pan:verify-phase [N] [--uat]` | Goal-backward re-verification with a test-suite gate; lists gaps for `--gaps`. `--uat` walks you through the phase's acceptance tests instead (every runtime; answers recorded through `pan-tools uat record`) | After execution completes |
 | `/pan:autodev [run\|resume\|status\|report\|replay]` | Unattended loop over the roadmap: a fresh host session per plan, execute and verify step (a lean phase: the engine plans it, then one session builds, reviews and verifies it), `phase complete` in the engine, stop reasons in code, a ledger per run in `.planning/autodev/` | When the roadmap is settled and you want phases built without supervision |
+| `/pan:army "<goal>"` | Bot-army campaign: squads plan, build, review and prepare merges for a whole-project goal, each merge approved by you (see [Bot-army campaigns](#bot-army-campaigns-panarmy)) | Shipping a project rather than one phase; Claude Code |
 | `/pan:milestone-audit` | Verify milestone met its definition of done; `--gaps` creates phases for the gaps it found | Before completing milestone |
 | `/pan:milestone-done <version>` | Archive milestone, tag release; `--cleanup` archives old phase directories from completed milestones | All phases verified |
 | `/pan:milestone-new [name]` | Start next version cycle | After completing a milestone |
@@ -355,6 +356,8 @@ Some commands were folded into flags of another command. The old names keep work
 | `/pan:progress` | Show status and next steps | Anytime -- "where am I?" |
 | `/pan:resume` | Restore full context from last session | Starting a new session |
 | `/pan:pause` | Save context handoff | Stopping mid-phase |
+| `/pan:hud [--open]` | Project and army dashboard as one HTML page (see [Army & project dashboard](#army--project-dashboard-panhud)) | See the whole project at a glance, or share its status |
+| `/pan:report phase <N>\|index\|all` | HTML report for one phase, a timeline index of all of them, or both; `index --bundle` puts everything in one file | Review or share what a phase delivered |
 | `/pan:help` | Show all commands | Quick reference |
 | `/pan:update` | Update PAN with changelog preview, reinstalling the runtime it runs in (for a `--config-dir` or `--unified-skills` install, re-run the installer with your original flags). `--yes` skips the confirmation; backed-up local edits are offered to `/pan:patches` at once | Check for new versions |
 
@@ -377,6 +380,7 @@ Some commands were folded into flags of another command. The old names keep work
 | `/pan:todo-add [desc]` | Capture an idea for later | Think of something during a session |
 | `/pan:todo-check` | List pending todos | Review captured ideas |
 | `/pan:settings` | Configure workflow toggles, model profile, branching and the phase budget; `--profile <profile>` is a quick profile switch | Change model, toggle agents, change the spend warning or the cost/quality tradeoff |
+| `/pan:local [off\|status]` | Let a coding model on your own computer write the code (see [Local Executor Offload](#local-executor-offload)) | You run Ollama, LM Studio or a similar server |
 | `/pan:patches` | Restore local modifications after update | After `/pan:update` if you had local edits |
 | `/pan:phase-budget` | Estimate context window utilization | Monitor context health during execution |
 | `/pan:health [--repair]` | Validate `.planning/` directory integrity | Diagnose and auto-repair directory issues |
@@ -401,6 +405,7 @@ Some commands were folded into flags of another command. The old names keep work
 | Command | Purpose | When to Use |
 |---------|---------|-------------|
 | `/pan:learn` | Analyze the most recent trace session, generate optimization report; `--optimize {apply\|revert\|list\|stats\|trace}` records the report's suggestions, undoes an apply, lists reports, shows stats and manages trace sessions | After a phase or campaign — "what can PAN learn?" |
+| `/pan:experiment <subcommand>` | Scaffold, run and harvest an isolated experiment project (see [Self-Improvement Loop](#self-improvement-loop)) | Developing PAN itself |
 | `/pan:git <subcommand>` | Phase-aware git workflow with safety guardrails (commit/branch/push/status/log/stash/diff/rollback/tag/sync) | Day-to-day git ops with branch-name conventions and safety checks |
 
 ### Operations (Pre-Flight, Dashboard, Learnings, Dependencies)
@@ -585,7 +590,9 @@ This is what `config-ensure-section` writes (`buildConfigDefaults()` in `config.
 | `brave_search` | `true`, `false` | `false`; `true` in a config `config-ensure-section` creates while a Brave key is detected (`/pan:new-project` does not set it) | Make the phase researcher (`/pan:plan-phase`, `/pan:plan-phase --research-only`) search with Brave instead of the built-in web search; the `/pan:new-project` and `/pan:milestone-new` researchers never read it (the search needs the `BRAVE_API_KEY` env var; `~/.pan-wizard/brave_api_key` only pre-sets this key) |
 | `routing.strategy` | `static`, `complexity` | `static` | How model tiers are adjusted at runtime |
 | `routing.provider` | `auto`, `anthropic`, `openai`, `google` | `auto` | LLM provider for tier→model mapping |
-| `routing.max_escalations` | `0` or more | `1` | How many tiers a retry after a failure may climb (`fast → mid → reasoning`, never above the agent's quality tier). Only the `budget` profile runs agents low enough for it to matter; `/pan:exec-phase --gaps-only` retries on the escalated tier |
+| `routing.max_escalations` | `0` or more | `1` | How many tiers a retry after a failure may climb (`fast → mid → reasoning`, never above the agent's quality tier). `/pan:exec-phase --gaps-only` retries the executor on the escalated tier under `balanced` and `budget`; under `quality` every agent is already on the top tier |
+| `routing.complexity_thresholds` | object: `downgrade_max`, `upgrade_min` | `{ "downgrade_max": 2, "upgrade_min": 6 }` | Under the `complexity` strategy, a task scoring at or below `downgrade_max` drops a tier and one at or above `upgrade_min` climbs one |
+| `routing.cascade_quality_gate` | `true`, `false` | `true` | Reserved — written by the defaults but not read |
 
 ### Planning Settings
 
@@ -617,7 +624,7 @@ This is what `config-ensure-section` writes (`buildConfigDefaults()` in `config.
 | `workflow.phase_gate` | `enforce`, `warn` | `enforce` | The phase gate `phase complete` runs first: summaries for every plan, a passing and fresh verification, approved human items, a clean reconcile, no open critical or high finding, no committed stub, no weakened test. `warn` marks the phase complete and reports what failed (exec-phase then does not auto-advance); `enforce` refuses until each reason is fixed, or until `phase complete <N> --force --reason "<why>"`, which records the override. `pan-tools phase gate <N>` runs the gate alone. |
 | `workflow.test_command` | a shell command | detected | The suite the engine's test gate runs (`pan-tools test run`). Without it PAN detects one: package.json's `test` script, pytest, `go test ./...`, cargo, Maven, Gradle or `make test` |
 | `workflow.test_file_command` | a command with `{file}` or `{dir}` | derived | Runs one test file, for a requirement's mapped tests (`phase complete`, `verify traceability`) and `verify red`. `{file}` is the file, `{dir}` its folder as `./dir` (Go tests a package: `go test {dir}`). Without it PAN derives one for node's runner, jest, vitest, mocha, pytest and go; for others, a requirement's test counts on the phase's passing engine test run |
-| `workflow.test_timeout_minutes` | minutes | 15 | How long `test run` lets the suite run before recording it `failed` (timed out). Also the limit for each one-file test command, which is 3 minutes without it. `--timeout <ms>` overrides it for one run |
+| `workflow.test_timeout_minutes` | minutes | 15 | How long `test run` lets the suite run before recording it `failed` (timed out). Also the limit for each of a requirement's mapped tests, which is 3 minutes without it. `verify red` does not read it: 5 minutes a file. `--timeout <ms>` overrides it for one run |
 | `workflow.mutation_gate` | `off`, `report`, `gate` | `report` | The mutation report `/pan:verify-phase` runs on the phase's changed lines once the test gate passes (`pan-tools verify mutate`). `report` lists the mutants the suite did not kill and never refuses; `off` runs nothing; `gate` (opt-in) turns a score below `workflow.mutation_floor` into gaps: the verification goes to `gaps_found`, and `verify reconcile` refuses a passed one |
 | `workflow.mutation_floor` | 0 to 1 | `0.6` | The share of sampled mutants the suite must kill in `gate` mode |
 | `workflow.review_mode` | `single`, `lenses` | `single` | `lenses` runs the code reviewer once per lens (correctness, security, maintainability) and keeps the findings a quorum of passes reported (`pan-tools review vote`) |
@@ -1136,7 +1143,7 @@ This writes a schedule descriptor (`.planning/orchestration/schedule.json`) — 
 /pan:hud --stdout > dashboard.html   # print HTML instead of writing a file
 ```
 
-**What you see:** a mission banner (project, status, version/milestone, and metric cards for progress, current phase, requirements, and spend), the full roadmap with per-phase status, telemetry (spend, tokens, cache-hit rate, by-squad breakdown), requirements-and-quality with the latest verification artifacts, and recent commits.
+**What you see:** a mission banner (project, status, version/milestone, and metric cards for progress, current phase, requirements, and spend), what is being built now (the current phase and its pipeline stage), the full roadmap with per-phase status, telemetry (spend, tokens, cache-hit rate, by-squad breakdown), requirements-and-quality with the latest verification artifacts, and recent commits.
 
 **On an army project**, four extra panels appear: a command stack showing Mission Control over the four squads with per-squad agent drill-down, the campaign panel (cadence, next-due, daily-budget bar, run history), the safety harness (merge gate, abort switch, active worktrees, budget, concurrency), and the active `army/*` worktrees. These army panels self-hide on a plain (non-army) project, so you always get a complete, useful page (graceful degradation per [ADR-0035](decisions/ADR-0035-army-hud-dashboard.md)).
 
@@ -1164,7 +1171,7 @@ Example: `feat(03-02): add login endpoint`
 |-------|--------|
 | Each completed task | Individual commit by default (the executor may fold adjacent trivial tasks of one type, never `feat` or `fix`, into one commit) |
 | Plan completion | Metadata commit (`docs(XX-YY): complete <plan-name> plan`) |
-| Project init | `docs: initialize project`, `chore: add project config`, `docs: answer research questions` (when research runs), `docs: define v1 requirements`, then `docs: create roadmap (N phases)` |
+| Project init | `docs: initialize project`, `chore: add project config`, `docs: answer research questions` (when research runs), `docs: define v1 requirements`, then `docs: create roadmap (N phases)`; a standards commit and one for PAN's `AGENTS.md` section follow when those are written |
 | Planning docs | Controlled by `commit_docs` config |
 
 **Branching Strategies (Detailed):**
@@ -1283,7 +1290,7 @@ Do not re-run `/pan:exec-phase`. Use `/pan:quick` for targeted fixes, or `/pan:v
 
 ### Model Costs Too High
 
-Switch to budget profile: `/pan:settings --profile budget`. Research is already off by default; disable the plan-check agent via `/pan:settings` if the domain is familiar. Pin one agent to a cheaper tier with `model_overrides` in config.json, for example `"model_overrides": {"pan-verifier": "fast"}`. Complexity routing and per-phase `<!-- model_tier: fast -->` comments are no cost lever today: no workflow passes the task metadata or the phase they need. Complexity routing's one effect on a workflow is under `budget`, where it keeps a `/pan:exec-phase --gaps-only` retry on the tier that left the gaps instead of escalating it.
+Switch to budget profile: `/pan:settings --profile budget`. Research is already off by default; disable the plan-check agent via `/pan:settings` if the domain is familiar. Pin one agent to a cheaper tier with `model_overrides` in config.json, for example `"model_overrides": {"pan-verifier": "fast"}`. Complexity routing and per-phase `<!-- model_tier: fast -->` comments are no cost lever today: no workflow passes the task metadata or the phase they need. Complexity routing's one effect on a workflow is under `balanced` and `budget`, where it keeps a `/pan:exec-phase --gaps-only` retry on the tier that left the gaps instead of escalating it.
 
 ### Working on a Sensitive/Private Project
 
@@ -1496,6 +1503,22 @@ For reference, here is what PAN creates in your project:
   codebase/               # Brownfield codebase mapping (from /pan:map-codebase)
   quick/                  # Quick task plans and summaries, including focus cycles (<n>-focus-<kind>-<date>/)
   designs/                # /pan:focus-design specs when the project has no docs/specs/ and docs/decisions/
+  standards.md            # Selected standards as checklists (pan-tools standards select)
+  learnings.md            # Learnings from pan-tools learnings extract
+  playbook.md             # From /pan:knowledge playbook
+  conversations/          # /pan:knowledge discuss sessions
+  counterfactuals/        # /pan:what-if reports
+  reviews/                # /pan:review-deep reports, one folder per phase
+  findings.jsonl          # The judges' verdicts and findings (see The Evidence Loop)
+  guard.jsonl             # What the pre-tool guard logged
+  metrics/                # tokens.jsonl, the cost ledger behind /pan:cost
+  optimization/           # Trace sessions and /pan:learn reports
+  pauses/                 # Questions waiting for your answer
+  focus/                  # Focus scans, batches and run state
+  autodev/                # One ledger per /pan:autodev run
+  orchestration/          # Campaign state, schedule.json and the abort switch
+  delegations/            # Records of the local model's runs
+  hud.html                # /pan:hud dashboard; /pan:report index writes report-index.html beside it
   phases/
     XX-phase-name/
       XX-YY-plan.md       # Atomic execution plans
