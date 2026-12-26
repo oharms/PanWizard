@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.52.0] - 2026-12-26
+
+A full audit of the docs against the code, and fixes for the defects it found. Update before using `/pan:autodev --worktrees` again: it could delete work that had not been merged.
+
 ### Changed
 
 - **The guard reads shell commands.** `hooks/pan-guard.js` now sees the files a command writes through redirects, `tee`, `sed -i`, `cp`, `mv`, heredocs and PowerShell's `Set-Content`, `Add-Content` and `Out-File`. Under `hooks.guard: enforce` a credential or a direct write to PAN's state is denied; the other rules only report a shell write. The Agent Plugins bundle registers the guard for Codex and Copilot.
