@@ -20,7 +20,7 @@ tech stack preferences, deployment targets, and rough scope. Answer
 conversationally -- PAN extracts structure from your responses.
 
 ```text
-PAN: What are you building?
+PAN: What do you want to build?
 You: A CLI task manager called "doto". It stores tasks in a local SQLite
      database, supports priorities, due dates, and tags. Written in Python.
 
@@ -38,6 +38,8 @@ When the conversation is complete PAN creates:
 - `.planning/requirements.md` -- scoped functional and non-functional requirements
 - `.planning/roadmap.md` -- phased delivery plan (e.g., Phase 1: Core CRUD,
   Phase 2: Filtering & Tags, Phase 3: Packaging & Docs)
+- `.planning/state.md` -- progress tracker
+- `.planning/config.json` -- the settings you chose (mode, depth, model profile, workflow toggles)
 
 ### Step 2 -- Discuss implementation preferences for Phase 1
 
@@ -216,8 +218,7 @@ A user reports that dates are displayed in UTC instead of local time.
 
 ```text
 PAN: What do you want to do?
-You: The task list shows due dates in UTC. They should display in the
-     user's local timezone. The relevant code is in src/display.py.
+You: Show task due dates in local time, not UTC (src/display.py)
 ```
 
 PAN reads the file, identifies the formatting call, applies the fix, and
@@ -226,9 +227,14 @@ check. A short plan and summary go to `.planning/quick/`, and the task gets a
 row in `state.md`.
 
 ```text
-PAN: Fixed. Changed `task.due_date.strftime(...)` to
-     `task.due_date.astimezone(tz.tzlocal()).strftime(...)` in
-     src/display.py:47. All 23 tests pass.
+PAN > QUICK TASK COMPLETE
+
+Quick Task 1: Show task due dates in local time, not UTC (src/display.py)
+
+Summary: .planning/quick/1-show-task-due-dates-in-local-time-not-ut/1-summary.md
+Commit: 3f9c2ab
+
+Ready for next task: /pan:quick
 ```
 
 For larger ad-hoc work, use `--full` to add a plan-checker pass (max 2
@@ -325,9 +331,28 @@ blockers noted in `state.md`. You are back to full working context without
 re-reading anything yourself.
 
 ```text
-PAN: Context restored. Phase 2 execution is at wave 3 of 3.
-     Remaining work: date-range filtering and the `doto filter` subcommand.
-     Ready to continue with /pan:exec-phase 2
+╔══════════════════════════════════════════════════════════════╗
+║  PROJECT STATUS                                               ║
+╠══════════════════════════════════════════════════════════════╣
+║  Building: a CLI task manager for developers                  ║
+║                                                               ║
+║  Phase: 2 of 3 - Filtering & Tags                             ║
+║  Plan:  3 of 3 - not started                                  ║
+║  Progress: [████████░░] 83%                                   ║
+║                                                               ║
+║  Last activity: 2026-04-12 - finished plan 02-02              ║
+╚══════════════════════════════════════════════════════════════╝
+
+⚠️  Incomplete work detected:
+    - 02-03-plan.md has no summary
+
+What would you like to do?
+
+1. Execute phase (/pan:exec-phase 2)
+2. Review current phase status
+3. Check pending todos (0 pending)
+4. Review brief alignment
+5. Something else
 ```
 
 ### Saving state before stopping
@@ -430,7 +455,7 @@ existing phase number is preserved. The roadmap updates:
 Phase 1: User authentication     [complete]
 Phase 2: Dashboard               [complete]
 Phase 3: Reporting               [in progress]
-Phase 3.1: Webhook Integration   [pending]      <-- inserted (URGENT)
+Phase 3.1: Webhook Integration   [pending]      <-- marked (INSERTED) in roadmap.md
 Phase 4: Notifications           [pending]
 Phase 5: Admin panel             [pending]
 ```
@@ -451,8 +476,9 @@ Phase 3.1: Webhook Integration   [pending]
 Phase 4: Notifications           [pending]
 ```
 
-The roadmap stays clean, phase numbers stay sequential, and all state
-references update automatically.
+PAN removes only a phase that has not started, asks before it does, and commits
+the removal. Later phases are renumbered, with their directories, files and
+roadmap references, and the phase count in `state.md` goes down by one.
 
 ### Continue normally
 
@@ -513,17 +539,20 @@ decisions. Instead of asking you questions, it generates all planning
 artifacts directly (research only with `--research` or idea frontmatter `research_enabled: true`):
 
 ```text
-PAN: Read prd.md (847 tokens). Extracting project structure...
+ PAN ► PROJECT INITIALIZED ✓
 
-Created:
-  .planning/project.md       -- vision and goals from PRD
-  .planning/requirements.md  -- 14 functional, 3 non-functional requirements
-  .planning/roadmap.md       -- 3 phases: Core CRUD, Organization & Export,
-                                Packaging & Polish
-  .planning/config.json      -- default configuration
+**Doto**
+
+| Artifact       | Location                    |
+|----------------|-----------------------------|
+| Project        | `.planning/project.md`      |
+| Config         | `.planning/config.json`     |
+| Requirements   | `.planning/requirements.md` |
+| Roadmap        | `.planning/roadmap.md`      |
+
+**3 phases** | **17 requirements** | Ready to build ✓
 
 AUTO-ADVANCING → DISCUSS PHASE 1
-(runs /pan:discuss-phase 1 --auto, which chains plan → execute for phase 1)
 ```
 
 ### Continue with the next phase

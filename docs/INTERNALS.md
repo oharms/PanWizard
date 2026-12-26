@@ -421,6 +421,8 @@ PAN's project initialization uses a collaborative discussion model, not a requir
 4. **Make it concrete and clarify:** "Walk me through using this"; "When you say Z, do you mean A or B?"
 5. **Know when to stop:** once you know what they want, why, for whom and what done looks like, offer to proceed
 
+Ask at most five clarifying questions per session, ranked by how much the build would differ between readings and how unsure you are. Write each gap you did not ask about into the document as an `Assumed:` line the user can correct.
+
 ### Question Types
 
 | Type | Purpose | Example |
@@ -453,7 +455,7 @@ After completing a workflow step, PAN always presents a "Next Up" block telling 
 
 ## ▶ Next Up
 
-**Phase 02: Authentication** — Set up user login, registration, and session management.
+**Phase 2: Authentication** — Set up user login, registration, and session management.
 
 `/pan:plan-phase 2`
 
@@ -470,11 +472,11 @@ After completing a workflow step, PAN always presents a "Next Up" block telling 
 
 ### Key Rules
 
-- Always show the recommended next action first
-- Include the phase name and description (pulled from roadmap.md)
+- Always show the name and description, never just a command (from roadmap.md for phases, the plan's `<objective>` for plans)
+- Always include the `/clear` line, which says why to clear first
 - Commands in backtick format for easy copy-paste
 - "Also available" for alternatives (not "Other options")
-- Visual separator (`---`) to make it stand out
+- Visual separators (`---`) above and below to make it stand out
 
 ---
 

@@ -466,7 +466,7 @@ Each plan contains 2-3 XML-structured tasks with: `<name>`, `<files>`, `<action>
 - Runs the project's test suite as a gate (verify-phase's `run_test_suite`) and records `test_gate: passed | failed | skipped`; a gate it could not run goes in `not_checked` with the reason, so a pass never hides missing tests
 - Structures `gaps`, `human_verification` and `unrequested` (work no plan asked for, found with `pan-tools verify scope`) in YAML frontmatter; `/pan:plan-phase --gaps` consumes the gaps, and `pan-tools findings record` reads those keys and `status` into the findings ledger — the verifier's machine contract, in place of a `pan-verdict` block
 - Identifies items requiring human verification (visual appearance, UX, real-time behavior, external services)
-- Scans for anti-patterns: TODOs, FIXMEs, empty implementations, dead code
+- Scans for anti-patterns: TODO, FIXME and placeholder comments, empty implementations, functions that only log
 
 **Per-check statuses:** VERIFIED (all checks pass), FAILED (missing/stub/unwired artifacts), UNCERTAIN (needs human judgment). The report-level `status:` is `passed`, `gaps_found` or `human_needed`.
 
@@ -770,7 +770,7 @@ Override specific agents without changing the profile. Values are tiers (`reason
 
 ## How Agents Collaborate
 
-Agents never communicate directly. The orchestrator mediates all data flow through `.planning/` files:
+Agents never communicate directly (the one agent that spawns others is `pan-conductor`, which orchestrates). The orchestrator mediates all data flow through `.planning/` files:
 
 ```text
                  Writes research.md
@@ -890,7 +890,7 @@ Every agent returns data in machine-parseable formats (YAML frontmatter, structu
 Used by: All agents — plan.md frontmatter, verification.md gap YAML, the `pan-verdict` block that ends every plan-checker, reviewer and design-checker report, debug session state machine.
 
 ### 4. File-Mediated Communication
-Agents never call each other. All data flows through `.planning/` files on disk. This makes every intermediate artifact inspectable, enables parallel execution, and means failed agents can be re-run without losing sibling work.
+Agents never call each other, except that `pan-conductor` spawns the agents it orchestrates. All data flows through `.planning/` files on disk. This makes every intermediate artifact inspectable, enables parallel execution, and means failed agents can be re-run without losing sibling work.
 
 Used by: All agents — researchers write research.md, planner reads it; executor writes code, verifier checks it.
 

@@ -83,17 +83,16 @@ must_haves: []
 - Missing `<action>` element (required)
 - Missing `<verify>` -- not an error but the executor cannot validate task completion
 - Unclosed XML tags (e.g., `<action>` without `</action>`)
-- HTML entities or special characters in code snippets breaking XML parsing (e.g., `<`, `>`, `&` in code blocks)
-- Nested XML-like content inside `<action>` that confuses the parser
+- A literal PAN tag inside a task's text or code (`</task>`, `<name>`), which ends the task early or is read as its field. Other `<`, `>` and `&` characters are fine: PAN matches its own tags, it does not run an XML parser
 
 **Diagnostic steps:**
 
 1. Open the plan.md and search for all `<task` occurrences
 2. Verify each task has matching open/close tags for `<name>`, `<action>`, and ideally `<verify>` and `<done>`
-3. Check that code snippets within tasks do not contain raw `<` or `>` characters outside of fenced code blocks
+3. Check that no code snippet inside a task contains one of PAN's own tags, such as `</task>`
 4. Run `node ~/.claude/pan-wizard-core/bin/pan-tools.cjs verify plan-structure <path>` for structural validation
 
-**Fix:** Ensure all tasks have at minimum `<name>` and `<action>`. Wrap code snippets in CDATA sections or fenced markdown blocks if they contain XML-special characters. Use `<verify>` and `<done>` for better execution quality.
+**Fix:** Ensure all tasks have at minimum `<name>` and `<action>`. Reword a snippet that contains one of PAN's own tags; a code fence or CDATA does not hide it. Use `<verify>` and `<done>` for better execution quality.
 
 ### Wave dependency conflicts
 
@@ -117,7 +116,7 @@ must_haves: []
 **Root cause:** The planner and checker have conflicting expectations. Common triggers:
 
 - Checker requires verification commands but the plan's domain has no obvious CLI verification
-- Checker requires `must_haves` but the plan type (e.g., `docs`) does not naturally produce them
+- Checker requires `must_haves` but the work (e.g., documentation) does not naturally produce them
 - Phase context.md specifies constraints that conflict with checker rules
 
 **Diagnostic steps:**
@@ -250,7 +249,7 @@ The limit is per task: three auto-fix attempts in all, whichever of Rules 1-3 th
 
 **Fix options (from least to most destructive):**
 
-1. **Auto-repair:** Run `/pan:health --repair` for config and checkbox drift. It never rewrites an existing state.md, so fix the file by hand (option 2) or rebuild it (option 3)
+1. **Auto-repair:** Run `/pan:health --repair` for config and checkbox drift, and for progress counts that cannot be right (more completed than total), which it recounts from disk. It changes nothing else in an existing state.md, so fix the rest by hand (option 2) or rebuild it (option 3)
 2. **Manual fix:** Edit the `**Field:** value` lines in the body of `.planning/state.md`, then run `pan-tools memory rebuild --apply`, which patches the position keys of the frontmatter in place from them
 3. **Reconstruct from disk:** Delete state.md and run `/pan:resume`, which offers to rebuild it from project.md, roadmap.md and the phase summaries (`/pan:health --repair` writes only a minimal scaffold whose current phase reads `(determining...)`) -- `/pan:progress` does not regenerate state.md; with it missing it points you at `/pan:new-project`
 4. **Full reset:** restore `.planning/roadmap.md` from git (or recreate it with `/pan:milestone-new`), delete `.planning/state.md`, then run `/pan:resume` to rebuild state.md from the roadmap (`/pan:health --repair` writes only a minimal scaffold: the roadmap's milestone, `Current phase: (determining...)`, `Status: Resuming`). `/pan:new-project` refuses to run while `project.md` exists — delete that too only for a true from-scratch reset
@@ -338,7 +337,7 @@ The limit is per task: three auto-fix attempts in all, whichever of Rules 1-3 th
 2. Compare against roadmap.md phase listing
 3. Run `node ~/.claude/pan-wizard-core/bin/pan-tools.cjs find-phase N --raw` to see what PAN resolves
 
-**Fix:** Do not rename phase directories manually. Use `/pan:insert-phase` and `/pan:remove-phase` to manage phase structure. If directories are already mismatched, `/pan:health --repair` never touches phase directories: what it writes is a missing state.md (a minimal scaffold; an existing state.md is never rewritten), a missing or unparseable config.json, and requirement and roadmap plan checkboxes left unticked after state records every plan complete; fix the directory names by hand.
+**Fix:** Do not rename phase directories manually. Use `/pan:insert-phase` and `/pan:remove-phase` to manage phase structure. If directories are already mismatched, `/pan:health --repair` never touches phase directories: what it writes is a missing state.md (a minimal scaffold; in an existing state.md it only recounts progress counts that cannot be right), a missing or unparseable config.json, and requirement and roadmap plan checkboxes left unticked after state records every plan complete; fix the directory names by hand.
 
 ---
 
@@ -386,20 +385,20 @@ The limit is per task: three auto-fix attempts in all, whichever of Rules 1-3 th
 |-----------|----------|----------|
 | Error message | "Not authenticated", "401", "403", "Please run X login" | "TypeError", "Cannot read property", build errors |
 | Executor behavior | Stops cleanly with a checkpoint | Enters auto-fix loop |
-| Recovery | Provide credentials, executor retries | Fix code, re-execute |
+| Recovery | Provide credentials, a fresh executor continues | Fix code, re-execute |
 
 **What to do:**
 
 1. Follow the checkpoint instructions exactly (login command, API key location, etc.)
 2. Confirm the action is complete
-3. The executor retries the failed command automatically after your confirmation
+3. A fresh executor continues the plan from that task after your confirmation
 4. If the auth gate recurs, check that credentials are being persisted (e.g., token stored in correct file, environment variable exported in the right shell profile)
 
 ### Checkpoint continuation agent loses context
 
 **Symptom:** After a checkpoint, the continuation agent does not seem to know what was already done. It may attempt to redo completed tasks.
 
-**Root cause:** Each checkpoint spawns a fresh agent. The continuation agent relies on the `<completed_tasks>` section in its prompt and on git commits to know what was done.
+**Root cause:** Each checkpoint spawns a fresh agent. The continuation agent relies on the completed-tasks table in its prompt (`## Already completed`) and on git commits to know what was done.
 
 **Diagnostic steps:**
 
@@ -497,7 +496,7 @@ Each arrow is a "wire." The verifier checks that these connections exist in the 
 
 1. Review each flagged item and determine if it is a true gap or a false positive
 2. A false positive the verifier lists only as a warning leaves its status alone, but one it counts as a gap (a STUB artifact, a NOT_WIRED link) sets `status: gaps_found`, and on `gaps_found` `/pan:exec-phase` does not mark the phase complete: it offers gap closure and skips auto-advance (a `human_needed` verdict completes the phase once you approve the listed items)
-3. Use `/pan:verify-phase N` which performs its own final check and distinguishes critical gaps from acceptable state
+3. Re-run `/pan:verify-phase N` for a second judgment. If the gap is still false, complete the phase past it with a recorded reason: `pan-tools phase complete N --force --reason "<why>"`
 4. If the verifier is consistently too aggressive, consider disabling it for prototyping phases: `workflow.verifier: false` in `/pan:settings`
 
 ### Phase gate refuses to complete a phase
@@ -607,7 +606,7 @@ Each arrow is a "wire." The verifier checks that these connections exist in the 
 
 **Symptom:** A phase consumed significantly more tokens than anticipated. API billing shows unexpectedly high usage.
 
-**Token usage by stage (approximate):**
+**Token usage by stage** (rough guides, not measurements; `/pan:cost` reports what your phases used):
 
 | Stage | `budget` | `balanced` | `quality` |
 |-------|---------------|-----------------|-----------------|
@@ -630,8 +629,8 @@ Each arrow is a "wire." The verifier checks that these connections exist in the 
 
 1. **Switch profile:** `/pan:settings --profile budget` for prototyping or high-volume work — it lowers every agent's tier; `balanced` (the default) already runs execution, research, debugging and the routine checkers on the mid tier and sizes the ceremony, where `quality` spends the most
 2. **Leave research off:** it is off by default; `/pan:plan-phase N --research` turns it on for one phase, and `--skip-research` leaves it out when `workflow.research` is `true`
-3. **Disable plan checker:** `workflow.plan_check: false` in `/pan:settings` (saves 20-40K per phase)
-4. **Disable verifier:** `workflow.verifier: false` for early prototyping (saves 10-30K per phase)
+3. **Disable plan checker:** `workflow.plan_check: false` in `/pan:settings` (saves the checker run and any plan revision it asks for)
+4. **Disable verifier:** `workflow.verifier: false` for early prototyping (saves one verifier run per phase)
 5. **Smaller plans:** Keep plans to 2-3 tasks each (reduces per-plan context usage)
 6. **Use --prd:** Provide a detailed PRD with `/pan:plan-phase N --prd spec.md` to skip discuss-phase
 
@@ -897,7 +896,7 @@ An Antigravity plugin does not load `commands/` folders, `workflows/` Markdown f
 **Recovery:**
 
 1. Close all but one session
-2. Run `/pan:health` to list inconsistencies; `--repair` fixes config and checkbox drift but never rewrites an existing state.md, so correct that file by hand
+2. Run `/pan:health` to list inconsistencies; `--repair` fixes config and checkbox drift and impossible progress counts but changes nothing else in an existing state.md, so correct the rest of that file by hand
 3. Check `git log` for duplicate or conflicting commits
 4. Manually resolve any git conflicts
 
@@ -1188,7 +1187,7 @@ pan-tools worktree cleanup            # safe sweep — see what it keeps and why
 pan-tools worktree cleanup --force    # also discard dirty worktrees + unintegrated branches
 ```
 
-The default sweep is deliberately cautious: it **keeps** any worktree with uncommitted changes and any branch whose commits are not reachable from your current branch — that branch may be the only copy of aborted work — and prints the exact command to remove each kept item. Read the `kept` list before reaching for `--force`. Two things to know:
+The default sweep is deliberately cautious: it **keeps** any worktree with uncommitted changes and any branch whose commits are not reachable from your current branch — that branch may be the only copy of aborted work — and lists each kept item with the reason and how to remove it. Read the `kept` list before reaching for `--force`. Two things to know:
 
 - A **squash-merged** branch never looks merged to git, so it shows up as "not reachable" even though its work landed — if the merge is in, deleting it is correct (`git branch -D army/<slug>`, or `--force`).
 - The sweep only ever touches the `army/` namespace and `pan-army-*` worktrees; your own worktrees and branches are never candidates.
