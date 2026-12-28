@@ -7,8 +7,9 @@
 const { describe, test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const { createTempProject, cleanup } = require('./helpers.cjs');
 
 const TOOLS = path.join(__dirname, '..', 'pan-wizard-core', 'bin', 'pan-tools.cjs');
@@ -28,6 +29,18 @@ function session(day, events) {
   fs.writeFileSync(path.join(dir, '.planning', 'optimization', 'current-session'), sid);
   return sid;
 }
+
+describe('optimize learn --session with an id that has no trace', () => {
+  test('is refused and writes no report', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-learn-ghost-'));
+    try {
+      const r = spawnSync(process.execPath, [TOOLS, 'optimize', 'learn', '--session', 'ghost'], { cwd: dir, encoding: 'utf-8' });
+      assert.equal(r.status, 1);
+      assert.equal(JSON.parse(r.stdout).error, 'No trace session named ghost');
+      assert.equal(fs.existsSync(path.join(dir, '.planning')), false);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+});
 
 describe('optimize learn on a thin latest session', () => {
   test('seven sessions of two events each: the default analysis pools them and says so', () => {

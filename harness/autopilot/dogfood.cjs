@@ -39,7 +39,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
-const { scopeCheck } = require('./bot-scope-check.cjs');
+const { scopeCheck, changedSince } = require('./bot-scope-check.cjs');
 
 const REPO = path.join(__dirname, '..', '..');
 const STATE = path.join(__dirname, 'state');
@@ -157,6 +157,7 @@ function defaultOps(plan) {
   const step = (name) => plan.steps.find((s) => s.step === name);
   const run = (s, extra = {}) => spawnSync(s.cmd, s.args, { cwd: s.cwd, encoding: 'utf8', shell: process.platform === 'win32' && s.cmd !== process.execPath, timeout: 60 * 60 * 1000, ...extra });
   let loginHandle = null;
+  let baseSha = '';
   return {
     pack: () => {
       fs.mkdirSync(plan.scratch, { recursive: true });
@@ -166,7 +167,11 @@ function defaultOps(plan) {
       const x = spawnSync('tar', ['-xzf', tgz], { cwd: plan.scratch, encoding: 'utf8' });
       return { ok: x.status === 0, packageDir: path.join(plan.scratch, 'package'), reason: x.stderr };
     },
-    worktree: () => { const r = run(step('worktree')); return { ok: r.status === 0, reason: r.stderr }; },
+    worktree: () => {
+      const r = run(step('worktree'));
+      baseSha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: plan.worktree, encoding: 'utf8' }).stdout;
+      return { ok: r.status === 0, reason: r.stderr };
+    },
     install: () => { const r = run(step('install')); return { ok: r.status === 0, reason: r.stderr }; },
     login: () => {
       const s = step('login');
@@ -178,7 +183,7 @@ function defaultOps(plan) {
     scaffold: () => {
       const p = path.join(plan.worktree, '.planning');
       fs.mkdirSync(path.join(p, 'phases'), { recursive: true });
-      fs.writeFileSync(path.join(p, 'project.md'), '# PAN Wizard\n\n**Core value:** PAN Wizard is a spec-driven development system installed into five AI coding CLIs. Rules: CLAUDE.md at the repository root.\n', { flag: 'wx', mode: 0o600 });
+      fs.writeFileSync(path.join(p, 'project.md'), '# PAN Wizard\n\n**Core value:** PAN Wizard is a spec-driven development system installed into six AI coding CLIs. Rules: CLAUDE.md at the repository root.\n', { flag: 'wx', mode: 0o600 });
       fs.writeFileSync(path.join(p, 'config.json'), JSON.stringify({ mode: 'yolo', workflow: { phase_gate: 'enforce' } }, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
       fs.writeFileSync(path.join(p, 'state.md'), '# Project State\n\n## Current Position\n\n**Status:** Dogfood quick task\n', { flag: 'wx', mode: 0o600 });
       return { ok: true };
@@ -191,10 +196,7 @@ function defaultOps(plan) {
       try { usd = Number(JSON.parse(r.stdout.trim().split('\n').pop()).total_cost_usd) || 0; } catch {}
       return { ok: r.status === 0, usd, reason: (r.stderr || '').slice(-400) };
     },
-    changedFiles: () => {
-      const g = (a) => spawnSync('git', a, { cwd: plan.worktree, encoding: 'utf8' }).stdout.split('\n').map((x) => x.trim()).filter(Boolean);
-      return [...new Set([...g(['diff', '--name-only', 'HEAD']), ...g(['ls-files', '--others', '--exclude-standard']), ...g(['diff', '--name-only', 'HEAD@{1}', 'HEAD'])])];
-    },
+    changedFiles: () => changedSince(plan.worktree, String(baseSha).trim()),
     cleanup: (kept) => {
       try { fs.rmSync(plan.scratch, { recursive: true, force: true }); } catch {}
       if (!kept) { spawnSync('git', ['worktree', 'remove', '--force', plan.worktree], { cwd: REPO }); spawnSync('git', ['branch', '-D', plan.branch], { cwd: REPO }); }
@@ -238,7 +240,9 @@ function runDogfood(o = {}) {
   // verification are written: a failed session is refused only when nothing passed.
   if ((!s || !s.ok) && verification !== 'passed') return finish('refused', { reason: 'session_failed', detail: s && s.reason, verification });
   if (verification !== 'passed') return finish('refused', { reason: 'no_passing_verification', verification });
-  const scope = scopeCheck(ops.changedFiles(), { paths: DOGFOOD_PATHS });
+  let files;
+  try { files = ops.changedFiles(); } catch (e) { return finish('refused', { reason: 'scope_failed', detail: e.message, verification }); }
+  const scope = scopeCheck(files, { paths: DOGFOOD_PATHS });
   if (!scope.ok) return finish('refused', { reason: 'scope', refused: scope.refused, verification });
   return finish('kept', { verification, scope });
 }

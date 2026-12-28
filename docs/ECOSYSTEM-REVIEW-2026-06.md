@@ -1,5 +1,7 @@
 # Ecosystem Review & Enhancement Roadmap — June 2026
 
+> **Superseded** by [ECOSYSTEM-REVIEW-2026-08.md](ECOSYSTEM-REVIEW-2026-08.md) and then [ECOSYSTEM-REVIEW-2026-12.md](ECOSYSTEM-REVIEW-2026-12.md).
+
 **Date:** 2026-06-10 · **Baseline:** v3.8.0 on `main` · **Status:** Findings + proposed roadmap (not yet scheduled)
 
 This document records the June 2026 end-to-end project review combined with a market scan of the five target runtimes, cross-tool standards, and current model capabilities. It is the successor to the April 2026 review that produced `IMPROVEMENT-TODO.md`. Items here are proposals until promoted into the backlog or an ADR.

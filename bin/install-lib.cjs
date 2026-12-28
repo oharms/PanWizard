@@ -665,7 +665,7 @@ User interaction (runtimes without a native question tool):
 - Native interaction tools (e.g. AskUserQuestion blocks), where supported by your runtime, take precedence over this fallback.
 
 Paths in the shared core:
-- \`${AGENT_PLUGIN_RUNTIME_HOME_TOKEN}\` is your runtime's user-level configuration directory (for example \`~/.claude\`, \`~/.codex\`, \`~/.gemini\`, \`~/.config/opencode\`, \`~/.copilot\`) and \`${AGENT_PLUGIN_RUNTIME_DIR_TOKEN}\` its project-level directory (\`.claude\`, \`.codex\`, \`.gemini\`, \`.opencode\`, \`.github\`). Substitute the one that applies to the runtime you are.
+- \`${AGENT_PLUGIN_RUNTIME_HOME_TOKEN}\` is your runtime's user-level configuration directory (for example \`~/.claude\`, \`~/.codex\`, \`~/.gemini\`, \`~/.config/opencode\`, \`~/.copilot\`, \`~/.pi/agent\`) and \`${AGENT_PLUGIN_RUNTIME_DIR_TOKEN}\` its project-level directory (\`.claude\`, \`.codex\`, \`.gemini\`, \`.opencode\`, \`.github\`, \`.pi\`). Substitute the one that applies to the runtime you are.
 ${note ? `\n${note}\n` : ''}</pan_skill_adapter>`;
 }
 
@@ -783,7 +783,7 @@ function rewriteSharedCoreMarkdown(content, { corePrefix, pathPrefix, projectDir
  * as `pan-planner.agent.md`, so the spawned agent read nothing and ran with no role.
  * Idempotent; other runtimes keep `.md`.
  * @param {string} content
- * @param {string} runtime - claude | codex | gemini | opencode | copilot
+ * @param {string} runtime - claude | codex | gemini | opencode | copilot | pi
  * @param {string} pathPrefix - the runtime's rewritten config-dir prefix (ends in `/`)
  * @returns {string}
  */
@@ -982,7 +982,7 @@ function agentPluginSkillAdapterNote(kind = 'skill') {
   return `Plugin bundle (Agent Plugins format):
 - \`${AGENT_PLUGIN_ROOT_TOKEN}\` in this ${what} is the directory that holds this plugin's \`plugin.json\` — two levels above ${file}. Your runtime reports this ${what}'s file location when it loads it; derive the root from that path and substitute it wherever \`${AGENT_PLUGIN_ROOT_TOKEN}\` appears before running a command.
 - Prefer the \`pan\` MCP server's tools when your runtime has connected this plugin's \`mcp.json\`, and pass the project's absolute path as each tool's \`cwd\` argument — the server is started in the plugin's directory, which is never the project. Otherwise run \`node ${AGENT_PLUGIN_ROOT_TOKEN}/pan-wizard-core/bin/pan-tools.cjs <verb>\` from the project root.
-- \`${AGENT_PLUGIN_RUNTIME_HOME_TOKEN}\` is your runtime's user-level configuration directory (for example \`~/.claude\`, \`~/.codex\`, \`~/.gemini\`, \`~/.config/opencode\`, \`~/.copilot\`) and \`${AGENT_PLUGIN_RUNTIME_DIR_TOKEN}\` its project-level directory (\`.claude\`, \`.codex\`, \`.gemini\`, \`.opencode\`, \`.github\`). Substitute the one that applies to the runtime you are.`;
+- \`${AGENT_PLUGIN_RUNTIME_HOME_TOKEN}\` is your runtime's user-level configuration directory (for example \`~/.claude\`, \`~/.codex\`, \`~/.gemini\`, \`~/.config/opencode\`, \`~/.copilot\`, \`~/.pi/agent\`) and \`${AGENT_PLUGIN_RUNTIME_DIR_TOKEN}\` its project-level directory (\`.claude\`, \`.codex\`, \`.gemini\`, \`.opencode\`, \`.github\`, \`.pi\`). Substitute the one that applies to the runtime you are.`;
 }
 
 // ─── Agent Plugin skills over Codex's prompt cut (market-ideas S8) ──────────
@@ -1285,7 +1285,7 @@ function buildHookCommand(configDir, hookName) {
  * `thinking:` / `thinking_budget:` fields) is still accepted; budgets map
  * to effort levels (≤4000 → medium, ≤6000 → high, >6000 → xhigh).
  *
- * @param {string} runtime - 'claude'|'codex'|'gemini'|'opencode'|'copilot'
+ * @param {string} runtime - 'claude'|'codex'|'gemini'|'opencode'|'copilot'|'pi'
  * @param {Object} directive - {effort: string} or legacy {enabled, budget}
  * @returns {{frontmatter: Object, preamble: string}} Translated directive.
  *   `frontmatter` = fields to add to the agent's YAML header.
@@ -1345,7 +1345,7 @@ function translateThinkingDirective(runtime, directive) {
  * consumes it natively.
  *
  * @param {string} content - Full agent .md content
- * @param {string} runtime - 'claude'|'codex'|'gemini'|'opencode'|'copilot'
+ * @param {string} runtime - 'claude'|'codex'|'gemini'|'opencode'|'copilot'|'pi'
  * @returns {string} Possibly-rewritten content
  */
 function stripThinkingFrontmatter(content, runtime) {
@@ -1614,7 +1614,7 @@ const MCP_REGISTRATION = Object.freeze({
 /**
  * Build one PAN MCP server entry in the shape a given runtime expects.
  *
- * @param {string} runtime - claude | copilot | gemini | opencode | codex
+ * @param {string} runtime - claude | copilot | gemini | opencode | codex | pi
  * @param {string} serverPath - absolute path to pan-wizard-core/mcp/server.cjs
  * @param {string} panToolsPath - absolute path to pan-wizard-core/bin/pan-tools.cjs
  * @param {string} [projectRoot] - value for PAN_PROJECT_ROOT; omitted when falsy

@@ -5,7 +5,7 @@ A systematic sweep of every project directory on the dev drive for harvestable t
 **Outcome (pass 1): 20 new patterns across 13 new universal topics + 1 internal addition.**
 **Outcome (pass 2, same day — deep-mine of the lending project audit rounds, follow-up 2): 7 more patterns across 2 new topics (`audit-convergence`, `fix-campaigns`) plus 2 additions to `adversarial-verification`. Library now 47 topics / 93 patterns.**
 
-This doc is repo-only (docs/ is not shipped); it records exact evidence paths — the shipped pattern files deliberately describe sources qualitatively so user machine paths don't leak into installs.
+This doc is not copied into installs (the npm package carries `docs/` since `2026-10-22`); it records exact evidence paths — the shipped pattern files deliberately describe sources qualitatively so user machine paths don't leak into installs.
 
 ## Directory verdicts
 

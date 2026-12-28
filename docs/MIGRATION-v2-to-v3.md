@@ -11,7 +11,7 @@ This guide covers upgrading from any v2.x release (v2.10.0 is the most common st
 ```bash
 cd <your-project>
 node <path-to-PanWizard>/bin/install.js --claude --local
-# (or --codex, --gemini, --opencode, --copilot, --all)
+# (or --codex, --gemini, --opencode, --copilot, --pi, --all)
 ```
 
 That's it. Your project keeps working. You now have access to several new commands if you want them.
@@ -41,7 +41,7 @@ All are opt-in. Default PAN workflow (`/pan:new-project`, `/pan:plan-phase`, `/p
 
 ### New flags on existing commands
 
-- `/pan:exec-phase <N> --hierarchical` (v3.4) — spawn `pan-conductor` as top-level orchestrator. Claude Code only, because it needs native sub-agent spawning; that is a runtime constraint, not a model one — the conductor runs on whatever model you launched the session with. On the other four runtimes the flag is a no-op that warns and falls back to flat exec.
+- `/pan:exec-phase <N> --hierarchical` (v3.4) — spawn `pan-conductor` as top-level orchestrator. Claude Code only, because it needs native sub-agent spawning; that is a runtime constraint, not a model one — the conductor runs on whatever model you launched the session with. On the other runtimes the flag is a no-op that warns and falls back to flat exec.
 - `/pan:exec-phase <N> --deep-review` (v3.4) — auto-invoke `/pan:review-deep` after the normal reviewer step.
 - `/pan:focus-auto --step exec --deep-review` (v3.4) — for focus campaigns: after each high-stakes item, runs `pan-hardener` and `pan-meta-reviewer` on that item's changed files and merges their reports with `pan-tools review-deep merge` (no first-pass reviewer; `/pan:review-deep` itself needs a phase).
 
@@ -98,18 +98,18 @@ The installer adds `SubagentStop` entries for `pan-cost-logger.js` and `pan-trac
 }
 ```
 
-The hook is non-blocking and is registered on Claude Code, Codex and Copilot CLI; Gemini CLI (no subagent-completion event) and OpenCode (no command hooks; its plugin only adds compaction context) get no cost logger. Today's installer also writes the trace-logger and stop-guard entries described above, an `Interrupt` entry for `pan-trace-logger.js` on Claude Code, a `SessionStart` entry with the `compact` matcher for `pan-state-reinject.js`, and a `PreToolUse` entry for `pan-guard.js`, alongside the status line, `pan-check-update.js` and `pan-context-monitor.js` entries it already wrote.
+The hook is non-blocking and is registered on Claude Code, Codex and Copilot CLI; Gemini CLI (no subagent-completion event) and OpenCode (no command hooks; its plugin only adds compaction context) get no cost logger; on Pi, PAN's extension runs it. Today's installer also writes the trace-logger and stop-guard entries described above, an `Interrupt` entry for `pan-trace-logger.js` on Claude Code, a `SessionStart` entry with the `compact` matcher for `pan-state-reinject.js`, and a `PreToolUse` entry for `pan-guard.js`, alongside the status line, `pan-check-update.js` and `pan-context-monitor.js` entries it already wrote.
 
 ### Shipped hooks
 
 - `pan-statusline.js` (Claude Code and Copilot CLI; Gemini CLI has no statusline command)
 - `pan-context-monitor.js` (reads the session transcript when no status line runs, as in headless `claude -p`; registered on Claude Code only: Gemini CLI gives hooks no context metric, and the Codex and Copilot CLI installs register no post-tool event for it)
 - `pan-check-update.js` (unchanged)
-- `pan-guard.js` (pre-tool guard — `PreToolUse` on Claude Code and Codex, `BeforeTool` on Gemini CLI, `preToolUse` on Copilot CLI; reports a credential written into a file, a direct write to PAN's state, a judge agent writing outside the planning tree, an undeclared test edit, and (under `instructions.routing: exclusive`) a write while no PAN work is in flight; under `hooks.guard: enforce` it denies all of these except the test edit)
+- `pan-guard.js` (pre-tool guard — `PreToolUse` on Claude Code and Codex, `BeforeTool` on Gemini CLI, `preToolUse` on Copilot CLI, PAN's extension on Pi; reports a credential written into a file, a direct write to PAN's state, a judge agent writing outside the planning tree, an undeclared test edit, and (under `instructions.routing: exclusive`) a write while no PAN work is in flight; under `hooks.guard: enforce` it denies all of these except the test edit)
 - `pan-cost-logger.js` (new in v3.4)
 - `pan-trace-logger.js` (new in v3.5 — circular optimization tracing)
-- `pan-stop-guard.js` (Stop hook — `AfterAgent` on Gemini CLI — added in v3.24; blocks the auto-advance boundary drop once)
-- `pan-state-reinject.js` (after a context compaction it re-injects the current phase and plan from `.planning/state.md`. Claude Code and Codex run it as a `SessionStart` hook with the `compact` matcher. Gemini CLI and Copilot CLI run it in two steps: a marker before the compaction, the block on the next tool result. OpenCode runs no command hooks; its install writes the `.opencode/plugins/pan-wizard.js` plugin, which adds the same position to the compaction prompt)
+- `pan-stop-guard.js` (Stop hook — `AfterAgent` on Gemini CLI, PAN's extension on Pi — added in v3.24; blocks the auto-advance boundary drop once)
+- `pan-state-reinject.js` (after a context compaction it re-injects the current phase and plan from `.planning/state.md`. Claude Code and Codex run it as a `SessionStart` hook with the `compact` matcher. Gemini CLI and Copilot CLI run it in two steps: a marker before the compaction, the block on the next tool result. OpenCode runs no command hooks; its install writes the `.opencode/plugins/pan-wizard.js` plugin, which adds the same position to the compaction prompt. On Pi, PAN's extension adds the position to each request once the session was compacted)
 
 ### New core modules
 
@@ -154,7 +154,7 @@ For each runtime you use:
 
 ```bash
 node <PanWizard-repo>/bin/install.js --claude --local
-# repeat with --codex --gemini --opencode --copilot for other runtimes
+# repeat with --codex --gemini --opencode --copilot --pi for other runtimes
 ```
 
 The installer:
@@ -230,13 +230,13 @@ No. `/pan:focus-*` commands are identical. They may opportunistically integrate 
 
 ### Does `/pan:cost` see historical data?
 
-Partly. The hook appends from the moment you upgrade, and on Claude Code `pan-tools cost rebuild` (a dry run; `--apply` writes) also rebuilds rows from the session transcripts Claude Code still keeps. Anything older must come from your provider's billing API (Anthropic console, etc.). Going forward, the hook records each sub-agent spawn on the runtimes where it runs (Claude Code, Codex, Copilot CLI).
+Partly. The hook appends from the moment you upgrade, and on Claude Code `pan-tools cost rebuild` (a dry run; `--apply` writes) also rebuilds rows from the session transcripts Claude Code still keeps. Anything older must come from your provider's billing API (Anthropic console, etc.). Going forward, the hook records each sub-agent spawn on the runtimes where it runs (Claude Code, Codex, Copilot CLI, and Pi through PAN's extension).
 
 ### Can I use Spec B v2 features on runtimes other than Claude Code?
 
 Partially:
-- `/pan:cost`, `/pan:preview` (phase/milestone modes), `/pan:knowledge`, `/pan:review-deep`: **yes** on all 5 runtimes (`/pan:cost` records spawns automatically only where the cost logger runs — Claude Code, Codex, Copilot CLI; elsewhere `pan-tools cost append` or an external script adds them). Agent quality varies with model capability.
-- `/pan:what-if`: full on Claude Code; partial on the other four — the worktree and report layers work everywhere git does, and spawning the counterfactual agent depends on the runtime's task support.
+- `/pan:cost`, `/pan:preview` (phase/milestone modes), `/pan:knowledge`, `/pan:review-deep`: **yes** on every runtime (`/pan:cost` records spawns automatically only where the cost logger runs — Claude Code, Codex, Copilot CLI, Pi; elsewhere `pan-tools cost append` or an external script adds them). Agent quality varies with model capability.
+- `/pan:what-if`: full on Claude Code; partial on the others — the worktree and report layers work everywhere git does, and spawning the counterfactual agent depends on the runtime's task support.
 - `/pan:preview phases` (single-shot whole-repo pass): the fast path needs a model with a 1M-context window; smaller-context models skip the cross-reference bonus and rely on the data-layer output alone.
 - `/pan:mcp-bridge`: ran on all five runtimes as a cache reader; retired in a later release.
 - `/pan:exec-phase --hierarchical`: Claude Code only — it needs native sub-agent spawning, which is a runtime limit rather than a model one. Elsewhere the flag is a no-op that warns and falls back to flat exec.
@@ -247,7 +247,7 @@ Each release is additive, so installing v3.5.0 directly is fine — you get all 
 
 ### My installer didn't print "Configured cost logger hook". Is that bad?
 
-No. On Claude Code the installer is idempotent: an entry left by a previous install is kept and nothing is printed for it. Codex and Copilot CLI report all their hooks on one `Configured hooks (…)` line, and Gemini CLI and OpenCode get no cost logger.
+No. On Claude Code the installer is idempotent: an entry left by a previous install is kept and nothing is printed for it. Codex and Copilot CLI report all their hooks on one `Configured hooks (…)` line, Gemini CLI and OpenCode get no cost logger, and on Pi PAN's extension runs it.
 
 ## Related
 

@@ -97,7 +97,7 @@ LOW/NONE items get a row and nothing else. Do not pad: a run with zero ADD/ENHAN
   just a doc page.
 - A verb exists only if it is **wired end to end**: module function → dispatcher `case` arm → a row in
   `tests/fixtures/surface.json` (`node scripts/test-surface.cjs --map` shows it). A per-runtime feature exists only for
-  the runtimes whose install path emits it — say which of the five.
+  the runtimes whose install path emits it — say which of the six.
 - Where it is cheap (≤ ~2 min), **probe it**: `node pan-wizard-core/bin/pan-tools.cjs <verb> … --cwd C:/Project/pantesting/<dir>`,
   or a scratchpad script that `require`s the module (use `D:/…` paths — `/d/…` does not resolve in Node). Never probe
   against this repo's own tree. Record the command and its output.
@@ -124,7 +124,7 @@ If that slug (or an obvious synonym) already exists, **append a Source-trail ent
 | Priority | P1 (do next) / P2 (this release cycle) / P3 (backlog) |
 | Size | XS 1 · S 2 · M 4 · L 10 · XL 20 points |
 | Area | … |
-| Runtimes | all five / Claude-only additive / not applicable |
+| Runtimes | all six / Claude-only additive / not applicable |
 | First seen | YYYY-MM-DD — [digest](../digests/YYYY-MM-DD.md) |
 | Ledger | MI-nnn / — |
 | Status | PROPOSED  (→ FILED MI-nnn / REJECTED <reason> when the owner decides) |

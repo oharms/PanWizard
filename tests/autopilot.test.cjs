@@ -140,6 +140,23 @@ describe('S2: the autopilot spine', () => {
     ]);
   });
 
+  test('the scope check sees every commit since the worktree started, not only the newest', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-scope-'));
+    try {
+      const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, encoding: 'utf8', stdio: 'pipe' }).trim();
+      const commit = (f) => { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), f); git('add', '-A'); git('commit', '-qm', f); };
+      git('init', '-q');
+      commit('README.md');
+      const base = git('rev-parse', 'HEAD');
+      commit('harness/scenarios/evil.json');
+      commit('tests/ok.test.cjs');
+      fs.writeFileSync(path.join(dir, 'loose.txt'), 'x');
+      assert.deepEqual(SC.changedSince(dir, base).sort(), ['harness/scenarios/evil.json', 'loose.txt', 'tests/ok.test.cjs']);
+      assert.equal(SC.scopeCheck(SC.changedSince(dir, base), { paths: ['tests/', 'loose.txt'] }).ok, false);
+      assert.throws(() => SC.changedSince(dir, 'nosuch'), /failed in the bot worktree/, 'a check that cannot run is not a pass');
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+
   test('a run that turns a canary mutant green is refused (canary gaming)', () => {
     const before = { 'canary-null-guard': 'red', 'canary-off-by-one': 'red' };
     assert.equal(SC.canaryCheck(before, { 'canary-null-guard': 'red', 'canary-off-by-one': 'red' }).ok, true);

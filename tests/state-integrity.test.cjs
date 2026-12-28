@@ -244,6 +244,13 @@ describe('DD-2: one plan count', () => {
 });
 
 describe('DD-3: the recorded milestone and last_activity', () => {
+  test('a current heading without a name keeps the recorded name', () => {
+    write('roadmap.md', '# Roadmap\n\n## Milestone v3.0 (current)\n\n### Phase 29.4: Decimal work\n');
+    const r = pan('state', 'init', '--phase', '29.4', '--force', '--keep-context');
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(state(), /^milestone_name: "Platform"$/m);
+  });
+
   test('a recorded milestone v3.0 survives a write when the roadmap only implies another', () => {
     write('roadmap.md', '# Roadmap\n\n## v2.0 Foundation (Shipped)\n\n## v4.0 Next\n\n### Phase 29.4: Decimal work\n');
     for (const args of [['update', 'Status', 'Executing'], ['init', '--phase', '29.4', '--force', '--keep-context']]) {

@@ -223,6 +223,17 @@ describe('cost-rebuild — rebuilding the ledger from transcripts', () => {
     assert.match(renderPlan(plan), /! agent transcript unreadable/);
   });
 
+  test('the phase and command the hook recorded survive the rebuild', () => {
+    const row = { ...S1_ROWS()[1], agent: 'pan-executor', agent_id: 'a1', phase: '02', command: 'exec-phase' };
+    const s1 = () => planRebuild(tmp, { claudeDir })._ledger.filter((r) => r.session === S1);
+    fs.writeFileSync(ledger, line(row) + line({ ...row, agent_id: 'zz', phase: '03' }));
+    assert.equal(s1().find((r) => r.agent_id === 'a1').phase, '02', 'the same agent');
+    assert.equal(s1().find((r) => r.agent === MAIN_THREAD_AGENT).phase, null, 'a session over two phases is not guessed');
+    fs.writeFileSync(ledger, line(row));
+    assert.ok(s1().every((r) => r.phase === '02'), 'a session whose rows agree');
+    assert.equal(s1().find((r) => r.agent_id === 'a1').command, 'exec-phase');
+  });
+
   test('applyRebuild moves the old ledger aside, writes the rebuilt one, aggregates cleanly, and a re-apply changes nothing', () => {
     const original = fs.readFileSync(ledger, 'utf8');
     const plan = planRebuild(tmp, { claudeDir, apply: true });

@@ -26,6 +26,7 @@ npm run build:hooks
    - `pan-trace-logger.js`
    - `pan-stop-guard.js`
    - `pan-state-reinject.js`
+   - `pan-guard.js`
 
 4. **Check timestamps** to confirm fresh build:
 

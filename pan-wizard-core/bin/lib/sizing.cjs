@@ -103,7 +103,7 @@ function sizePhase(cwd, phase, opts = {}) {
   const unspecified = reqs.filter((r) => !requirementSpecified(r)).map((r) => r.id);
   const metrics = { requirements: reqs.length, unspecified, lean_max_requirements: max };
   if (m.mode === 'full') return { phase: String(phase), path: 'full', mode: m.mode, reasons: [m.why], metrics };
-  if (opts.full) return { phase: String(phase), path: 'full', mode: m.mode, reasons: ['--full was passed'], metrics };
+  if (opts.full) return { phase: String(phase), path: 'full', mode: 'full', reasons: ['--full was passed'], metrics };
   const reasons = [];
   // The engine plan reads only roadmap.md and requirements.md. What the user decided for this
   // phase (discuss-phase answers or a --prd in context.md, corrections in assumptions.md) only

@@ -428,7 +428,7 @@ function createMilestoneEntry(version, name, today, stats) {
 }
 
 function cmdMilestoneComplete(cwd, version, options, raw) {
-  if (!version) {
+  if (!version || version.startsWith('-')) {
     error('version required for milestone complete (e.g., v1.0)');
   }
 

@@ -104,6 +104,12 @@ describe('S6: the run, with stand-in steps', () => {
     assert.equal(r.reason, 'scope');
   });
 
+  test('a scope check that cannot run refuses the branch, and still logs out and cleans up', () => {
+    let cleaned = null;
+    const r = runWith({ changedFiles: () => { throw new Error('git is gone'); }, logout: () => 'deleted', cleanup: (kept) => { cleaned = kept; } });
+    assert.deepEqual([r.outcome, r.reason, r.credentials, cleaned], ['refused', 'scope_failed', 'deleted', false]);
+  });
+
   test('a session that fails is refused with its reason, not as an unverified run', () => {
     const r = runWith({ session: () => ({ ok: false, usd: 0, reason: 'error: unknown option' }) });
     assert.equal(r.outcome, 'refused');

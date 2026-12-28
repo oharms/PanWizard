@@ -149,6 +149,7 @@ Then verify **on disk**, per runtime, the surfaces PAN claims to write (the regi
 | Gemini | … | … | .gemini/settings.json | .gemini/settings.json mcpServers | … |
 | OpenCode | … | .opencode/agents/ | … | opencode.json `mcp` (array command, `environment`) | … |
 | Copilot | … | … | .github/hooks/… | .github/mcp.json | … |
+| Pi | .pi/prompts/ | .pi/agents/ | none registered (.pi/extensions/pan-wizard.js) | .pi/mcp.json `mcpServers` | … |
 ```
 
 Then exercise the engine and the bridge through the **installed** copies:
@@ -220,6 +221,7 @@ For each of the six runtimes, plus Antigravity as a consumer of the shared `.age
 | Gemini CLI | .gemini/ commands/agents, settings.json hooks + mcpServers, extension manifest, trust filtering | … | … | … | … |
 | OpenCode | .opencode/agents, opencode.json `mcp` shape, skills from .agents/skills | … | … | … | … |
 | Copilot CLI | .github/ agents, hooks, mcp.json, plugin namespace, marketplace.json | … | … | … | … |
+| Pi, oppi | .pi/ prompts, agents, extension API, mcp.json, project trust | … | … | … | … |
 | Antigravity | .agents/plugins/<name>/ discovery, plugin.json variant | … | … | … | … |
 ```
 
@@ -302,7 +304,7 @@ Cross-check with `/skill-doctor` if a live Claude Code session is available (it 
 ### 4.2 Install footprint and duplication
 
 ```bash
-cd C:/Project/pantesting/reality-check && for d in .claude .codex .gemini .opencode .github .agents; do [ -d $d ] && echo "$d: $(find $d -type f | wc -l) files, $(du -sk $d | cut -f1) KB"; done
+cd C:/Project/pantesting/reality-check && for d in .claude .codex .gemini .opencode .github .pi .agents; do [ -d $d ] && echo "$d: $(find $d -type f | wc -l) files, $(du -sk $d | cut -f1) KB"; done
 node -e "…read the pan-file-manifest.json(s), group by extension and by top-level dir, print shares…"
 ```
 
@@ -421,6 +423,7 @@ A red result means a count or a version-pinned model name leaked into an evergre
 | Gemini CLI / Antigravity | Gemini CLI GitHub releases + docs; Antigravity plugin docs |
 | OpenCode | `opencode.ai/docs/*` (config, agents, skills, mcp) |
 | Copilot CLI | `docs.github.com/en/copilot/*` (CLI, custom agents, hooks, plugins), `github.blog/changelog` |
+| Pi, oppi | Pi's package docs (`cli.md`, `mcp.md`, extension types), `github.com/huggingface/oppi` |
 | Agent Skills | `agentskills.io` spec |
 | Agent Plugins | `agent-plugins.org`, `github.com/agentplugins/agent-plugins-spec` (schemas + `/specification`) |
 | MCP | `modelcontextprotocol.io/specification/*`, `blog.modelcontextprotocol.io` |

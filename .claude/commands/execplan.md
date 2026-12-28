@@ -67,7 +67,7 @@ npm test
 ### Rule 4: Follow the Plan (MANDATORY)
 Implement exactly what the plan says. No "while I'm here" refactoring.
 
-### Rule 5: All 5 Runtimes (MANDATORY)
+### Rule 5: All 6 Runtimes (MANDATORY)
 When changing installer or core logic, verify all runtime targets:
 - Claude, Codex, Gemini, OpenCode, GitHub, Pi
 

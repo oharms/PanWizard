@@ -47,7 +47,7 @@ function seed() {
   w(P('roadmap.md'), '# Roadmap\n\n- [ ] **Phase 1: AcmeInvoiceExport** - client work\n\n### Phase 1: AcmeInvoiceExport\n**Goal:** export for jane.doe@acme-corp.example\n');
   w(P('state.md'), '# State\n\n**Current Phase:** 1\n');
   w(P('phases', '01-acme-invoice-export', '01-01-plan.md'), '---\nphase: 01-acme-invoice-export\nplan: 01\n---\nUse sk-ant-api03-CANARYsecretTOKEN1234567890 at /home/jane/acme\n');
-  w(P('phases', '01-acme-invoice-export', '01-test-run.json'), JSON.stringify({ status: 'failed', source: 'package.json', command: 'npm test -- C:\\Users\\jane\\acme', output_tail: 'AssertionError at src/acme/secret-module.js 10.20.30.40', regressions: ['acme test one'], preexisting: [], timed_out: false }));
+  w(P('phases', '01-acme-invoice-export', '01-test-run.json'), JSON.stringify({ status: 'failed', source: 'package.json', command: 'npm test -- C:\\Users\\jane\\acme', output_tail: 'AssertionError at src/acme/secret-module.js 10.20.30.40', regressions: ['acme test one'], preexisting_failures: ['acme old one', 'acme old two'], timed_out: false }));
   w(P('phases', '01-acme-invoice-export', '01-mutation.json'), JSON.stringify({ score: 0.62, survivors: [{ file: 'src/acme/secret-module.js' }] }));
 
   const findings = [];

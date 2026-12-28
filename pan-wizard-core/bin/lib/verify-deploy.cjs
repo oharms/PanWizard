@@ -158,7 +158,8 @@ function validateRuntimeInstall(cwd, configDir, runtime) {
 
   const status = missing.length > 0 ? 'broken'
     : modified.length > 0 ? 'modified'
-      : !mcp.ok ? 'modified'
+      // An absent settings file is reported but may be the user's choice; a broken one is not.
+      : !mcp.ok || (!settingsOk && fs.existsSync(settingsPath)) ? 'modified'
         : 'clean';
 
   return {

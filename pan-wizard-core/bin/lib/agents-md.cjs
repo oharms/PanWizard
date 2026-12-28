@@ -31,11 +31,13 @@ const path = require('path');
 const PRIOR_AGENTS_SECTIONS = Object.freeze([
   'a92a7488b866611d', // to 2026-10-03: "PAN commands install as pan-* skills/commands"
   'c66f9afd44d80489', // 2026-10-03 to 2026-10-21: commands named per runtime (M34)
-  '6191107fdcdf7f6e', // 2026-10-21 to 2026-10-31: no routing table (today's `off` mode)
+  '6191107fdcdf7f6e', // 2026-10-21 to 3.52.0: no routing table (`off`), without Pi
   'a44ee4bda30af482', // 2026-10-31 to 2026-11-01: routing table without focus-design (advisory)
   'f491ae17890fa48b', // 2026-10-31 to 2026-11-01: routing table without focus-design (exclusive)
   '48eb4d62b8eaf2af', // 2026-11-01 to 3.42.0: memory line without the project's own say (advisory)
   'b243ed889b791e43', // 2026-11-01 to 3.42.0: memory line without the project's own say (exclusive)
+  '75a517668ecfd59d', // 3.42.1 to 3.52.0: without Pi (advisory)
+  '6a459c633c1232ec', // 3.42.1 to 3.52.0: without Pi (exclusive)
 ]);
 const PRIOR_CLAUDE_BRIDGES = Object.freeze([
   '918b1c90559355ef', // the @AGENTS.md import alone
@@ -131,7 +133,7 @@ function buildAgentsMdSection(opts = {}) {
     // One section serves every runtime in the project, so it names each one's form
     // (the README's list); `/pan-help` alone sent Claude Code users to a command
     // that does not exist there (prompt audit, market-ideas M34).
-    '- PAN\'s commands are named per runtime: `/pan:help`, `/pan:new-project`, `/pan:exec-phase` in Claude Code and Gemini CLI; `/pan-help` and so on in OpenCode, Copilot CLI and unified-skills Claude installs; `$pan-help` in Codex. Start with the help command.',
+    '- PAN\'s commands are named per runtime: `/pan:help`, `/pan:new-project`, `/pan:exec-phase` in Claude Code and Gemini CLI; `/pan-help` and so on in OpenCode, Copilot CLI, Pi (and oppi) and unified-skills Claude installs; `$pan-help` in Codex. Start with the help command.',
     '- The `pan-tools` dispatcher backs every command; it lives under `pan-wizard-core/` inside the runtime\'s config directory (or `.agents/` for unified installs).',
     ...buildRoutingLines(mode),
     PAN_AGENTS_END,
@@ -201,8 +203,10 @@ function removeAgentsMdSection(existing) {
   }
   const before = existing.slice(0, beginIdx);
   const after = existing.slice(endIdx + PAN_AGENTS_END.length);
-  const remaining = (before.trimEnd() + '\n\n' + after.trimStart()).trim();
-  return remaining ? remaining + '\n' : null;
+  const crlf = (existing.match(/\r\n/g) || []).length;
+  const nl = crlf > (existing.match(/\n/g) || []).length - crlf ? '\r\n' : '\n';
+  const remaining = (before.trimEnd() + nl + nl + after.trimStart()).trim();
+  return remaining ? remaining + nl : null;
 }
 
 /**

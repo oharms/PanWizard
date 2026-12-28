@@ -44,7 +44,7 @@ CHANGELOG.md     ← historical record (frozen-in-time, never update past entrie
 
 **Stable identities are still allowed** in any doc:
 - "6 target runtimes" (claude/codex/gemini/opencode/copilot/pi — fundamental design, doesn't drift)
-- The hooks named individually (check-update / context-monitor / statusline / cost-logger / trace-logger / stop-guard / state-reinject) — names only; the hook count lives in CLAUDE.md's counts table
+- The hooks named individually (check-update / context-monitor / statusline / cost-logger / trace-logger / stop-guard / state-reinject / guard) — names only; the hook count lives in CLAUDE.md's counts table
 - Specific file paths (e.g., `bin/install.js`, `agents/pan-planner.md`)
 - Architecture layer numbers ("Layer 1", "Layer 2") — these are labels, not counts
 
@@ -55,7 +55,7 @@ CHANGELOG.md     ← historical record (frozen-in-time, never update past entrie
 - [ ] Function/export names match actual definitions in code
 - [ ] CLI flag examples are valid (grep the argument parser in pan-tools.cjs and install.js)
 - [ ] `npm` script names match package.json scripts section
-- [ ] Runtime directory names are correct (.claude, .codex, .gemini, .opencode, .github)
+- [ ] Runtime directory names are correct (.claude, .codex, .gemini, .opencode, .github, .pi)
 
 ### 3. Link Validation
 - [ ] Internal markdown links resolve (`[text](./other.md)`, `[text](docs/FILE.md)`)
@@ -248,7 +248,7 @@ Report what was fixed and what requires manual attention.
 1. **Count-SSoT violations (v3.7.9+)** — Counts are only allowed in `CLAUDE.md`. If you find a numeric count of tests/commands/agents/modules/etc. in any other doc, **delete the number** rather than chasing the drift. The count-SSoT rule was introduced after a single audit cycle found 39 stale numbers across 9 docs.
 2. **CLAUDE.md counts table drift** — The one place numbers are allowed will still drift. Refresh from filesystem when needed (snippet at top of CLAUDE.md regenerates the values).
 3. **Stale installer flag docs** — New CLI flags added to install.js but not documented in README.md (CLI-REFERENCE.md covers `pan-tools` only).
-4. **Runtime-specific claims** — "Hooks supported by all runtimes" but actually OpenCode has none (it gets the `plugins/pan-wizard.js` plugin instead); Claude Code, Codex, Gemini and Copilot get hooks.
+4. **Runtime-specific claims** — "Hooks supported by all runtimes" but actually OpenCode has none (it gets the `plugins/pan-wizard.js` plugin instead); Claude Code, Codex, Gemini and Copilot register hooks; on Pi, PAN's extension runs the hook scripts.
 5. **Model profile table drift** — MODEL_PROFILES in core.cjs changes but `docs/AGENTS.md` model profiles table goes stale. (The model profile table is qualitative metadata, not a count, so it's allowed in AGENTS.md.)
 6. **Dead internal links** — File renames (especially the lowercase migration) leave orphan links in docs.
 7. **Workflow step accuracy** — Workflows reference tools or agents that have been renamed or restructured.

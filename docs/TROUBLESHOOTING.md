@@ -669,7 +669,7 @@ So if the symptom is "an agent ran on a weaker model", the profile to look at is
 2. Check `model_overrides` in the same file for per-agent overrides
 3. Run `node ~/.claude/pan-wizard-core/bin/pan-tools.cjs resolve-model <agent-type> --raw` to see what model PAN would actually use
 
-**Fix:** Adjust `model_overrides` in config to pin a specific agent to a tier. The values are tiers, not model ids: `opus` or `reasoning` resolves to `inherit`, the session's own model; `sonnet` or `mid` and `haiku` or `fast` to the provider's mid and fast models; any other value, a full model id included, falls back to the mid tier. `resolve-model <agent> --raw` shows the result:
+**Fix:** Adjust `model_overrides` in config to pin a specific agent to a tier. The values are tiers, not model ids: `opus` or `reasoning` resolves to `inherit`, the session's own model; `sonnet` or `mid` and `haiku` or `fast` to the provider's mid and fast models; any other value, a full model id included, falls back to the mid tier. On Pi every tier means the session's own model, and a `provider/model` id is passed on as it is (not in a `--unified-skills` install). `resolve-model <agent> --raw` shows the result:
 
 ```json
 {
@@ -718,7 +718,7 @@ So if the symptom is "an agent ran on a weaker model", the profile to look at is
 
 **Root cause:** Claude Code before `2.1.267` ignored `effort:` frontmatter on custom commands, skills and subagents whenever the model had a pinned default effort. PAN emitted the field correctly the whole time; the runtime did not read it.
 
-**Fix:** Update Claude Code (`claude --version` to check) — nothing changes on PAN's side. On OpenCode, Gemini CLI and Copilot CLI PAN never relied on the field: their agent files carry an effort-scaled prose preamble instead, which is unaffected. Codex agents carry the level as Codex's own `model_reasoning_effort`.
+**Fix:** Update Claude Code (`claude --version` to check) — nothing changes on PAN's side. On OpenCode, Gemini CLI, Copilot CLI and Pi PAN never relied on the field: their agent files carry an effort-scaled prose preamble instead, which is unaffected. Codex agents carry the level as Codex's own `model_reasoning_effort`.
 
 **Also check `maxEffortLevel`.** Claude Code `2.1.267` added a `maxEffortLevel` setting (top-level, or per model under `modelSettings`). A managed or user value there clamps every `effort:` PAN emits, so an agent that seems to ignore its frontmatter on a current build may be capped rather than ignored. `claude config get maxEffortLevel` (or the settings file) shows whether one is set.
 
@@ -756,7 +756,7 @@ Local offload (`/pan:local`) hands each eligible task's code to a model on your 
 - `model … is not served by the endpoint`: the name in `local_executor.model` does not match a model the server lists. Run `/pan:local` again and pick from its list.
 - `local_executor.model is not set`, or `enabled is false`: run `/pan:local`.
 
-When the status is `ready` and tasks were still kept, read the `Local offload:` line in the summary. It names the category that kept each task: authentication, payments, cryptography, secrets, security fixes, checkpoints and TDD red steps never leave the executor, whatever the model.
+`/pan:focus-auto`, `/pan:debug` and the lean phases of `/pan:autodev` never use the local model, because no executor runs there. When the status is `ready` and tasks were still kept, read the `Local offload:` line in the summary. It names the category that kept each task: authentication, payments, cryptography, secrets, security fixes, checkpoints and TDD red steps never leave the executor, whatever the model.
 
 ### Tasks are taken back after several rounds
 
@@ -1087,7 +1087,7 @@ An Antigravity plugin does not load `commands/` folders, `workflows/` Markdown f
 
 ## Diagnostic Commands
 
-Quick reference for diagnosing PAN issues at various levels. The `~/.claude/pan-wizard-core/...` paths below are a global Claude Code install's. A local install (the default) keeps the core in the project, so run `node .claude/pan-wizard-core/bin/pan-tools.cjs` from the project root, and use your runtime's directory (`.codex`, `.gemini`, `.opencode`, `.github`) in place of `.claude`.
+Quick reference for diagnosing PAN issues at various levels. The `~/.claude/pan-wizard-core/...` paths below are a global Claude Code install's. A local install (the default) keeps the core in the project, so run `node .claude/pan-wizard-core/bin/pan-tools.cjs` from the project root, and use your runtime's directory (`.codex`, `.gemini`, `.opencode`, `.github`, `.pi`) in place of `.claude`.
 
 ### Project health
 
@@ -1227,6 +1227,38 @@ Since Codex CLI `0.154.0` (released `2026-09-09`), a live session picks up newly
 **Root cause:** Codex runs a non-managed hook only after you trust it, and records that trust against a hash of the hook's definition — its event, matcher and command. Its hooks documentation: "new or changed hooks are marked for review and skipped until trusted." A PAN install adds hooks, and an upgrade that registers a new one (the stop guard on `Stop`, or the state re-injection on `SessionStart`) or changes a command gives Codex hooks it has not reviewed; each is skipped until you trust it. Project-scoped `.codex/` hooks also load only once the project itself is trusted (the trust note the installer prints).
 
 **Fix:** In Codex, run `/hooks`, review the `pan-*` hooks and trust them — the startup prompt's "Trust all and continue" does the same for every hook waiting on review. `--dangerously-bypass-hook-trust` runs enabled hooks without persisted trust for that one invocation, which is useful for a quick check but not a setting to keep. Repeat after any PAN upgrade that changes the hooks. `/pan:hygiene` reports PAN hooks that have no trust entry yet (`codex-hook-trust`): Codex keeps trust in your user-level `config.toml` (`$CODEX_HOME`, else `~/.codex`), keyed by the `hooks.json` path, the event and the hook's position. The check cannot see whether a stored hash still matches, so a hook PAN changed after you trusted it shows only in Codex's `/hooks`. PAN never writes that file: trusting a hook is your decision.
+
+### Pi or oppi does not know the `/pan-` commands
+
+**Symptom:** PAN is installed in `.pi/`, but `/pan-help` is not a command, and there are no PAN agents, hooks or MCP server.
+
+**Root cause:** Pi loads a project's `.pi/` only once you trust the project. A run without a terminal (`pi --print`) cannot ask, so it skips `.pi/` unless trust was saved earlier. `AGENTS.md` loads either way, so the model may still mention PAN.
+
+**Fix:** Answer yes to Pi's trust prompt, or run `/trust` and restart Pi. For a headless run, add `--approve`. After a `--unified-skills` install the commands are `/skill:pan-<name>`; oppi does not show skills to the model, so use the default install there.
+
+### On Pi, PAN's guard, stop guard and cost rows do nothing
+
+**Symptom:** Commands and agents work, but `.planning/guard.jsonl` and `.planning/metrics/tokens.jsonl` get no rows, and `hooks.guard: enforce` blocks nothing.
+
+**Root cause:** The hook scripts cannot start, and PAN's extension lets the session go on when a hook fails. Pi may be a standalone binary with no `node` on PATH.
+
+**Fix:** Test one script: `echo {} | node .pi/hooks/pan-guard.js --host pi` (a global install uses `~/.pi/agent/`). If `node` is not found, install Node.js or add it to PATH. For any other error, run the installer again with `--pi`.
+
+### `/pan:autodev --host pi` or an experiment cannot start `pi`
+
+**Symptom:** The run fails at once with `spawnSync pi ENOENT`, or on Windows with a message that `pi` is not recognized.
+
+**Root cause:** Both start a program named `pi` from PATH. They start plain Pi, not `bin/oppi`.
+
+**Fix:** Install Pi so that `pi --version` works in the same terminal.
+
+### A `Task` call fails on Pi
+
+**Symptom:** `Task: there is no agent "pan-…"`, or `Task: agents may start agents 3 levels deep`.
+
+**Root cause:** The agent file is missing from the install's `agents/` directory, or an agent at the third level tried to start another.
+
+**Fix:** For a missing agent, run the installer again with `--pi`. The depth limit is deliberate: the agent does the work itself.
 
 ### `/pan:exec-phase --hierarchical` printed a warning and ran flat
 

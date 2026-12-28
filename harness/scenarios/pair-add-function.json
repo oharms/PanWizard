@@ -2,7 +2,7 @@
   "id": "pair-add-function",
   "tier": 0,
   "description": "The PAN arm of the add-function pair: /pan:quick on Claude Code with PAN installed, replayed from a committed cassette.",
-  "why": "Program H10: the same seed and goal with and without PAN, paired, is how the product's value claim gets measured. At tier 0 the pair replays synthetic cassettes, which proves the plumbing (both arms run, the report pairs them and gives deltas with intervals); the evidence run re-records both arms from a real model with paired reps.",
+  "why": "Program H10: the same seed and goal with and without PAN, paired, is how the product's value claim gets measured. At tier 0 the pair replays synthetic cassettes, which proves the plumbing (both arms run, the report pairs them and gives deltas with intervals); the evidence comes from the live pairs (pair-*-live, tier 2).",
   "seed": "empty",
   "install": [
     "--claude"

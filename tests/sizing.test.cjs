@@ -104,6 +104,8 @@ describe('sizing a phase', () => {
     const t = seed('tasks-roadmap');
     const q = S.sizePhase(t, '1', { quality: true });
     assert.deepEqual([q.path, q.mode], ['full', 'full']);
+    const f = S.sizePhase(seed('tasks-roadmap'), '1', { full: true });
+    assert.deepEqual([f.path, f.mode], ['full', 'full'], '--full gets the full plan check too');
     assert.equal(S.sizePhase(t, '1', { full: true }).path, 'full');
   });
   test('CLI: size phase prints the path; --quality forces full', () => {

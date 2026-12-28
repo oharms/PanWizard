@@ -99,6 +99,7 @@ Test-Path d:\PanWizard\.claude\pan-file-manifest.json
 Test-Path d:\PanWizard\.codex
 Test-Path d:\PanWizard\.gemini
 Test-Path d:\PanWizard\.opencode
+Test-Path d:\PanWizard\.pi
 Test-Path d:\PanWizard\AGENTS.md
 Test-Path d:\PanWizard\.mcp.json
 Test-Path d:\PanWizard\.agents\skills

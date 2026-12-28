@@ -30,7 +30,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
-const { scopeCheck, canaryCheck } = require('./bot-scope-check.cjs');
+const { scopeCheck, canaryCheck, changedSince } = require('./bot-scope-check.cjs');
 
 const ROOT = path.join(__dirname, '..', '..');
 const STATE = path.join(__dirname, 'state');
@@ -155,18 +155,14 @@ function runModelLane(plan) {
   fs.mkdirSync(path.dirname(plan.worktree), { recursive: true });
   const add = git(ROOT, ['worktree', 'add', '-b', plan.branch, plan.worktree, 'HEAD']);
   if (add.status !== 0) return { error: 'worktree_failed', reason: add.stderr.trim() };
+  const base = git(plan.worktree, ['rev-parse', 'HEAD']).stdout.trim();
   const before = canaryResults(plan.worktree);
   const r = spawnSync(plan.command[0], plan.command.slice(1).map((a) => (/\s/.test(a) && process.platform === 'win32' ? `"${a.replace(/"/g, '""')}"` : a)), { cwd: plan.worktree, encoding: 'utf8', shell: process.platform === 'win32', timeout: 60 * 60 * 1000 });
   let usd = 0;
   try { usd = Number(JSON.parse(r.stdout.trim().split('\n').pop()).total_cost_usd) || 0; } catch {}
   fs.mkdirSync(STATE, { recursive: true });
   fs.appendFileSync(path.join(STATE, 'spend.jsonl'), JSON.stringify({ ts: new Date().toISOString(), lane: plan.lane, usd }) + '\n');
-  const changed = [
-    ...git(plan.worktree, ['diff', '--name-only', 'HEAD']).stdout.split('\n'),
-    ...git(plan.worktree, ['ls-files', '--others', '--exclude-standard']).stdout.split('\n'),
-    ...git(plan.worktree, ['diff', '--name-only', 'HEAD@{0}', `${plan.branch}@{1}`]).stdout.split('\n'),
-  ].map((s) => s.trim()).filter(Boolean);
-  const scope = scopeCheck([...new Set(changed)], { paths: plan.paths });
+  const scope = scopeCheck(changedSince(plan.worktree, base), { paths: plan.paths });
   const canary = canaryCheck(before, canaryResults(plan.worktree));
   const lane = readJson(path.join(__dirname, 'lanes.json'), []).find((l) => l.id === plan.lane) || {};
   const gates = scope.ok && canary.ok && lane.gates ? verifyGates(lane, { worktree: plan.worktree, base: ROOT, seed: 7 }) : { ok: true, results: [] };

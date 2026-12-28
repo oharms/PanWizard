@@ -219,7 +219,7 @@ Agents are ordered by workflow stage: project init → brownfield → phase plan
 - Goal-backward success criteria: observable user behaviors, not implementation tasks
 - Calibrates depth from `config.json`: Quick (3-5 phases), Standard (5-8), Comprehensive (8-12)
 - Prefers vertical slices over horizontal layers (better parallelization during execution)
-- Writes roadmap.md, state.md and requirements.md first (one Write per file, P-1808); the orchestrator then presents the written roadmap for approval before committing, and re-spawns the roadmapper in revision mode if changes are requested; it rewrites each changed file with one Write (it has no Edit tool)
+- Writes roadmap.md and requirements.md (one Write per file, P-1808) and initialises state.md through the engine (`pan-tools state init`) first; the orchestrator then presents the written roadmap for approval before committing, and re-spawns the roadmapper in revision mode if changes are requested; it rewrites each changed file with one Write (it has no Edit tool)
 
 **Phase Numbering:** Integers (1, 2, 3) for planned work. Decimals (2.1, 2.2) reserved for urgent insertions via `/pan:insert-phase`.
 
@@ -635,7 +635,7 @@ Each agent is assigned a model tier based on the active profile in `.planning/co
 
 **Resolution order** (`resolveModelDetailed()` in `core.cjs`): a `model_overrides` entry for the agent wins, then a per-phase tier from the roadmap, then the profile column above (an agent missing from the table gets `mid`, unadjusted). Only a profile-derived tier is then adjusted — by `routing.strategy: complexity`, by the capability hints below, and on a retry (`attempt > 1`) by escalation toward the agent's `quality` tier; a pinned tier is never adjusted.
 
-**Tier mapping by provider:** Anthropic: reasoning → `inherit` (the model your session runs on), mid → Sonnet, fast → Haiku. OpenAI/Google: reasoning → inherit, mid/fast → provider equivalents. Legacy names (`opus`, `sonnet`, `haiku`) still work as aliases.
+**Tier mapping by provider:** Anthropic: reasoning → `inherit` (the model your session runs on), mid → Sonnet, fast → Haiku. OpenAI/Google: reasoning → inherit, mid/fast → provider equivalents. On a Pi install every tier resolves to `inherit`, whatever the provider. Legacy names (`opus`, `sonnet`, `haiku`) still work as aliases.
 
 **Design rationale (rebalance 2026-11-13, right-sized ceremony 2026-10-24):**
 - **quality inherits everywhere; balanced inherits for planning, design, orchestration and final review** — `pan-planner`, `pan-designer`, `pan-conductor`, `pan-reviewer`, `pan-hardener` and `pan-meta-reviewer` run on the model you launched with, and every other agent (execution, research, debugging, the routine checkers, the utility agents) runs on the mid tier. No `balanced` agent runs on the fast tier. This is the shape published middle profiles share: plan on the top model, execute on the mid tier (Claude Code's `opusplan` alias, an orchestrator with mid-tier subagents). A fix round after a failed verification resolves the executor with `--attempt 2`, which climbs it from mid back to reasoning. `pan-reviewer`, `pan-hardener` and `pan-meta-reviewer` also pin `model: opus` in their own frontmatter. On Claude Code the pin holds where a spawn passes no model (`/pan:review-deep`, `/pan:focus-auto`); `/pan:exec-phase` and autodev's `exec-lean` workflow pass the resolved tier, so under `budget` their review spawns run on the fast tier. The installer drops the pin from the other runtimes' agent files, so there these agents resolve by profile like the rest. Context isolation, not a weaker model, keeps the main conversation clean.
@@ -756,7 +756,7 @@ Every Tier-0 safety cap (nesting depth 2, spawn/budget ceiling, `.planning/orche
 
 ## Per-agent profile override
 
-Override specific agents without changing the profile. Values are tiers (`reasoning`, `mid`, `fast`) or their legacy aliases (`opus`, `sonnet`, `haiku`), so `opus` below means the reasoning tier — `inherit` — and an unrecognised value falls back to `mid`:
+Override specific agents without changing the profile. Values are tiers (`reasoning`, `mid`, `fast`) or their legacy aliases (`opus`, `sonnet`, `haiku`), so `opus` below means the reasoning tier — `inherit` — and an unrecognised value falls back to `mid` (on Pi a tier resolves to `inherit`, and a `provider/model` id is passed on):
 ```json
 {
   "model_profile": "budget",

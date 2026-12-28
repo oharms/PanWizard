@@ -266,6 +266,13 @@ process.stdout.write(JSON.stringify({ result: 'ok', total_cost_usd: Number(proce
     assert.equal(rows.filter((x) => x.status === 'finished' && x.seq === 1).length, 1, 'seq 1 finished on resume');
   });
 
+  test('resume with an unknown run id starts nothing', () => {
+    const dir = project();
+    const r = spawnSync(process.execPath, [TOOLS, 'autodev', 'resume', '--run', 'run-typo', '--host', 'claude', '--max-usd', '1'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(JSON.parse(r.stdout).error, 'run_not_found');
+    assert.ok(!fs.existsSync(path.join(dir, '.planning', 'autodev', 'run-typo')));
+  });
+
   test('a host with no autonomous adapter is refused', () => {
     const dir = project();
     const r = spawnSync(process.execPath, [TOOLS, 'autodev', 'run', '--host', 'copilot'], { cwd: dir, encoding: 'utf8' });

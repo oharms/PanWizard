@@ -28,9 +28,15 @@ function runInstaller(flags) {
 // ── Group 1: Codex Install Structure ──────────────────
 
 describe('Codex: install structure', () => {
+  let printed;
   before(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-codex-'));
-    runInstaller('--codex --local');
+    printed = runInstaller('--codex --local');
+  });
+
+  test('the install ends with the trust notice and the next step', () => {
+    assert.match(printed, /trust/i);
+    assert.match(printed, /Done![\s\S]*\$pan-new-project/);
   });
 
   after(() => {

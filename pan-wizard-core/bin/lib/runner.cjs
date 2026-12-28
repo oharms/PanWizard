@@ -5,7 +5,7 @@
  *
  * Spec: docs/specs/self_improvement_loop_featureai.md §3.2
  *
- * Spawns an external AI coding session (Claude/Codex/Gemini/OpenCode) against
+ * Spawns an external AI coding session (Claude/Codex/Gemini/OpenCode/Pi) against
  * an experiment folder, records the run in run-state.json and enforces the timeout. The external instance runs autonomously; this runner
  * observes only — it does NOT inject prompts mid-flight.
  *

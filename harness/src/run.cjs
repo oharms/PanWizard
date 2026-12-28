@@ -526,6 +526,7 @@ function main() {
         log(`${label}: install FAILED (exit ${inst.code})`);
         return out;
       }
+      out.passedSteps.push({ scenario: s.id, step: -1 });
     }
     const shareUsd = args.maxUsd === null ? null : shares.get(s.id);
     const ctx = {
@@ -589,6 +590,8 @@ function main() {
       }
       if (!sabotage(i)) return out;
     }
+    // A step that failed stays a failed scenario, whatever stopped the steps after it.
+    if (out.failures.length) rec.status = 'failed';
     rec.durationMs = Date.now() - t0;
     log(`${label}: ${rec.status.toUpperCase()} (${rec.steps.length} steps, ${(rec.durationMs / 1000).toFixed(1)}s${spent ? `, $${spent.toFixed(3)} so far` : ''})`);
     return out;
@@ -631,6 +634,10 @@ function main() {
   if (args.controls) {
     for (const c of controlResults) if (c.verdict === 'error') failures.push({ scenario: c.scenario, tier: 0, step: 'control', expect: `control:${c.control}`, failure: c.note, why: 'a control that cannot be applied measures nothing' });
   }
+
+  // The same checks passing resolve their earlier findings, as a passing step does.
+  for (const id of args.requireRun || []) if (!failures.some((f) => f.step === 'require-run' && f.scenario === id)) passedSteps.push({ scenario: id, step: 'require-run' });
+  for (const id of new Set(controlResults.map((c) => c.scenario))) if (controlResults.every((c) => c.scenario !== id || c.verdict === 'killed')) passedSteps.push({ scenario: id, step: 'control' });
 
   // Ledger + report
   const now = new Date().toISOString();

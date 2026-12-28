@@ -22,7 +22,7 @@ git status --porcelain | Select-String "^ D|^D "
 ```powershell
 # These should NEVER be committed. Most are gitignored; AGENTS.md, .mcp.json, .agents/skills/, .agents/pan-wizard-core/,
 # .claude/workflows/pan-*.js, .github/mcp.json and .github/copilot/ are not (CLAUDE.md)
-git status --porcelain | Select-String "\.claude/(commands/pan/|agents/pan-|hooks/|pan-wizard-core/|workflows/pan-)|\.codex/|\.gemini/|\.opencode/|\.agents/(skills|pan-wizard-core)/|\.github/(agents/pan-|skills/pan-|hooks/|pan-wizard-core/|copilot/|mcp\.json)|^.. (AGENTS\.md|\.mcp\.json)$"
+git status --porcelain | Select-String "\.claude/(commands/pan/|agents/pan-|hooks/|pan-wizard-core/|workflows/pan-)|\.codex/|\.gemini/|\.opencode/|\.pi/|\.agents/(skills|pan-wizard-core)/|\.github/(agents/pan-|skills/pan-|hooks/|pan-wizard-core/|copilot/|mcp\.json)|^.. (AGENTS\.md|\.mcp\.json)$"
 ```
 
 **STOP if self-install artifacts are staged.** They must not be committed.

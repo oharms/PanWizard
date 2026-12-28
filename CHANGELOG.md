@@ -7,13 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.53.0] - 2026-12-28
+
+PAN runs on a sixth tool: Pi, and with it Hugging Face's oppi.
+
 ### Added
 
-- **Pi and oppi are a runtime** (`--pi`; `--oppi` is the same). [oppi](https://github.com/huggingface/oppi) is Hugging Face's extension for the Pi coding agent, so one install into `.pi/` or `~/.pi/agent/` serves both. Commands become `/pan-<name>` prompts. Pi has no subagents, question tool or command hooks, so PAN installs an extension that adds them: every PAN agent runs in a fresh `pi` process, and the guard, the stop guard, the return of PAN's position after a compaction and the cost and trace records work as elsewhere. Agents use the session's model. `--all` and the installer's menu include it, and `/pan:autodev --host pi`, `experiment run --runtime pi` and `workflow.cross_family_review: pi` can run it. Checked against a scripted model on Pi 1.2.0 and 1.12.0, with and without oppi; no real model run yet. (ADR-0055)
+- **Pi and oppi are a runtime** (`--pi`; `--oppi` is the same). [oppi](https://github.com/huggingface/oppi) is Hugging Face's extension for the Pi coding agent, so one install into `.pi/` or `~/.pi/agent/` serves both. Commands become `/pan-<name>` prompts. Pi has no subagents, question tool or command hooks, so PAN installs an extension that adds them: every PAN agent runs in a fresh `pi` process, and the guard, the stop guard, the return of PAN's position after a compaction and the cost and trace records work as elsewhere. Agents use the session's model. `--all` and the installer's menu include it, and `/pan:autodev --host pi`, `experiment new --runtime pi` and `workflow.cross_family_review: pi` can run it. Checked against a scripted model on Pi 1.2.0 and 1.12.0, with and without oppi, and with one small local model on each; no large hosted model has been tried. (ADR-0055)
 
 ### Changed
 
 - **The installer's menu has a new number for "All":** 7, because Pi is 6.
+- **`validate health --full` honours `workflow.test_timeout_minutes`** (two minutes when it is not set).
+
+### Fixed
+
+- **`/pan:autodev --worktrees` no longer blames the wrong branches.** When branches passed alone and failed only once merged together, `worktree preflight` with its default base reported each of them as failing on its own.
+- **`/pan:feedback` counts inherited test failures.** They always read 0.
+- **A Codex install prints its project-trust notice and the next step again**, and its MCP hint names the real `config.toml` of a custom directory.
+- **A Copilot install no longer crashes** when `config.json` in its directory is not valid JSON.
+- **`--config-dir` without `--global` is refused.** It was ignored, and PAN went into the project instead.
+- **Uninstall gives a CRLF `AGENTS.md` or `CLAUDE.md` back with its own line endings.**
+- **`campaign schedule --resume` also undoes `--disable`**, and the command says when a campaign is disabled or paused.
+- **Dismissing a finding that cites a line range (`file:12-20`) is remembered.**
+- **`autodev resume` with an unknown run id is refused.** It started a new paid run.
+- **`cost rebuild --apply` keeps each row's phase and command**, so phase budgets still see the spend.
+- **`worktree preflight` finds the project's `node_modules`**, so tests that need them no longer read as already failing.
+- **`drift-check --since` with an unknown ref is an error**, not a clean pass.
+- **A proof run that could not check anything no longer takes back a confirmed finding.**
+- **`milestone complete` refuses a flag where the version belongs.** It archived a milestone named `--summary`.
+- **`validate deployment` reports `modified` for an unreadable settings file or a hook path that does not exist.** It said `clean`.
+- **`optimize apply` reads a report with Windows line endings, and `optimize learn --session` refuses an unknown session.**
+- **`/pan:local` reads the configured context window of Ollama models whatever their name**, not only of ones with "code" in it (up to eight models, coding ones first).
+- **`distill` names the right line for an unreferenced export.**
 
 ## [3.52.0] - 2026-12-26
 

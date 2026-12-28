@@ -44,7 +44,7 @@ describe('E2E Workflow: Milestone Lifecycle', () => {
   });
 
   test('step 3: milestone complete archives phases', () => {
-    const r = runner.run('milestone complete --name v1.0 --archive-phases');
+    const r = runner.run('milestone complete v1.0 --archive-phases');
     assert.ok(r.success, `should succeed: ${r.error}`);
     const p = JSON.parse(r.output);
     assert.equal(p.phases, 2, 'should report 2 phases');
@@ -56,7 +56,7 @@ describe('E2E Workflow: Milestone Lifecycle', () => {
     const milestonesPath = path.join(pd, 'milestones.md');
     assert.ok(fs.existsSync(milestonesPath), 'milestones.md should exist');
     const content = fs.readFileSync(milestonesPath, 'utf-8');
-    assert.ok(content.includes('v1.0'), 'milestones.md should mention v1.0');
+    assert.match(content, /^## v1\.0 /m, 'the entry is headed by the version');
   });
 
   test('step 5: phases archived to milestones directory', () => {

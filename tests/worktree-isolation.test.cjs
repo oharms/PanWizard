@@ -89,8 +89,19 @@ describe('A3: the shadow-merge preflight', () => {
     assert.equal(r.verdict, 'break_together');
     assert.deepEqual(r.alone, { A: true, B: true });
     assert.deepEqual(r.merged, ['A', 'B']);
+    const byDefault = W.shadowMergePreflight(d, { branches: ['A', 'B'], test: 'node check.js' });
+    assert.equal(byDefault.verdict, 'break_together', 'the default base, HEAD, is the checkout\'s, not the merged tip');
+    assert.deepEqual(byDefault.alone, { A: true, B: true });
     assert.equal(git(d, 'rev-parse', '--abbrev-ref', 'HEAD'), 'main', 'the checkout is untouched');
     assert.equal(git(d, 'status', '--porcelain'), '');
+  });
+
+  test('the project\'s node_modules is there for the tests, and is still there afterwards', () => {
+    const d = scenario();
+    fs.mkdirSync(path.join(d, 'node_modules', 'dep'), { recursive: true });
+    fs.writeFileSync(path.join(d, 'node_modules', 'dep', 'index.js'), '');
+    assert.equal(W.shadowMergePreflight(d, { branches: ['B'], test: 'node -e "require(\'dep\')"' }).verdict, 'clean');
+    assert.ok(fs.existsSync(path.join(d, 'node_modules', 'dep', 'index.js')));
   });
 
   test('a clean pair passes, and a conflict is named', () => {

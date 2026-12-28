@@ -5,7 +5,7 @@
  * and the same `now` give the same report.
  *
  * Reads: harness/autopilot/state/history.jsonl (suite runs: tests, failing, line
- * coverage), harness/prompt-mutants.jsonl (H6), the surface check, harness/ledger.jsonl
+ * coverage; nothing writes it yet), harness/prompt-mutants.jsonl (H6), the surface check, harness/ledger.jsonl
  * (open findings and their age), harness/autopilot/state/market-watch.json (fired
  * triggers), state/bot-runs.jsonl and state/spend.jsonl (the autopilot), and the latest
  * weekly local check of each kind (.ci-local/scheduled/<job>/last-run.json, written by

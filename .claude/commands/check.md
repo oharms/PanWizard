@@ -72,6 +72,7 @@ node d:\PanWizard\bin\install.js --codex --local
 node d:\PanWizard\bin\install.js --gemini --local
 node d:\PanWizard\bin\install.js --opencode --local
 node d:\PanWizard\bin\install.js --copilot --local
+node d:\PanWizard\bin\install.js --pi --local
 ```
 
 Verify each installed correctly:

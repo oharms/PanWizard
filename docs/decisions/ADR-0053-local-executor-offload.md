@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — 2026-11-13. Built on the maintainer's instruction to let PAN hand implementation work to a local model (Qwen served by Ollama) while the coding tool's own model keeps planning, review and verification. The maintainer accepts or amends it at release review. It narrows one line of `docs/specs/multi_model_routing_featureai.md`, which kept direct model calls out of scope: PAN still never calls the host's model, but it may now call a model the user serves locally, for one bounded job.
+Accepted — 2026-12-28, by the maintainer. Proposed 2026-11-13. Built on the maintainer's instruction to let PAN hand implementation work to a local model (Qwen served by Ollama) while the coding tool's own model keeps planning, review and verification. It narrows one line of `docs/specs/multi_model_routing_featureai.md`, which kept direct model calls out of scope: PAN still never calls the host's model, but it may now call a model the user serves locally, for one bounded job.
 
 ## Context
 

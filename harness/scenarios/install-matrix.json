@@ -1,7 +1,7 @@
 {
   "id": "install-matrix",
   "tier": 0,
-  "description": "Install the packed artifact for all five runtimes into one workspace and assert the shipped surfaces the market-delta plan touched: manifests, Codex async hooks, native workflow scripts, MCP registrations, a working engine, a non-stale rate table.",
+  "description": "Install the packed artifact for all six runtimes into one workspace and assert the shipped surfaces the market-delta plan touched: manifests, Codex async hooks, native workflow scripts, MCP registrations, a working engine, a non-stale rate table.",
   "why": "Every unit test runs from the source tree. This is the first place a build that packs wrong, installs wrong, or ships a dead config path would show — the class of defect June's review caught twice (Copilot hooks, Codex skills) and August's once (a doubled .github path).",
   "seed": "empty",
   "install": [
@@ -9,7 +9,8 @@
     "--codex",
     "--gemini",
     "--opencode",
-    "--copilot"
+    "--copilot",
+    "--pi"
   ],
   "budget": {
     "maxUsd": 0,
@@ -24,9 +25,11 @@
         "file:.codex/pan-file-manifest.json",
         "file:.gemini/pan-file-manifest.json",
         "file:.opencode/pan-file-manifest.json",
-        "file:.github/pan-file-manifest.json"
+        "file:.github/pan-file-manifest.json",
+        "file:.pi/pan-file-manifest.json",
+        "file:.pi/extensions/pan-wizard.js"
       ],
-      "why": "Five manifests = five tracked installs. A runtime without a manifest cannot be verified or uninstalled."
+      "why": "Six manifests = six tracked installs. A runtime without a manifest cannot be verified or uninstalled."
     },
     {
       "kind": "fs",

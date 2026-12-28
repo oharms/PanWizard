@@ -1051,7 +1051,8 @@ function stateFrontmatterPatch(body, cwd, prior, opts = {}) {
       const info = getMilestoneInfo(cwd);
       if (!prior.milestone || info.basis === 'marked-current') {
         set.milestone = info.version;
-        set.milestone_name = info.name;
+        // A heading without a name reads as the placeholder; it does not replace a recorded one.
+        if (info.name !== 'milestone' || info.version !== prior.milestone || !prior.milestone_name) set.milestone_name = info.name;
       }
     } catch { /* no roadmap: the recorded milestone stands */ }
   }

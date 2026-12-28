@@ -843,6 +843,14 @@ describe('validate health --full', () => {
     assert.strictEqual(output.build_status.skipped, true);
   });
 
+  test('--full honours workflow.test_timeout_minutes', () => {
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'test', scripts: { test: 'node -e "setTimeout(()=>{},20000)"' } }));
+    fs.writeFileSync(path.join(tmpDir, '.planning', 'config.json'), JSON.stringify({ workflow: { test_timeout_minutes: 0.02 } }));
+    const status = JSON.parse(runPanTools('validate health --full', tmpDir).output).test_status;
+    assert.equal(status.pass, false);
+    assert.match(status.reason, /timed out/);
+  });
+
   test('--full reports test failure for non-test project', () => {
     fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'test' }));
     const result = runPanTools('validate health --full', tmpDir);
@@ -1260,6 +1268,7 @@ describe('validate deployment command', () => {
     assert.ok(result.success, result.error);
     const data = JSON.parse(result.output);
     assert.strictEqual(data.runtimes.claude.settings_ok, false, 'nested broken hook path must be caught');
+    assert.strictEqual(data.runtimes.claude.status, 'modified', 'and the status a caller gates on says so');
     assert.ok(
       data.runtimes.claude.settings_issues.some(s => s.includes('missing.js')),
       `expected a hook-path issue for missing.js, got ${JSON.stringify(data.runtimes.claude.settings_issues)}`

@@ -194,6 +194,8 @@ describe('Pass 3 — findUnreferencedExports', () => {
     };
     const findings = findUnreferencedExports(filesContent);
     assert.ok(findings.some(f => f.span === 'unusedHelper'));
+    const three = findUnreferencedExports({ 'c.js': 'exports.x1 = 1;\nexports.y1 = 2;\n\nexports.z1 = 3;\n' });
+    assert.deepEqual(three.map((f) => [f.span, f.line]), [['x1', 1], ['y1', 2], ['z1', 4]]);
   });
 
   test('does not flag referenced export', () => {

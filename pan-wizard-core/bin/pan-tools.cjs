@@ -1791,7 +1791,7 @@ async function main() {
           source: getArgValue(args, '--source'),
           cadence: getArgValue(args, '--cadence'),
           daily_budget: budget != null ? Number(budget) : undefined,
-          enabled: args.includes('--disable') ? false : undefined,
+          enabled: args.includes('--disable') ? false : (args.includes('--resume') ? true : undefined),
           paused: args.includes('--pause') ? true : (args.includes('--resume') ? false : undefined),
           // campaign.cjs has always honoured enforce_budget; no flag reached it, so
           // making the daily budget a hard stop meant editing schedule.json by hand.

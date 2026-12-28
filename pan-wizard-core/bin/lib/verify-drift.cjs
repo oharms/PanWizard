@@ -207,6 +207,8 @@ function cmdDriftCheck(cwd, raw, args) {
     else if (args[i] === '--files' && args[i + 1]) { specificFiles = args[++i].split(',').map(f => f.trim()); }
   }
 
+  if (sinceRef && execGit(cwd, ['diff', '--name-only', sinceRef]).exitCode !== 0) { error(`unknown git ref: ${sinceRef}`); return; }
+
   // Load convention rules
   const conventionsContent = readConventions(cwd);
   const claudeMdContent = safeReadFile(path.join(cwd, 'CLAUDE.md'));

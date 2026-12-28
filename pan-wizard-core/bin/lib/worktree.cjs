@@ -245,6 +245,9 @@ function shadowMergePreflight(cwd, opts = {}) {
   const add = execGit(cwd, ['worktree', 'add', '--detach', dir, base]);
   if (add.exitCode !== 0) return { error: 'worktree_failed', reason: add.stderr.trim() };
   const g = (args) => execGit(dir, [...GIT_IDENTITY, ...args]);
+  // As a commit: inside the worktree `HEAD` (the default base) names the merged tip.
+  const baseSha = execGit(dir, ['rev-parse', 'HEAD']).stdout.trim();
+  const unlinkModules = require('./verify-red.cjs').linkModules(cwd, dir);
   const result = { base, branches, test, merged: [], alone: {} };
   try {
     if (!runOracle(dir, test)) return { ...result, ok: false, verdict: 'base_failing', reason: 'the oracle already fails on the base: a merge cannot be judged' };
@@ -259,7 +262,7 @@ function shadowMergePreflight(cwd, opts = {}) {
     }
     if (runOracle(dir, test)) return { ...result, ok: true, verdict: 'clean' };
     for (const b of branches) {
-      g(['reset', '--hard', '-q', base]);
+      g(['reset', '--hard', '-q', baseSha]);
       result.alone[b] = g(['merge', '--no-ff', '--no-edit', b]).exitCode === 0 && runOracle(dir, test);
     }
     const failing = branches.filter((b) => !result.alone[b]);
@@ -267,6 +270,7 @@ function shadowMergePreflight(cwd, opts = {}) {
       ? { ...result, ok: false, verdict: 'branch_fails', failing }
       : { ...result, ok: false, verdict: 'break_together', reason: 'each branch passes alone; merged together they fail' };
   } finally {
+    unlinkModules(); // first, so removing the worktree cannot reach the real one
     execGit(cwd, ['worktree', 'remove', '--force', dir]);
     try { fsx.rmSync(dir, { recursive: true, force: true }); } catch {}
     execGit(cwd, ['worktree', 'prune']);

@@ -308,7 +308,7 @@ function collectExecution(dirs, since) {
         bump(test.by_status, inVocab(r.status, TEST_STATUSES));
         bump(test.by_source, r.source ? inVocab(r.source, TEST_SOURCES) : 'none');
         test.regressions += Array.isArray(r.regressions) ? r.regressions.length : 0;
-        test.preexisting += Array.isArray(r.preexisting) ? r.preexisting.length : 0;
+        test.preexisting += Array.isArray(r.preexisting_failures) ? r.preexisting_failures.length : 0;
         if (r.timed_out) test.timed_out++;
       } else if (/-mutation\.json$/.test(f)) {
         const r = readJson(path.join(d.abs, f));

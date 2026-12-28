@@ -73,6 +73,9 @@ describe('findings prove: the ledger records the proof (R5)', () => {
     assert.equal(after.find((f) => f.id === defect.id).confidence, 'confirmed');
     assert.deepEqual(after.find((f) => f.id === defect.id).proof, { status: 'confirmed', test: 'test/catching.test.js' });
     assert.equal(after.find((f) => f.id === naming.id).confidence, 'candidate');
+    const again = spawnSync(process.execPath, [TOOLS_PATH, 'findings', 'prove', defect.id, '--test', 'test/no-such.test.js'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(JSON.parse(again.stdout).status, 'not_checked');
+    assert.equal(F.listFindings(dir, { phase: '2' }).findings.find((f) => f.id === defect.id).confidence, 'confirmed', 'a run that could not check takes nothing back');
   });
 
   test('a failed proof is recorded, exits 1, and leaves the finding a candidate', () => {

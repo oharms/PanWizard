@@ -112,9 +112,10 @@ function foldFindings(rows) {
         if (f) f._returnedSeq = seq;
       }
     } else if (r.kind === 'proof' && typeof r.id === 'string') {
-      // R5: the latest catching-test run for a finding.
+      // R5: the latest catching-test run for a finding. One that could not run proves nothing
+      // either way, so an earlier result stands.
       const f = findings.get(r.id);
-      if (f) f.proof = { status: r.status, test: r.test };
+      if (f && !(f.proof && r.status === 'not_checked')) f.proof = { status: r.status, test: r.test };
     } else if (r.kind === 'disposition' && typeof r.id === 'string') {
       const f = findings.get(r.id);
       if (!f || !V.DISPOSITIONS.includes(r.disposition)) return;
@@ -154,9 +155,9 @@ function samePhase(a, b) {
 
 // ─── Finding identity across reports (V6) ───────────────────────────────────
 
-/** The file a `where` names, without a line or column suffix. */
+/** The file a `where` names, without a line, line range or column suffix. */
 function fileOf(where) {
-  return where ? String(where).replace(/\\/g, '/').replace(/(:\d+){1,2}$/, '').replace(/#L?\d+.*$/, '') : '';
+  return where ? String(where).replace(/\\/g, '/').replace(/(:\d+(-\d+)?){1,2}$/, '').replace(/#L?\d+.*$/, '') : '';
 }
 
 function tokens(s) {

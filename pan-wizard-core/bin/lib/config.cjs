@@ -68,7 +68,7 @@ function buildConfigDefaults(hasBraveSearch, userDefaults) {
       // its paired corpus run decides.
       review_mode: 'single',
       // R4: a second review on another host's CLI (another model family), read-only.
-      // `off`, or a host: claude | codex | copilot | gemini | opencode.
+      // `off`, or a host: claude | codex | copilot | gemini | opencode | pi.
       cross_family_review: 'off',
       // A3: pan-exec-waves runs each executor in its own git worktree (Claude Code).
       worktree_isolation: false,

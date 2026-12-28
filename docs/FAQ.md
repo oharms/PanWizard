@@ -15,7 +15,7 @@
 | Gemini CLI | `/pan:*` | `~/.gemini/` or `./.gemini/` | Commands; no context monitor, cost or trace capture |
 | Codex | `$pan-*` | `~/.codex/` or `./.codex/` | Skills-based |
 | Copilot CLI | `/pan-*` | `~/.copilot/` or `./.github/` | Skills-based |
-| Pi, oppi | `/pan-*` | `~/.pi/agent/` or `./.pi/` | Commands, with agents, questions and hooks through PAN's extension; no context monitor. New: run against a scripted model only |
+| Pi, oppi | `/pan-*` | `~/.pi/agent/` or `./.pi/` | Commands, with agents, questions and hooks through PAN's extension; no context monitor. New: checked with a scripted model and one small local model |
 
 ### How much does PAN cost?
 
@@ -70,7 +70,7 @@ No. PAN runs entirely within your local Claude Code (or other runtime) session. 
 
 ### Can a model on my own machine write the code?
 
-Yes, since 3.45. Run `/pan:local`: it asks your local server (Ollama by default, or LM Studio, llama.cpp, vLLM, a LiteLLM gateway) which models it serves, picks the best coding model and turns local offload on for this computer. From then on the executor writes a spec for each task, the local model writes the code, and the executor reviews it, re-runs the tests itself and commits. Claude still does the planning, the review and the decisions, so you trade Claude tokens on the typing for time on your own hardware.
+Yes, since 3.45. Run `/pan:local`: it asks your local server (Ollama by default, or LM Studio, llama.cpp, vLLM, a LiteLLM gateway) which models it serves, picks the best coding model and turns local offload on for this computer. From then on, in `/pan:quick`, `/pan:exec-phase` and `/pan:army`, the executor writes a spec for each task, the local model writes the code, and the executor reviews it, re-runs the tests itself and commits. Claude still does the planning, the review and the decisions, so you trade Claude tokens on the typing for time on your own hardware.
 
 The local model gets five tools and no shell, writes only the files named for its task, and cannot reach `.git`, secrets or PAN's own files. Authentication, payments, cryptography, secrets and security fixes are never handed off. Each run is recorded in `.planning/delegations/`, and the commit's `PAN-Delegated` line says how many of its lines came verbatim from the local model, counted by `pan-tools delegate attribute` rather than claimed. `/pan:local off` turns it off; `/pan:local status` shows what is set. A model with a context window under 32K tokens struggles; the User Guide's [Local Executor Offload](USER-GUIDE.md#local-executor-offload) section has the settings.
 
@@ -94,7 +94,7 @@ npx pan-wizard --copilot --local --uninstall
 npx pan-wizard --pi --local --uninstall
 ```
 
-This removes all PAN commands, agents, hooks, and settings while preserving your other configurations.
+This removes all PAN commands, agents, hooks, and settings while preserving your other configurations. Two things stay for you to remove: backups of PAN files you edited (`<runtime dir>/pan-local-patches/`, no longer git-ignored), and an MCP entry you added by hand (`[mcp_servers.pan]` in Codex's `config.toml`, or `claude mcp remove pan --scope user` after a global Claude install).
 
 ## Workflow
 
@@ -110,7 +110,7 @@ Yes. Each task gets its own atomic commit immediately after completion; consecut
 
 ### What happens when context runs out?
 
-The host compacts the session on its own before the window fills, and PAN restores the planning position afterwards (on Claude Code, Codex, Gemini CLI, Copilot CLI, OpenCode and Pi). Before that, on Claude Code, PAN's context monitor tells the agent compaction is coming: it reads PAN's status line, or the session transcript where no status line runs (headless `claude -p`). PAN registers the monitor on Claude Code only. Gemini CLI and OpenCode do not run it, and on Codex and Copilot CLI it could not measure, so PAN registers none there: Codex gets no PAN status line and its transcript has another shape than the Claude Code records the monitor reads, and Copilot's hook payload names the session `sessionId` where the monitor reads only `session_id`. In a project that also has the Claude Code install, Copilot can load that install's hooks from `.claude/settings.json`, and what Copilot passes them has not been observed. The monitor measures the room left before the host compacts, not before the window is full:
+The host compacts the session on its own before the window fills, and PAN restores the planning position afterwards (on Claude Code, Codex, Gemini CLI, Copilot CLI, OpenCode and Pi). Before that, on Claude Code, PAN's context monitor tells the agent compaction is coming: it reads PAN's status line, or the session transcript where no status line runs (headless `claude -p`). PAN registers the monitor on Claude Code only. Gemini CLI, OpenCode and Pi do not run it, and on Codex and Copilot CLI it could not measure, so PAN registers none there: Codex gets no PAN status line and its transcript has another shape than the Claude Code records the monitor reads, and Copilot's hook payload names the session `sessionId` where the monitor reads only `session_id`. In a project that also has the Claude Code install, Copilot can load that install's hooks from `.claude/settings.json`, and what Copilot passes them has not been observed. The monitor measures the room left before the host compacts, not before the window is full:
 - At **35% of that room left**: a note asking for a checkpoint in `.planning/state.md` at the next natural stopping point
 - At **25% left**: the same, before the next step
 
@@ -168,7 +168,7 @@ Each phase also has a spend budget, `cost.phase_budget_usd` (in API-equivalent d
 
 ### When should I use `/pan:exec-phase --hierarchical`?
 
-Only when the phase has ≥4 autonomous plans that genuinely parallelize and the total work is large enough to amortize the ~20-30% orchestration overhead. `pan-conductor` spawns sub-agents in waves with a strict safety harness (2-level nesting cap, 12-spawn cap, budget ceiling, `.planning/orchestration/abort` kill-switch). Claude Code only — it needs native sub-agent spawning; the other four runtimes fall back to flat exec with a warning. There's no model gate, so switching models won't turn it on or off. For single-plan or checkpoint-heavy phases, skip the flag — flat exec is cheaper and more predictable.
+Only when the phase has ≥4 autonomous plans that genuinely parallelize and the total work is large enough to amortize the ~20-30% orchestration overhead. `pan-conductor` spawns sub-agents in waves with a strict safety harness (2-level nesting cap, 12-spawn cap, budget ceiling, `.planning/orchestration/abort` kill-switch). Claude Code only — it needs native sub-agent spawning; the other five runtimes fall back to flat exec with a warning. There's no model gate, so switching models won't turn it on or off. For single-plan or checkpoint-heavy phases, skip the flag — flat exec is cheaper and more predictable.
 
 ### What is `/pan:army` and how is it different from a normal phase?
 
@@ -196,7 +196,7 @@ Yes. `/pan:preview phase <N>` analyzes the phase's plan files, extracts mentione
 
 ### Does PAN have an MCP server of its own?
 
-Yes. Every install registers PAN's **MCP bridge** where the runtime's config can be merged safely (a Claude `--global` install prints the `claude mcp add` command for you to run instead, and Codex always gets a printed TOML snippet), a zero-dependency stdio server under `pan-wizard-core/mcp/` that exposes the `pan-tools` engine to any MCP client as tools and read-only resources (`pan://…`). Registration is automatic and non-destructive — `.mcp.json` at the project root for Claude Code, the runtime's own config for Copilot, Gemini and OpenCode, a printed TOML snippet for Codex — and every tool takes an optional `cwd`, so a client that launches the server somewhere else (Agent Plugins hosts start it in the plugin root) still operates on your project. History-rewriting git verbs are refused in code, and the merge gate needs a human-supplied token an agent cannot produce. Details: the "MCP server registration" section of the [User Guide](USER-GUIDE.md) and the bridge section of [ARCHITECTURE.md](ARCHITECTURE.md).
+Yes. Every install registers PAN's **MCP bridge** where the runtime's config can be merged safely (a Claude `--global` install prints the `claude mcp add` command for you to run instead, and Codex always gets a printed TOML snippet), a zero-dependency stdio server under `pan-wizard-core/mcp/` that exposes the `pan-tools` engine to any MCP client as tools and read-only resources (`pan://…`). Registration is automatic and non-destructive — `.mcp.json` at the project root for Claude Code, the runtime's own config for Copilot, Gemini, OpenCode and Pi, a printed TOML snippet for Codex — and every tool takes an optional `cwd`, so a client that launches the server somewhere else (Agent Plugins hosts start it in the plugin root) still operates on your project. History-rewriting git verbs are refused in code, and the merge gate needs a human-supplied token an agent cannot produce. Details: the "MCP server registration" section of the [User Guide](USER-GUIDE.md) and the bridge section of [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## v3.5 Features
 
@@ -241,6 +241,8 @@ Or override specific agents in `.planning/config.json`. The values are tiers, no
   }
 }
 ```
+
+On Pi a tier keeps the session's model; name another as `provider/model` (not in a `--unified-skills` install).
 
 ## Troubleshooting
 

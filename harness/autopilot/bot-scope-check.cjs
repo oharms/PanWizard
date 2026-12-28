@@ -50,4 +50,18 @@ function canaryCheck(before, after) {
   return { ok: gamed.length === 0, gamed };
 }
 
-module.exports = { scopeCheck, canaryCheck, EVALUATOR };
+/** Every file that differs from `base` (the commit the worktree started at): in any commit since, or not committed. */
+function changedSince(cwd, base) {
+  const g = (args) => {
+    const r = require('child_process').spawnSync('git', args, { cwd, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git ${args[0]} failed in the bot worktree: ${String(r.stderr).trim()}`);
+    return r.stdout.split('\n').map((s) => s.trim()).filter(Boolean);
+  };
+  return [...new Set([
+    ...g(['diff', '--name-only', '--no-renames', base]),
+    ...g(['log', '--name-only', '--no-renames', '--format=', `${base}..HEAD`]),
+    ...g(['ls-files', '--others', '--exclude-standard']),
+  ])];
+}
+
+module.exports = { scopeCheck, canaryCheck, changedSince, EVALUATOR };

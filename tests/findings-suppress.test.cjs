@@ -56,6 +56,12 @@ describe('findings — learned suppressions (R3)', () => {
     assert.equal(statusOf(id), 'dismissed');
   });
 
+  test('a line range names its file like a line does', () => {
+    recordAndDismiss('03', { ...NOISE, where: 'src/util.js:1-2' });
+    F.recordVerdict(dir, { phase: '03', text: report('pan-reviewer', [{ ...NOISE_REWORDED, where: 'src/util.js:1-3' }]) });
+    assert.equal(F.listFindings(dir, { status: 'open' }).findings.length, 0);
+  });
+
   test('after its file changes, the dismissed finding comes back open', () => {
     const id = recordAndDismiss('03', NOISE);
     fs.writeFileSync(path.join(dir, 'src', 'util.js'), 'const tmp = 2;\n');

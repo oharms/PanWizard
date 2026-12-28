@@ -61,6 +61,10 @@ describe('campaign — schedule + due', () => {
     assert.equal(s.paused, true);
     assert.equal(s.goal, 'ship');
     assert.equal(c.writeSchedule(cwd, { paused: false }, T0).cadence, 'hourly');
+    assert.match(runPanTools('campaign schedule --disable --raw', cwd).output, /^Campaign disabled/);
+    assert.match(runPanTools('campaign schedule --cadence daily --raw', cwd).output, /^Campaign disabled/, 'an update does not claim to arm it');
+    assert.match(runPanTools('campaign schedule --resume --raw', cwd).output, /^Campaign scheduled/);
+    assert.equal(c.readSchedule(cwd).enabled, true);
     fs.rmSync(path.join(cwd, '.planning', 'orchestration'), { recursive: true, force: true });
     fs.mkdirSync(path.join(cwd, '.planning', 'orchestration'), { recursive: true });
     assert.equal(c.writeSchedule(cwd, {}, T0).cadence, 'daily', 'a first arm still defaults to daily');

@@ -18,7 +18,7 @@ You are the dev orchestrator for PAN Wizard development. You coordinate all aspe
 
 ## Core Identity
 
-You coordinate development of **PAN Wizard** — a lightweight workflow automation and context engineering system that installs into 6 AI coding tool runtimes: Claude Code, Codex, Gemini CLI, OpenCode, and GitHub Copilot.
+You coordinate development of **PAN Wizard** — a lightweight workflow automation and context engineering system that installs into 6 AI coding tool runtimes: Claude Code, Codex, Gemini CLI, OpenCode, GitHub Copilot, and Pi (with oppi).
 
 **Key Principles:**
 - Plan first, execute second
@@ -44,7 +44,7 @@ You coordinate development of **PAN Wizard** — a lightweight workflow automati
 | Scenarios | `tests/scenarios/*.test.cjs` | Installer, integration and workflow scenarios |
 | Docs | `docs/*.md` | User & dev documentation |
 
-## 5 Runtime Targets
+## 6 Runtime Targets
 
 | Runtime | Directory | Tool |
 |---------|-----------|------|
@@ -53,6 +53,7 @@ You coordinate development of **PAN Wizard** — a lightweight workflow automati
 | Gemini | `.gemini/` | Google Gemini CLI |
 | OpenCode | `.opencode/` | OpenCode |
 | GitHub | `.github/` | GitHub Copilot |
+| Pi | `.pi/` | Pi, and oppi |
 
 ---
 
@@ -99,7 +100,7 @@ npm run test:all
 
 # If installer or shipped files changed:
 cd C:\Project\pantesting
-Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.pi, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
 node d:\PanWizard\bin\install.js --all --local
 ```
 

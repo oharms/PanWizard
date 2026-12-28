@@ -95,6 +95,9 @@ describe('milestone complete command', () => {
     const result = runPanTools('milestone complete', tmpDir);
     assert.ok(!result.success, 'should fail for missing version');
     assert.ok(result.error.includes('version required'), 'error should mention version required');
+    const flag = runPanTools('milestone complete --summary done', tmpDir);
+    assert.equal(flag.success, false, 'a flag is not a version');
+    assert.ok(flag.error.includes('version required'));
   });
 
   test('completes with empty phases directory', () => {

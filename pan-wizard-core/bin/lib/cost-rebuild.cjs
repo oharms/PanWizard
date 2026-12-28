@@ -408,6 +408,16 @@ function planRebuild(cwd, opts = {}) {
   for (const s of found.sessions) {
     const { rows, warnings } = buildRowsForSession(s, opts);
     const old = records.filter((r) => isSupersedable(r) && r.session === s.sessionId);
+    // A transcript does not say which phase or command it served; the hook's rows do.
+    for (const key of ['phase', 'command']) {
+      const all = new Set(old.map((r) => r[key] ?? null));
+      const shared = all.size === 1 ? [...all][0] : null;
+      for (const row of rows) {
+        if (row[key] != null) continue;
+        const same = row.agent_id && old.find((r) => r.agent_id === row.agent_id && r[key] != null);
+        row[key] = same ? same[key] : shared;
+      }
+    }
     sessions.push({
       session: s.sessionId,
       transcript: s.transcript,

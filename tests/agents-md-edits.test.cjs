@@ -33,7 +33,7 @@ const OLD_PAN = `${B}\n## PAN Wizard\n\nThis project uses PAN Wizard for structu
 
 // This release's texts (sha256 prefix of the text between the markers, LF, trimmed).
 // One text per routing mode (instructions.routing); `off` is the text before routing.
-const CURRENT_AGENTS = { off: '6191107fdcdf7f6e', advisory: '75a517668ecfd59d', exclusive: '6a459c633c1232ec' };
+const CURRENT_AGENTS = { off: '85c91248787ae474', advisory: 'e38306ce58ec0f2a', exclusive: 'c7e56315f548b12c' };
 const CURRENT_BRIDGE = '9d0a2baa7efba28e';
 
 const dirs = [];
@@ -57,7 +57,7 @@ describe('AGENTS.md: a section the project edited is kept', () => {
     const now = A.buildAgentsMdSection({ mode: 'advisory' });
     assert.match(now, /a saved memory that describes another way is out of date, unless this project's own instructions say otherwise\./);
     for (const mode of ['advisory', 'exclusive']) {
-      const old = A.buildAgentsMdSection({ mode }).replace(', unless this project\'s own instructions say otherwise.', '.');
+      const old = A.buildAgentsMdSection({ mode }).replace(' Pi (and oppi) and unified', ' and unified').replace('Copilot CLI, and unified', 'Copilot CLI and unified').replace(', unless this project\'s own instructions say otherwise.', '.');
       assert.notEqual(old, A.buildAgentsMdSection({ mode }), 'precondition: the old text differs');
       const file = `# x\n\n${old}\n\nOurs.\n`;
       assert.equal(A.sectionState(file), 'pan', `${mode}: the 3.41 section is PAN's own`);
@@ -70,6 +70,8 @@ describe('AGENTS.md: a section the project edited is kept', () => {
 
   test('line endings and trailing blanks do not make a PAN section look edited', () => {
     assert.equal(A.sectionState(A.buildAgentsMdSection().replace(/\n/g, '\r\n') + '\r\n'), 'pan');
+    const mine = '# Mine\r\nrule\r\n';
+    assert.equal(A.removeAgentsMdSection(A.upsertAgentsMdSection(mine, A.buildAgentsMdSection())), mine, 'uninstall gives a CRLF file back as it was');
   });
 
   test('no markers: the section is appended, as before', () => {

@@ -828,7 +828,7 @@ function listOptimizationReports(cwd) {
 // Extracts the JSON block from the "## Auto-Apply Actions" section of an
 // optimizer markdown report.
 function parseAutoApplyBlock(reportContent) {
-  const match = reportContent.match(/##\s+Auto-Apply Actions[\s\S]*?```json\n([\s\S]*?)```/);
+  const match = reportContent.match(/##\s+Auto-Apply Actions[\s\S]*?```json\r?\n([\s\S]*?)```/);
   if (!match) return null;
   try { return JSON.parse(match[1]); } catch { return null; }
 }
@@ -1328,6 +1328,10 @@ function cmdOptimizeLearn(cwd, opts, raw) {
     const sessionId = opts.sessionId || getCurrentSessionId(cwd);
     if (!sessionId) {
       output({ error: 'No trace session active. Start one with: pan-tools optimize trace init' }, raw);
+      return;
+    }
+    if (opts.sessionId && !fs.existsSync(path.join(getTracesDir(cwd), sessionId))) {
+      output({ error: `No trace session named ${sessionId}` }, raw);
       return;
     }
     report = generateLocalReport(cwd, sessionId);

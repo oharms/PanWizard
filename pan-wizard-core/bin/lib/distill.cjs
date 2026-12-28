@@ -262,7 +262,7 @@ function findUnreferencedExports(filesContent) {
     while ((m = exportRe.exec(content)) !== null) {
       const name = m[1] || m[2] || m[3];
       if (!name) continue;
-      exports[name] = { file: filePath, line: content.slice(0, m.index).split('\n').length };
+      exports[name] = { file: filePath, line: content.slice(0, m.index + m[0].search(/\S/)).split('\n').length };
     }
   }
   for (const [name, loc] of Object.entries(exports)) {

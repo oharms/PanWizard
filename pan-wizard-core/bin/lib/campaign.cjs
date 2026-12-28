@@ -167,7 +167,7 @@ function isDreamDue(schedule, now) {
 function cmdCampaignSchedule(cwd, opts, raw) {
   const r = writeSchedule(cwd, opts, opts.now);
   if (r.error) return error(r.error);
-  const human = `Campaign scheduled: ${r.cadence} · budget ${r.daily_budget}/day · next ${r.next_due}${r.goal ? ` · goal: ${r.goal}` : ''}`;
+  const human = `Campaign ${!r.enabled ? 'disabled (--resume arms it again)' : r.paused ? 'paused (--resume continues it)' : 'scheduled'}: ${r.cadence} · budget ${r.daily_budget}/day · next ${r.next_due}${r.goal ? ` · goal: ${r.goal}` : ''}`;
   output(r, raw, human);
 }
 

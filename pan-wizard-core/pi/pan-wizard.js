@@ -13,7 +13,7 @@
 //   hooks             PAN's own hook scripts, installed beside this file in hooks/, run
 //                     as child processes with the payload Claude Code sends them:
 //                       tool_call            pan-guard            (can block the call)
-//                       session_compact      pan-state-reinject   (position comes back)
+//                       context              pan-state-reinject   (position after a compaction)
 //                       agent_before_settle  pan-stop-guard       (auto-advance)
 //                       a finished Task      pan-cost-logger, pan-trace-logger
 //                       session_start        pan-check-update
@@ -35,7 +35,8 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const CONFIG_ROOT = path.resolve(__dirname, '..');
-const PAN_COMMAND_RE = /^\s*\/pan-([a-z0-9][a-z0-9-]*)/i;
+// `/skill:pan-<name>` is the form after a `--unified-skills` install.
+const PAN_COMMAND_RE = /^\s*\/(?:skill:)?pan-([a-z0-9][a-z0-9-]*)/i;
 const AGENT_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const MAX_DEPTH = 3;
 const MAX_PARALLEL = 4;
@@ -394,7 +395,7 @@ function panExtension(pi) {
   let command = (depth() > 0 && process.env.PAN_PI_COMMAND) || null; // the PAN command the user last typed
   let commandTurn = 0;     // which command turn that is, for the command log
   let continued = false;   // the stop guard has sent this turn back once
-  let position = null;     // PAN's position, read from disk after the last compaction
+  let position;            // PAN's position for a compacted session: undefined until it is read
   let spawned = 0;
   const slot = limiter(MAX_PARALLEL);
 
@@ -474,7 +475,7 @@ function panExtension(pi) {
   });
 
   pi.on('input', async (event, ctx) => {
-    if (event.source !== 'extension') continued = false;
+    if (event.source !== 'extension') { continued = false; position = undefined; }
     const m = String(event.text || '').match(PAN_COMMAND_RE);
     if (event.source !== 'extension' && (m || depth() === 0)) command = m ? m[1].toLowerCase() : null;
     if (m) commandTurn++;
@@ -490,20 +491,21 @@ function panExtension(pi) {
     return r.code === 2 ? { block: true, reason: r.stderr.trim() || 'PAN guard blocked this write.' } : undefined;
   });
 
-  pi.on('session_compact', async (event, ctx) => {
-    position = null;
-    if (!active(ctx)) return;
-    const r = await runHook('pan-state-reinject.js', [], { hook_event_name: 'SessionStart', source: 'compact', cwd: ctx.cwd, session_id: sessionOf(ctx) }, ctx.cwd);
-    try { position = JSON.parse(r.stdout).hookSpecificOutput.additionalContext || null; } catch { /* nothing in flight */ }
-  });
+  pi.on('session_compact', () => { position = undefined; });
 
-  // The position goes into each request, right after the summary. pi.sendMessage() would
+  // A compacted session's requests carry the position right after the summary, read again
+  // after each compaction and each prompt, so it follows the project. pi.sendMessage() would
   // queue it instead: after an automatic compaction Pi then starts a turn nobody asked for,
   // which can fill the window and compact again (measured on 1.2.0 and 1.12.0, 2026-12-28).
-  pi.on('context', (event) => {
-    if (!position) return undefined;
+  pi.on('context', async (event, ctx) => {
     const at = event.messages.findIndex((m) => m.role === 'compactionSummary');
-    if (at < 0) return undefined;
+    if (at < 0 || !active(ctx)) return undefined;
+    if (position === undefined) {
+      position = null;
+      const r = await runHook('pan-state-reinject.js', [], { hook_event_name: 'SessionStart', source: 'compact', cwd: ctx.cwd, session_id: sessionOf(ctx) }, ctx.cwd);
+      try { position = JSON.parse(r.stdout).hookSpecificOutput.additionalContext || null; } catch { /* nothing in flight */ }
+    }
+    if (!position) return undefined;
     const note = { role: 'user', content: [{ type: 'text', text: position }], timestamp: event.messages[at].timestamp };
     return { messages: [...event.messages.slice(0, at + 1), note, ...event.messages.slice(at + 1)] };
   });

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — 2026-11-01. Designed in `/featureAI` (spec `docs/specs/focus_phase_integration_featureai.md`, with the Stage A.1 design added after a `/code-review max` pass) and built in five stages the same day on the maintainer's instruction. The maintainer accepts or amends it at release review. It amends ADR-0015 (the focus auto-runner) and ADR-0031 (the backlog source).
+Accepted — 2026-12-28, by the maintainer. Proposed 2026-11-01. Designed in `/featureAI` (spec `docs/specs/focus_phase_integration_featureai.md`, with the Stage A.1 design added after a `/code-review max` pass) and built in five stages the same day on the maintainer's instruction. It amends ADR-0015 (the focus auto-runner) and ADR-0031 (the backlog source).
 
 ## Context
 

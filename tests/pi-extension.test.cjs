@@ -102,6 +102,9 @@ describe('when the tools appear', () => {
     assert.deepEqual(Object.keys(p.tools), []);
     assert.deepEqual(await p.fire('input', { text: '/pan-new-project', source: 'interactive' }), { action: 'continue' });
     assert.deepEqual(Object.keys(p.tools).sort(), ['AskUserQuestion', 'Task']);
+    const skill = load();
+    await skill.fire('input', { text: '/skill:pan-new-project', source: 'interactive' });
+    assert.deepEqual(Object.keys(skill.tools).sort(), ['AskUserQuestion', 'Task'], 'a --unified-skills install');
   });
 
   test('a global copy leaves a trusted project that has its own copy to that copy', async () => {
@@ -317,12 +320,20 @@ describe('hooks', () => {
     plan('roadmap.md', '- [ ] **Phase 3: Payments**\n');
     const p = load();
     const messages = [{ role: 'compactionSummary', summary: 's', timestamp: 1 }, { role: 'user', content: 'next' }];
-    assert.equal(await p.fire('context', { messages }), undefined, 'nothing before a compaction');
+    assert.equal(await p.fire('context', { messages: [messages[1]] }), undefined, 'nothing before a compaction');
     await p.fire('session_compact');
     const seen = (await p.fire('context', { messages })).messages;
     assert.deepEqual(seen.map((m) => m.role), ['compactionSummary', 'user', 'user']);
     assert.match(seen[1].content[0].text, /Current phase: 3/);
     assert.equal(seen[2], messages[1]);
+    plan('state.md', '# State\n\n**Current Phase:** 4\n**Status:** Building\n');
+    plan('roadmap.md', '- [x] **Phase 3: Payments**\n- [ ] **Phase 4: Reports**\n');
+    const again = async () => (await p.fire('context', { messages })).messages[1].content[0].text;
+    assert.match(await again(), /Current phase: 3/, 'the same text within a prompt keeps the provider\'s cache');
+    await p.fire('input', { text: 'go on', source: 'interactive' });
+    assert.match(await again(), /Current phase: 4/, 'the next prompt sees where the project is now');
+    const resumed = load();
+    assert.match((await resumed.fire('context', { messages })).messages[1].content[0].text, /Current phase: 4/, 'a resumed session gets it too');
     assert.equal(p.sent.length, 0, 'a sent message makes Pi start a turn nobody asked for');
     assert.equal(await p.fire('context', { messages: [messages[1]] }), undefined, 'no summary, no position');
   });

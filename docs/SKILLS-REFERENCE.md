@@ -813,7 +813,7 @@ These exist only in the PAN source repository (`.claude/commands/`) and are NOT 
 
 Full reality check of PAN Wizard — claims vs code vs deployed installs, market and runtime delta, peer comparison, optimisation review, and a sized what's-next queue
 
-**Lines:** 446
+**Lines:** 449
 
 #### /review
 
@@ -850,13 +850,13 @@ Full reality check of PAN Wizard — claims vs code vs deployed installs, market
 
 /check-platform - Cross-Platform Verification
 
-**Lines:** 60
+**Lines:** 61
 
 #### /check
 
 /check - Verify PAN Wizard Implementations
 
-**Lines:** 97
+**Lines:** 98
 
 #### /pantest
 
@@ -918,7 +918,7 @@ Full reality check of PAN Wizard — claims vs code vs deployed installs, market
 
 /build - Build PAN Wizard Hooks
 
-**Lines:** 48
+**Lines:** 49
 
 #### /commit
 
@@ -945,7 +945,7 @@ Full reality check of PAN Wizard — claims vs code vs deployed installs, market
 
 End a PAN Wizard development session by verifying state and preserving context
 
-**Lines:** 113
+**Lines:** 114
 
 #### /session-start
 

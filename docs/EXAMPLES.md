@@ -557,7 +557,7 @@ AUTO-ADVANCING → DISCUSS PHASE 1
 
 ### Continue with the next phase
 
-`--auto` does not stop at the roadmap: `/pan:new-project` sets `workflow.auto_advance: true` and runs `/pan:discuss-phase 1 --auto`, which chains planning, execution and verification of phase 1 and then prints the next command (plan-phase runs exec-phase with `--no-transition`, so the chain ends at the phase boundary). When the session then tries to end, PAN's stop guard (Claude Code, Codex, Copilot CLI, Gemini CLI) blocks that stop once, because autonomy is armed and roadmap phases remain, and tells the agent to run the next phase; set `workflow.stop_guard: false` in `.planning/config.json` to stop at each phase instead. To continue by hand:
+`--auto` does not stop at the roadmap: `/pan:new-project` sets `workflow.auto_advance: true` and runs `/pan:discuss-phase 1 --auto`, which chains planning, execution and verification of phase 1 and then prints the next command (plan-phase runs exec-phase with `--no-transition`, so the chain ends at the phase boundary). When the session then tries to end, PAN's stop guard (Claude Code, Codex, Copilot CLI, Gemini CLI, Pi) blocks that stop once, because autonomy is armed and roadmap phases remain, and tells the agent to run the next phase; set `workflow.stop_guard: false` in `.planning/config.json` to stop at each phase instead. To continue by hand:
 
 ```text
 /pan:discuss-phase 2 --auto   # the next phase, chained the same way

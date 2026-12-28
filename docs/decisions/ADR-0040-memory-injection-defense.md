@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — 2026-07-30. Implemented in v3.22.0 (`memory-optimize.cjs` directive quarantine + `memory-rebuild.cjs` procedural-tier warnings). Repo-only: `docs/` is not in `package.json` `files`, so this decision doc is not shipped to installs.
+Accepted — 2026-07-30. Implemented in v3.22.0 (`memory-optimize.cjs` directive quarantine + `memory-rebuild.cjs` procedural-tier warnings). `docs/` ships in the npm package (since `2026-10-22`), but the installer does not copy it into installs.
 
 > **Amended 2026-10-04 (memory optimisation O4): the quarantine was being loaded.** The quarantine is `.planning/memory/quarantine.md`, and that folder is the one exec-phase loads memory from. Its `load_phase_memory` step ran `ls .planning/memory/*.md` and read every file whole into a `MEMORY_RULES` block. Every executor prompt got that block under "Apply every rule in this block without exception." So a quarantined directive went straight back to the agents the quarantine was meant to protect. `state-archive.md` went with it: 114 KB of old state on the 54-phase field project.
 >

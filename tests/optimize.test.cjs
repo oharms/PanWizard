@@ -670,6 +670,7 @@ describe('parseAutoApplyBlock', () => {
     assert.equal(Array.isArray(actions), true);
     assert.equal(actions.length, 1);
     assert.equal(actions[0].type, 'memory');
+    assert.deepEqual(parseAutoApplyBlock(report.replace(/\n/g, '\r\n')), actions, 'a CRLF report reads the same');
   });
 
   test('apply skips a memory action whose path escapes the project root (M23 — containment)', () => {

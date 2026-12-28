@@ -1870,7 +1870,8 @@ function cmdValidateHealth(cwd, options, raw) {
  * to run (no test command, or one that ran no tests).
  */
 function runFullTestCheck(cwd) {
-  const rec = require('./test-gate.cjs').runTests(cwd, { timeoutMs: 120000 });
+  const gate = require('./test-gate.cjs');
+  const rec = gate.runTests(cwd, { timeoutMs: gate.configuredTimeoutMs(gate.rawConfig(cwd)) || 120000 });
   return {
     pass: rec.status === 'passed' ? true : (rec.status === 'failed' ? false : null),
     exitCode: rec.exit,

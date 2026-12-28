@@ -16,7 +16,7 @@ against current context, not as hard rules.
 | **Internal**  | `internal/`  | ❌ no  | PAN-development-specific patterns (installer quirks, source-repo conventions). Useful only when working on PAN itself. |
 
 The installer ships `learnings/universal/` to all 6 runtime install dirs
-(`.claude/`, `.codex/`, `.gemini/`, `.opencode/`, `.github/`) alongside
+(`.claude/`, `.codex/`, `.gemini/`, `.opencode/`, `.github/`, `.pi/`) alongside
 `references/`. `learnings/internal/` is **never installed** — it stays in
 the source repo. Negative tests in
 `tests/scenarios/learnings-installed.test.cjs` enforce this.

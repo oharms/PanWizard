@@ -608,6 +608,8 @@ function runAutodevLoop(cwd, opts, claimed) {
   const ledger = path.join(runDir, 'ledger.jsonl');
   let run = readJson(runFile, null);
   const fresh = !run;
+  // A mistyped id must not start a new paid run.
+  if (fresh && opts.resume) return { error: 'run_not_found', reason: `no autodev run ${runId}` };
   if (fresh) {
     run = { id: runId, started: new Date().toISOString(), host: opts.host, limits: { maxUsd: opts.maxUsd ?? null, maxUsdDay: opts.maxUsdDay ?? null, maxTurns: opts.maxTurns ?? null } };
   }

@@ -150,7 +150,7 @@ function getOpencodeGlobalDir() {
 
 /**
  * Get the global config directory for a runtime
- * @param {string} runtime - 'claude', 'opencode', 'gemini', or 'codex'
+ * @param {string} runtime - 'claude', 'opencode', 'gemini', 'codex', 'copilot' or 'pi'
  * @param {string|null} explicitDir - Explicit directory from --config-dir flag
  */
 /**
@@ -293,7 +293,7 @@ if (!(args.includes('--dry-run') && args.includes('--json'))) console.log(banner
 
 // Show help if requested
 if (hasHelp) {
-  console.log(`  ${yellow}Usage:${reset} npx pan-wizard [options]\n\n  ${yellow}Options:${reset}\n    ${cyan}-l, --local${reset}               Install locally to current directory (default)\n    ${cyan}-g, --global${reset}              Install globally to config directory\n    ${cyan}--claude${reset}                  Install for Claude Code only\n    ${cyan}--opencode${reset}                Install for OpenCode only\n    ${cyan}--gemini${reset}                  Install for Gemini only\n    ${cyan}--codex${reset}                   Install for Codex only\n    ${cyan}--copilot${reset}                 Install for GitHub Copilot CLI only\n    ${cyan}--pi${reset}                      Install for Pi only, oppi included (--oppi means the same)\n    ${cyan}--all${reset}                     Install for all runtimes\n    ${cyan}-u, --uninstall${reset}           Uninstall PAN (remove all PAN files)\n    ${cyan}-c, --config-dir <path>${reset}   Specify custom config directory\n    ${cyan}-h, --help${reset}                Show this help message\n    ${cyan}--force-statusline${reset}        Replace existing statusline config\n    ${cyan}--skip-warnings${reset}           Leave out the closing advice about models, Gemini CLI and Codex trust\n    ${cyan}--both${reset}                    Legacy: install for Claude Code and OpenCode\n    ${cyan}--unified-skills${reset}          Install commands as one shared .agents/skills/ tree, mirrored to .claude/skills/ for Claude Code (ADR-0028 alpha)\n    ${cyan}--user-invoked-only <a,b>${reset} Keep these Claude commands user-invoked only (the model cannot start them); remembered for updates, "none" clears. A local install also reads .planning/config.json claude.user_invoked_only\n    ${cyan}--dry-run${reset}                 List the files a local install or uninstall would add, change or delete, and write nothing (add --json for JSON)\n\n  ${yellow}Examples:${reset}\n    ${dim}# Interactive install (prompts for runtime; installs project-level)${reset}\n    npx pan-wizard\n\n    ${dim}# Install for Claude Code in current project (default, --local implied)${reset}\n    npx pan-wizard --claude\n\n    ${dim}# Install for all runtimes in current project${reset}\n    npx pan-wizard --all --local\n\n    ${dim}# Install globally (available in all projects)${reset}\n    npx pan-wizard --claude --global\n\n    ${dim}# Install for Gemini globally${reset}\n    npx pan-wizard --gemini --global\n\n    ${dim}# Install to custom config directory${reset}\n    npx pan-wizard --codex --global --config-dir ~/.codex-work\n\n    ${dim}# Uninstall PAN from Codex globally${reset}\n    npx pan-wizard --codex --global --uninstall\n\n  ${yellow}Notes:${reset}\n    By default, PAN installs into the current project directory only.\n    Use --global to install system-wide (writes to ~/.claude, ~/.gemini, etc.).\n    The --config-dir option takes priority over CLAUDE_CONFIG_DIR / GEMINI_CONFIG_DIR / CODEX_HOME.\n`);
+  console.log(`  ${yellow}Usage:${reset} npx pan-wizard [options]\n\n  ${yellow}Options:${reset}\n    ${cyan}-l, --local${reset}               Install locally to current directory (default)\n    ${cyan}-g, --global${reset}              Install globally to config directory\n    ${cyan}--claude${reset}                  Install for Claude Code only\n    ${cyan}--opencode${reset}                Install for OpenCode only\n    ${cyan}--gemini${reset}                  Install for Gemini only\n    ${cyan}--codex${reset}                   Install for Codex only\n    ${cyan}--copilot${reset}                 Install for GitHub Copilot CLI only\n    ${cyan}--pi${reset}                      Install for Pi only, oppi included (--oppi means the same)\n    ${cyan}--all${reset}                     Install for all runtimes\n    ${cyan}-u, --uninstall${reset}           Uninstall PAN (remove all PAN files)\n    ${cyan}-c, --config-dir <path>${reset}   Specify custom config directory\n    ${cyan}-h, --help${reset}                Show this help message\n    ${cyan}--force-statusline${reset}        Replace existing statusline config\n    ${cyan}--skip-warnings${reset}           Leave out the closing advice about models, Gemini CLI, and Codex and Pi trust\n    ${cyan}--both${reset}                    Legacy: install for Claude Code and OpenCode\n    ${cyan}--unified-skills${reset}          Install commands as one shared .agents/skills/ tree, mirrored to .claude/skills/ for Claude Code (ADR-0028 alpha)\n    ${cyan}--user-invoked-only <a,b>${reset} Keep these Claude commands user-invoked only (the model cannot start them); remembered for updates, "none" clears. A local install also reads .planning/config.json claude.user_invoked_only\n    ${cyan}--dry-run${reset}                 List the files a local install or uninstall would add, change or delete, and write nothing (add --json for JSON)\n\n  ${yellow}Examples:${reset}\n    ${dim}# Interactive install (prompts for runtime; installs project-level)${reset}\n    npx pan-wizard\n\n    ${dim}# Install for Claude Code in current project (default, --local implied)${reset}\n    npx pan-wizard --claude\n\n    ${dim}# Install for all runtimes in current project${reset}\n    npx pan-wizard --all --local\n\n    ${dim}# Install globally (available in all projects)${reset}\n    npx pan-wizard --claude --global\n\n    ${dim}# Install for Gemini globally${reset}\n    npx pan-wizard --gemini --global\n\n    ${dim}# Install to custom config directory${reset}\n    npx pan-wizard --codex --global --config-dir ~/.codex-work\n\n    ${dim}# Uninstall PAN from Codex globally${reset}\n    npx pan-wizard --codex --global --uninstall\n\n  ${yellow}Notes:${reset}\n    By default, PAN installs into the current project directory only.\n    Use --global to install system-wide (writes to ~/.claude, ~/.gemini, etc.).\n    The --config-dir option takes priority over CLAUDE_CONFIG_DIR / GEMINI_CONFIG_DIR / CODEX_HOME.\n`);
   process.exit(0);
 }
 
@@ -370,7 +370,7 @@ const attributionCache = new Map();
 
 /**
  * Get commit attribution setting for a runtime
- * @param {string} runtime - 'claude', 'opencode', 'gemini', or 'codex'
+ * @param {string} runtime - 'claude', 'opencode', 'gemini', 'codex', 'copilot' or 'pi'
  * @returns {null|undefined|string} null = remove, undefined = keep default, string = custom
  */
 function getCommitAttribution(runtime) {
@@ -886,7 +886,7 @@ function copyCommandsAsCopilotSkills(srcDir, skillsDir, prefix, pathPrefix, runt
  * @param {string} srcDir - Source directory
  * @param {string} destDir - Destination directory
  * @param {string} pathPrefix - Path prefix for file references
- * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini', 'codex', 'copilot')
+ * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini', 'codex', 'copilot', 'pi')
  */
 /**
  * The command source every runtime installs from: commands/pan/ plus an alias command
@@ -1094,7 +1094,7 @@ function cleanupOrphanedHooks(settings) {
  * Uninstall PAN from the specified directory for a specific runtime
  * Removes only PAN-specific files/directories, preserves user content
  * @param {boolean} isGlobal - Whether to uninstall from global or local
- * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini', 'codex')
+ * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini', 'codex', 'copilot', 'pi')
  */
 function uninstall(isGlobal, runtime = 'claude') {
   const isOpencode = runtime === 'opencode';
@@ -1370,8 +1370,8 @@ function uninstall(isGlobal, runtime = 'claude') {
   }
 
   // 5. Remove PAN package.json (CommonJS mode marker)
-  const pkgJsonPath = path.join(targetDir, 'package.json');
-  if (fs.existsSync(pkgJsonPath)) {
+  for (const pkgJsonPath of [path.join(targetDir, 'package.json'), ...(isPi ? [path.join(targetDir, 'hooks', 'package.json')] : [])]) {
+    if (!fs.existsSync(pkgJsonPath)) continue;
     try {
       const content = fs.readFileSync(pkgJsonPath, 'utf8').trim();
       // Only remove if it's our minimal CommonJS marker (handle formatting variations)
@@ -1921,7 +1921,7 @@ function verifyFileInstalled(filePath, description) {
 /**
  * Install to the specified directory for a specific runtime
  * @param {boolean} isGlobal - Whether to install globally or locally
- * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini', 'codex')
+ * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini', 'codex', 'copilot', 'pi')
  */
 
 // ──────────────────────────────────────────────────────
@@ -2402,7 +2402,7 @@ function registerMcpServer(runtime, isGlobal, targetDir) {
 
   if (!spec.register) {
     const snippet = lib.buildCodexMcpSnippet(serverPath, enginePath, projectRoot);
-    const where = isGlobal ? '~/.codex/config.toml' : '.codex/config.toml';
+    const where = displayPath(path.join(targetDir, 'config.toml'));
     console.log(`  ${cyan}i${reset} MCP: add PAN to ${where} by hand (TOML is not safely mergeable):`);
     console.log(snippet.split('\n').map((l) => `      ${dim}${l}${reset}`).join('\n'));
     return;
@@ -2861,7 +2861,14 @@ function install(isGlobal, runtime = 'claude') {
       const pkgJsonDest = path.join(targetDir, 'package.json');
       if (isPi && fs.existsSync(pkgJsonDest) && fs.readFileSync(pkgJsonDest, 'utf8').replace(/\s+/g, '') !== '{"type":"commonjs"}') {
         // Pi's agent directory is also where a user keeps extensions with dependencies.
-        console.log(`  ${yellow}!${reset} Kept your package.json in ${displayPath(pkgJsonDest)}: PAN's hooks need it without "type": "module"`);
+        // PAN's core and hook scripts get the marker in their own directories, where it wins.
+        fs.writeFileSync(path.join(targetDir, 'pan-wizard-core', 'package.json'), '{"type":"commonjs"}\n');
+        fs.mkdirSync(path.join(targetDir, 'hooks'), { recursive: true });
+        const hooksPkg = path.join(targetDir, 'hooks', 'package.json');
+        let mine = {};
+        try { mine = JSON.parse(fs.readFileSync(hooksPkg, 'utf8')); } catch { /* absent or unreadable */ }
+        fs.writeFileSync(hooksPkg, Object.keys(mine).some((k) => k !== 'type') ? JSON.stringify({ ...mine, type: 'commonjs' }, null, 2) + '\n' : '{"type":"commonjs"}\n');
+        console.log(`  ${green}✓${reset} Kept your package.json; wrote one beside PAN's core and one beside its hooks (CommonJS mode)`);
       } else {
         fs.writeFileSync(pkgJsonDest, '{"type":"commonjs"}\n');
         console.log(`  ${green}✓${reset} Wrote package.json (CommonJS mode)`);
@@ -2875,7 +2882,7 @@ function install(isGlobal, runtime = 'claude') {
   if (!isOpencode) {
     // Copy hooks from dist/ (bundled with dependencies)
     // Hooks are supported by Claude Code, Gemini, Copilot CLI, and (since
-    // 2026-06) Codex via .codex/hooks.json. OpenCode has no hook support.
+    // 2026-06) Codex via .codex/hooks.json. OpenCode has no hook support; Pi's are run by PAN's extension.
     // Template paths for the target runtime (replaces '.claude' with correct config dir)
     try {
       const hooksSrc = path.join(src, 'hooks', 'dist');
@@ -3152,7 +3159,7 @@ function install(isGlobal, runtime = 'claude') {
     } catch (e) {
       pushInstallWarning('codexHooks', 'hooks.json', e);
     }
-    return { settingsPath: null, settings: null, statuslineCommand: null, runtime };
+    return { settingsPath: null, settings: {}, statuslineCommand: null, runtime };
   }
 
   // Copilot CLI reads hook config from .github/hooks/*.json (version:1 schema),
@@ -3179,9 +3186,8 @@ function install(isGlobal, runtime = 'claude') {
     // Unusable legacy config: skip the migration rather than rewrite the file.
     // Silent here (no warn) — config.json is internal CLI state the user did not
     // author, and settings.json is the surface that gets the warning.
-    if (config === null) return;
     let legacyModified = false;
-    if (config.hooks) {
+    if (config && config.hooks) {
       for (const evt of ['sessionStart', 'postToolUse']) {
         if (Array.isArray(config.hooks[evt])) {
           config.hooks[evt] = config.hooks[evt].filter(h =>
@@ -3193,7 +3199,7 @@ function install(isGlobal, runtime = 'claude') {
       if (Object.keys(config.hooks).length === 0) delete config.hooks;
       legacyModified = true;
     }
-    if (config.statusLine && config.statusLine.command &&
+    if (config && config.statusLine && config.statusLine.command &&
         config.statusLine.command.includes('pan-statusline')) {
       delete config.statusLine;
       legacyModified = true;
@@ -3431,7 +3437,7 @@ function finishInstall(settingsPath, settings, statuslineCommand, shouldInstallS
   }
 
   if (runtime === 'pi' && !isGlobal && !args.includes('--skip-warnings')) {
-    console.log(`\n  ${yellow}ℹ${reset} Pi loads a project's .pi/ only once you trust the project: answer yes when it asks, or type ${cyan}/trust${reset}.\n     A run without a terminal (pi --print) needs ${cyan}--approve${reset}.`);
+    console.log(`\n  ${yellow}ℹ${reset} Pi loads a project's .pi/ only once you trust the project: answer yes when it asks, or type ${cyan}/trust${reset}.\n     A run without a terminal (pi --print) cannot ask: trust the project first, or add ${cyan}--approve${reset}.`);
   }
 
   let program = 'Claude Code';
@@ -3687,6 +3693,9 @@ if (args.includes('--dry-run')) {
   process.exit(1);
 } else if (explicitConfigDir && hasLocal) {
   console.error(`  ${yellow}Cannot use --config-dir with --local${reset}`);
+  process.exit(1);
+} else if (explicitConfigDir && !hasGlobal) {
+  console.error(`  ${yellow}--config-dir names a user-level directory: add --global${reset}`);
   process.exit(1);
 } else if (explicitConfigDir && selectedRuntimes.length > 1) {
   // Every runtime would resolve to the same directory and overwrite the others'

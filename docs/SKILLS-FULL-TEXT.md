@@ -6535,7 +6535,7 @@ For the detected runtime config directory (CONFIG_DIR), audit ALL of the followi
 
 **1.7 Settings/Config**
 - [ ] Settings file exists (settings.json / opencode.json / config.json)
-- [ ] Hooks are registered — Claude `settings.json`: SessionStart, PostToolUse, SubagentStop, Stop, statusLine; Gemini `settings.json`: SessionStart, AfterAgent, PreCompress and AfterTool (the last two for state re-injection; no statusLine); Codex: `.codex/hooks.json`; Copilot: `.github/hooks/pan.json`
+- [ ] Hooks are registered — Claude `settings.json`: SessionStart, PreToolUse, PostToolUse, SubagentStop, Stop, statusLine; Gemini `settings.json`: SessionStart, BeforeTool, AfterAgent, PreCompress and AfterTool (the last two for state re-injection; no statusLine); Codex: `.codex/hooks.json`; Copilot: `.github/hooks/pan.json`; Pi: nothing is registered and there is no settings file (`extensions/pan-wizard.js` runs the hook scripts)
 - [ ] Hook commands point to existing files
 
 **1.8 Manifest Integrity**
@@ -6931,7 +6931,7 @@ Based on the audit, recommend:
 
 ---
 
-### /build (48 lines)
+### /build (49 lines)
 
 ````markdown
 # /build - Build PAN Wizard Hooks
@@ -6962,6 +6962,7 @@ npm run build:hooks
    - `pan-trace-logger.js`
    - `pan-stop-guard.js`
    - `pan-state-reinject.js`
+   - `pan-guard.js`
 
 4. **Check timestamps** to confirm fresh build:
 
@@ -6987,7 +6988,7 @@ npm test
 
 ---
 
-### /check-platform (60 lines)
+### /check-platform (61 lines)
 
 ````markdown
 # /check-platform - Cross-Platform Verification
@@ -7026,6 +7027,7 @@ This is the PAN Wizard SOURCE REPOSITORY. Installation testing goes to `C:\Proje
    node d:\PanWizard\bin\install.js --gemini --local
    node d:\PanWizard\bin\install.js --opencode --local
    node d:\PanWizard\bin\install.js --copilot --local
+   node d:\PanWizard\bin\install.js --pi --local
    ```
 
 5. **Check runtime-specific paths**:
@@ -7055,7 +7057,7 @@ This is the PAN Wizard SOURCE REPOSITORY. Installation testing goes to `C:\Proje
 
 ---
 
-### /check (97 lines)
+### /check (98 lines)
 
 ````markdown
 # /check - Verify PAN Wizard Implementations
@@ -7132,6 +7134,7 @@ node d:\PanWizard\bin\install.js --codex --local
 node d:\PanWizard\bin\install.js --gemini --local
 node d:\PanWizard\bin\install.js --opencode --local
 node d:\PanWizard\bin\install.js --copilot --local
+node d:\PanWizard\bin\install.js --pi --local
 ```
 
 Verify each installed correctly:
@@ -7187,7 +7190,7 @@ git status --porcelain | Select-String "^ D|^D "
 ```powershell
 # These should NEVER be committed. Most are gitignored; AGENTS.md, .mcp.json, .agents/skills/, .agents/pan-wizard-core/,
 # .claude/workflows/pan-*.js, .github/mcp.json and .github/copilot/ are not (CLAUDE.md)
-git status --porcelain | Select-String "\.claude/(commands/pan/|agents/pan-|hooks/|pan-wizard-core/|workflows/pan-)|\.codex/|\.gemini/|\.opencode/|\.agents/(skills|pan-wizard-core)/|\.github/(agents/pan-|skills/pan-|hooks/|pan-wizard-core/|copilot/|mcp\.json)|^.. (AGENTS\.md|\.mcp\.json)$"
+git status --porcelain | Select-String "\.claude/(commands/pan/|agents/pan-|hooks/|pan-wizard-core/|workflows/pan-)|\.codex/|\.gemini/|\.opencode/|\.pi/|\.agents/(skills|pan-wizard-core)/|\.github/(agents/pan-|skills/pan-|hooks/|pan-wizard-core/|copilot/|mcp\.json)|^.. (AGENTS\.md|\.mcp\.json)$"
 ```
 
 **STOP if self-install artifacts are staged.** They must not be committed.
@@ -7317,7 +7320,7 @@ CHANGELOG.md     ← historical record (frozen-in-time, never update past entrie
 
 **Stable identities are still allowed** in any doc:
 - "6 target runtimes" (claude/codex/gemini/opencode/copilot/pi — fundamental design, doesn't drift)
-- The hooks named individually (check-update / context-monitor / statusline / cost-logger / trace-logger / stop-guard / state-reinject) — names only; the hook count lives in CLAUDE.md's counts table
+- The hooks named individually (check-update / context-monitor / statusline / cost-logger / trace-logger / stop-guard / state-reinject / guard) — names only; the hook count lives in CLAUDE.md's counts table
 - Specific file paths (e.g., `bin/install.js`, `agents/pan-planner.md`)
 - Architecture layer numbers ("Layer 1", "Layer 2") — these are labels, not counts
 
@@ -7328,7 +7331,7 @@ CHANGELOG.md     ← historical record (frozen-in-time, never update past entrie
 - [ ] Function/export names match actual definitions in code
 - [ ] CLI flag examples are valid (grep the argument parser in pan-tools.cjs and install.js)
 - [ ] `npm` script names match package.json scripts section
-- [ ] Runtime directory names are correct (.claude, .codex, .gemini, .opencode, .github)
+- [ ] Runtime directory names are correct (.claude, .codex, .gemini, .opencode, .github, .pi)
 
 ### 3. Link Validation
 - [ ] Internal markdown links resolve (`[text](./other.md)`, `[text](docs/FILE.md)`)
@@ -7521,7 +7524,7 @@ Report what was fixed and what requires manual attention.
 1. **Count-SSoT violations (v3.7.9+)** — Counts are only allowed in `CLAUDE.md`. If you find a numeric count of tests/commands/agents/modules/etc. in any other doc, **delete the number** rather than chasing the drift. The count-SSoT rule was introduced after a single audit cycle found 39 stale numbers across 9 docs.
 2. **CLAUDE.md counts table drift** — The one place numbers are allowed will still drift. Refresh from filesystem when needed (snippet at top of CLAUDE.md regenerates the values).
 3. **Stale installer flag docs** — New CLI flags added to install.js but not documented in README.md (CLI-REFERENCE.md covers `pan-tools` only).
-4. **Runtime-specific claims** — "Hooks supported by all runtimes" but actually OpenCode has none (it gets the `plugins/pan-wizard.js` plugin instead); Claude Code, Codex, Gemini and Copilot get hooks.
+4. **Runtime-specific claims** — "Hooks supported by all runtimes" but actually OpenCode has none (it gets the `plugins/pan-wizard.js` plugin instead); Claude Code, Codex, Gemini and Copilot register hooks; on Pi, PAN's extension runs the hook scripts.
 5. **Model profile table drift** — MODEL_PROFILES in core.cjs changes but `docs/AGENTS.md` model profiles table goes stale. (The model profile table is qualitative metadata, not a count, so it's allowed in AGENTS.md.)
 6. **Dead internal links** — File renames (especially the lowercase migration) leave orphan links in docs.
 7. **Workflow step accuracy** — Workflows reference tools or agents that have been renamed or restructured.
@@ -7740,7 +7743,7 @@ npm test
 ### Rule 4: Follow the Plan (MANDATORY)
 Implement exactly what the plan says. No "while I'm here" refactoring.
 
-### Rule 5: All 5 Runtimes (MANDATORY)
+### Rule 5: All 6 Runtimes (MANDATORY)
 When changing installer or core logic, verify all runtime targets:
 - Claude, Codex, Gemini, OpenCode, GitHub, Pi
 
@@ -8065,7 +8068,7 @@ LOW/NONE items get a row and nothing else. Do not pad: a run with zero ADD/ENHAN
   just a doc page.
 - A verb exists only if it is **wired end to end**: module function → dispatcher `case` arm → a row in
   `tests/fixtures/surface.json` (`node scripts/test-surface.cjs --map` shows it). A per-runtime feature exists only for
-  the runtimes whose install path emits it — say which of the five.
+  the runtimes whose install path emits it — say which of the six.
 - Where it is cheap (≤ ~2 min), **probe it**: `node pan-wizard-core/bin/pan-tools.cjs <verb> … --cwd C:/Project/pantesting/<dir>`,
   or a scratchpad script that `require`s the module (use `D:/…` paths — `/d/…` does not resolve in Node). Never probe
   against this repo's own tree. Record the command and its output.
@@ -8092,7 +8095,7 @@ If that slug (or an obvious synonym) already exists, **append a Source-trail ent
 | Priority | P1 (do next) / P2 (this release cycle) / P3 (backlog) |
 | Size | XS 1 · S 2 · M 4 · L 10 · XL 20 points |
 | Area | … |
-| Runtimes | all five / Claude-only additive / not applicable |
+| Runtimes | all six / Claude-only additive / not applicable |
 | First seen | YYYY-MM-DD — [digest](../digests/YYYY-MM-DD.md) |
 | Ledger | MI-nnn / — |
 | Status | PROPOSED  (→ FILED MI-nnn / REJECTED <reason> when the owner decides) |
@@ -8323,7 +8326,7 @@ Launch **three background scouts in one message** (general-purpose agents with w
 
 | Scout | Question | Sources (canonical list: `/reality-check` Appendix A) | Returns |
 |---|---|---|---|
-| **A — Host-tool natives** | What did Claude Code, Codex, Gemini CLI / Antigravity, OpenCode and Copilot CLI ship that PAN could USE, that makes a PAN feature REDUNDANT, or that CHANGES a path PAN writes? | raw Claude Code CHANGELOG + `code.claude.com/docs`; Codex releases API + docs; Gemini CLI releases API + `geminicli.com/docs` + `antigravity.google/docs`; OpenCode releases API + `opencode.ai/docs`; Copilot CLI releases API + `github.blog/changelog` + `docs.github.com/en/copilot` | `| # | Runtime | Candidate (version/date) | What it does | Kind USE/REDUNDANT/PATH-CHANGE/MODEL | PAN surface touched | Source · date · primary/secondary |` + a path-risk summary per runtime + default models seen |
+| **A — Host-tool natives** | What did Claude Code, Codex, Gemini CLI / Antigravity, OpenCode, Copilot CLI and Pi (with oppi) ship that PAN could USE, that makes a PAN feature REDUNDANT, or that CHANGES a path PAN writes? | raw Claude Code CHANGELOG + `code.claude.com/docs`; Codex releases API + docs; Gemini CLI releases API + `geminicli.com/docs` + `antigravity.google/docs`; OpenCode releases API + `opencode.ai/docs`; Copilot CLI releases API + `github.blog/changelog` + `docs.github.com/en/copilot` | `| # | Runtime | Candidate (version/date) | What it does | Kind USE/REDUNDANT/PATH-CHANGE/MODEL | PAN surface touched | Source · date · primary/secondary |` + a path-risk summary per runtime + default models seen |
 | **B — Direct peers** | What do the roster peers ship that PAN lacks or does differently, and what did they release in the window? (`--full`: feature-level landscape, not only the delta) | releases API + README/docs for each peer in `/reality-check` Appendix B, plus the official Claude plugin catalogue | `| Peer | Version | published_at | What shipped | Source |` then `| # | Peer | Candidate feature | What it does | PAN feature/gap touched | Source · date · primary/secondary |` + roadmap signals marked as unshipped |
 | **C — New entrants, standards, patterns** | Which frameworks that install into coding agents appeared or rose since the last scan (not in the roster)? What changed in Agent Skills, Agent Plugins, MCP, AGENTS.md? What did the vendors publish on context engineering, memory, multi-agent, evals, cost? | WebSearch to locate (`--topics` adds themes), then each repo's README + releases API; `agentskills.io`, `agent-plugins.org` + spec repo, `modelcontextprotocol.io` + blog, `agents.md`; vendor engineering blogs in the window | entrants table (project, what, runtimes, delivery, last release date, stars **secondary**, idea for PAN, source); standards delta table; patterns table |
 
@@ -8411,7 +8414,7 @@ Red means a count or a version-pinned model name leaked into an evergreen doc, o
 
 ## Appendix A — PAN capability blurb (paste into every scout prompt; keep it current)
 
-> PAN Wizard is a planning/state/verification layer installed into Claude Code, Codex CLI, Gemini CLI (and Antigravity via the shared `.agents/` tree), OpenCode and Copilot CLI. It has: `.planning/` durable state (project/roadmap/state/phases/plans/summaries, milestones, todos, assumptions, memory rules); research → plan → plan-checker → execute (fresh-context subagents, per-task commits) → verify (+UAT) → diagnose loop; quick mode; pause/resume; focus mode for small projects; a cost ledger with a dated rate table and cache-read economics, model profiles quality/balanced/budget, context-budget and cache-TTL advice, phase budgets; hooks per runtime (check-update, context-monitor, statusline, cost-logger, trace-logger, stop-guard, state-reinject; OpenCode gets a plugin instead); an MCP server exposing engine verbs with a forbidden-verb list and a nonce-bound human merge gate; a learnings store with a promote gate; Agent Skills emission into `.agents/skills/`; a Claude Code plugin and an Agent Plugins bundle (both built; published only to npm); native Claude Code workflow scripts (map-codebase, review-pipeline, exec-waves, diagnose-issues) beside portable markdown workflows; a behavioural harness that installs from a packed artifact and keeps a findings ledger; a Claude-only bot army of parallel worktree agents; hygiene scan/clean (version drift, poisoned ledgers, foreign `.planning/` layouts); codebase mapping for brownfield projects; what-if/counterfactual; experiment runner; optimize; knowledge; retro; dashboard/HUD; Discord notifications; patches.
+> PAN Wizard is a planning/state/verification layer installed into Claude Code, Codex CLI, Gemini CLI (and Antigravity via the shared `.agents/` tree), OpenCode, Copilot CLI and Pi (with oppi). It has: `.planning/` durable state (project/roadmap/state/phases/plans/summaries, milestones, todos, assumptions, memory rules); research → plan → plan-checker → execute (fresh-context subagents, per-task commits) → verify (+UAT) → diagnose loop; quick mode; pause/resume; focus mode for small projects; a cost ledger with a dated rate table and cache-read economics, model profiles quality/balanced/budget, context-budget and cache-TTL advice, phase budgets; hooks per runtime (check-update, context-monitor, statusline, cost-logger, trace-logger, stop-guard, state-reinject, guard; OpenCode gets a plugin instead); an MCP server exposing engine verbs with a forbidden-verb list and a nonce-bound human merge gate; a learnings store with a promote gate; Agent Skills emission into `.agents/skills/`; a Claude Code plugin and an Agent Plugins bundle (both built; published only to npm); native Claude Code workflow scripts (map-codebase, review-pipeline, exec-waves, diagnose-issues) beside portable markdown workflows; a behavioural harness that installs from a packed artifact and keeps a findings ledger; a Claude-only bot army of parallel worktree agents; hygiene scan/clean (version drift, poisoned ledgers, foreign `.planning/` layouts); codebase mapping for brownfield projects; what-if/counterfactual; experiment runner; optimize; knowledge; retro; dashboard/HUD; Discord notifications; patches.
 
 Refresh this blurb when a release adds a capability class — a stale blurb makes scouts report ideas PAN already has.
 
@@ -8541,7 +8544,7 @@ npm run test:all
 ### Phase 7: Install Verify (if installer/shipped files changed)
 ```powershell
 cd C:\Project\pantesting
-Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.pi, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
 node d:\PanWizard\bin\install.js --all --local
 ```
 
@@ -8777,7 +8780,7 @@ npm run test:all
 
 ---
 
-### /reality-check (446 lines)
+### /reality-check (449 lines)
 
 ````markdown
 ---
@@ -8931,6 +8934,7 @@ Then verify **on disk**, per runtime, the surfaces PAN claims to write (the regi
 | Gemini | … | … | .gemini/settings.json | .gemini/settings.json mcpServers | … |
 | OpenCode | … | .opencode/agents/ | … | opencode.json `mcp` (array command, `environment`) | … |
 | Copilot | … | … | .github/hooks/… | .github/mcp.json | … |
+| Pi | .pi/prompts/ | .pi/agents/ | none registered (.pi/extensions/pan-wizard.js) | .pi/mcp.json `mcpServers` | … |
 ```
 
 Then exercise the engine and the bridge through the **installed** copies:
@@ -9002,6 +9006,7 @@ For each of the six runtimes, plus Antigravity as a consumer of the shared `.age
 | Gemini CLI | .gemini/ commands/agents, settings.json hooks + mcpServers, extension manifest, trust filtering | … | … | … | … |
 | OpenCode | .opencode/agents, opencode.json `mcp` shape, skills from .agents/skills | … | … | … | … |
 | Copilot CLI | .github/ agents, hooks, mcp.json, plugin namespace, marketplace.json | … | … | … | … |
+| Pi, oppi | .pi/ prompts, agents, extension API, mcp.json, project trust | … | … | … | … |
 | Antigravity | .agents/plugins/<name>/ discovery, plugin.json variant | … | … | … | … |
 ```
 
@@ -9084,7 +9089,7 @@ Cross-check with `/skill-doctor` if a live Claude Code session is available (it 
 ### 4.2 Install footprint and duplication
 
 ```bash
-cd C:/Project/pantesting/reality-check && for d in .claude .codex .gemini .opencode .github .agents; do [ -d $d ] && echo "$d: $(find $d -type f | wc -l) files, $(du -sk $d | cut -f1) KB"; done
+cd C:/Project/pantesting/reality-check && for d in .claude .codex .gemini .opencode .github .pi .agents; do [ -d $d ] && echo "$d: $(find $d -type f | wc -l) files, $(du -sk $d | cut -f1) KB"; done
 node -e "…read the pan-file-manifest.json(s), group by extension and by top-level dir, print shares…"
 ```
 
@@ -9203,6 +9208,7 @@ A red result means a count or a version-pinned model name leaked into an evergre
 | Gemini CLI / Antigravity | Gemini CLI GitHub releases + docs; Antigravity plugin docs |
 | OpenCode | `opencode.ai/docs/*` (config, agents, skills, mcp) |
 | Copilot CLI | `docs.github.com/en/copilot/*` (CLI, custom agents, hooks, plugins), `github.blog/changelog` |
+| Pi, oppi | Pi's package docs (`cli.md`, `mcp.md`, extension types), `github.com/huggingface/oppi` |
 | Agent Skills | `agentskills.io` spec |
 | Agent Plugins | `agent-plugins.org`, `github.com/agentplugins/agent-plugins-spec` (schemas + `/specification`) |
 | MCP | `modelcontextprotocol.io/specification/*`, `blog.modelcontextprotocol.io` |
@@ -9349,7 +9355,7 @@ Verify the installed counts match the source repo — compare against **CLAUDE.m
 
 ---
 
-### /session-end (113 lines)
+### /session-end (114 lines)
 
 ````markdown
 ---
@@ -9453,6 +9459,7 @@ Test-Path d:\PanWizard\.claude\pan-file-manifest.json
 Test-Path d:\PanWizard\.codex
 Test-Path d:\PanWizard\.gemini
 Test-Path d:\PanWizard\.opencode
+Test-Path d:\PanWizard\.pi
 Test-Path d:\PanWizard\AGENTS.md
 Test-Path d:\PanWizard\.mcp.json
 Test-Path d:\PanWizard\.agents\skills

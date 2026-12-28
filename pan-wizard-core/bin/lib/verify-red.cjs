@@ -56,6 +56,15 @@ function unlinkDir(p) {
   try { fs.unlinkSync(p); } catch { try { fs.rmdirSync(p); } catch { /* already gone */ } }
 }
 
+/** Link the project's node_modules into a worktree. Returns the function that unlinks it. */
+function linkModules(cwd, dir) {
+  const link = path.join(dir, 'node_modules');
+  const modules = path.join(cwd, 'node_modules');
+  if (!fs.existsSync(modules) || fs.existsSync(link)) return () => {};
+  try { fs.symlinkSync(modules, link, 'junction'); } catch { return () => {}; /* runs without it */ }
+  return () => unlinkDir(link);
+}
+
 /**
  * Run `fn(dir)` in a detached worktree at `rev`, then remove the worktree. The project's
  * node_modules is linked in (and unlinked before git removes the worktree, so the removal
@@ -70,16 +79,11 @@ function withWorktree(cwd, rev, fn) {
     try { fs.rmSync(root, { recursive: true, force: true }); } catch { /* best effort */ }
     return { error: `git worktree add failed: ${add.stderr || add.stdout}` };
   }
-  const link = path.join(dir, 'node_modules');
-  let linked = false;
+  const unlinkModules = linkModules(cwd, dir);
   try {
-    const modules = path.join(cwd, 'node_modules');
-    if (fs.existsSync(modules) && !fs.existsSync(link)) {
-      try { fs.symlinkSync(modules, link, 'junction'); linked = true; } catch { /* runs without it */ }
-    }
     return { value: fn(dir) };
   } finally {
-    if (linked) unlinkDir(link);
+    unlinkModules();
     execGit(cwd, ['worktree', 'remove', '--force', dir]);
     execGit(cwd, ['worktree', 'prune']);
     try { fs.rmSync(root, { recursive: true, force: true }); } catch { /* best effort */ }
@@ -176,4 +180,5 @@ function cmdVerifyRed(cwd, phase, raw, opts = {}) {
   output(r, raw, !r.checked ? 'not_checked' : (r.ok ? 'caught' : 'not_caught'), r.ok ? 0 : 1);
 }
 
-module.exports = { checkRed, cmdVerifyRed, phaseBase, withWorktree, proveFinding };
+module.exports = {
+  linkModules, checkRed, cmdVerifyRed, phaseBase, withWorktree, proveFinding };

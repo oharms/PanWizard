@@ -364,6 +364,12 @@ describe('drift-check command', () => {
     assert.ok(fileKeys.length >= 1, 'should have at least one file in per_file');
   });
 
+  test('--since a ref that does not exist is an error, not a clean pass', () => {
+    const result = runPanTools('drift-check --since nosuchref', tmpDir);
+    assert.equal(result.success, false);
+    assert.match(result.error, /unknown git ref: nosuchref/);
+  });
+
   test('without --verbose omits per_file', () => {
     fs.writeFileSync(path.join(tmpDir, 'c.cjs'), 'console.log("x");\n');
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — 2026-11-02. Prompted by a deep-research run (2026-11-01) on whether a LangGraph-style engine would improve PAN, designed in `/featureAI` (spec `docs/specs/durable_orchestration_featureai.md`), and built in five stages the same day on the maintainer's instruction. The maintainer accepts or amends it at release review. It takes the escalation path ADR-0030 left open (wider lock adoption and strict mode).
+Accepted — 2026-12-28, by the maintainer. Proposed 2026-11-02. Prompted by a deep-research run (2026-11-01) on whether a LangGraph-style engine would improve PAN, designed in `/featureAI` (spec `docs/specs/durable_orchestration_featureai.md`), and built in five stages the same day on the maintainer's instruction. It takes the escalation path ADR-0030 left open (wider lock adoption and strict mode).
 
 ## Context
 

@@ -181,7 +181,8 @@ async function ollamaDetails(endpoint, fetchImpl, limitShow = 8) {
       if (m && m.name) out[m.name] = { size: m.size, digest: m.digest, modified: m.modified_at };
     }
   } catch { return out; }
-  const names = Object.keys(out).filter((n) => /cod(?:er|ing|e)|devstral|starcoder/i.test(n)).slice(0, limitShow);
+  const coding = (n) => /cod(?:er|ing|e)|devstral|starcoder/i.test(n);
+  const names = Object.keys(out).sort((a, b) => coding(b) - coding(a)).slice(0, limitShow);
   for (const name of names) {
     try {
       const res = await fetchImpl(`${origin}/api/show`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: name }) });

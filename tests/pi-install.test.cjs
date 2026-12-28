@@ -2,7 +2,7 @@
 
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -90,6 +90,11 @@ describe('Pi: local install', () => {
     assert.equal(deployed.runtimes.pi.status, 'clean');
     assert.equal(deployed.runtimes.pi.mcp.registered, true);
     assert.equal(run('resolve-model', 'pan-executor').model, 'inherit');
+    fs.mkdirSync(path.join(dir, '.planning'));
+    fs.writeFileSync(path.join(dir, '.planning', 'config.json'), '{"model_overrides":{"pan-executor":"openai/some-model","pan-planner":"haiku"}}');
+    assert.equal(run('resolve-model', 'pan-executor').model, 'openai/some-model');
+    assert.equal(run('resolve-model', 'pan-planner').model, 'inherit');
+    fs.rmSync(path.join(dir, '.planning'), { recursive: true });
   });
 
   test('it says how a project\'s .pi/ gets loaded', () => {
@@ -118,15 +123,30 @@ describe('Pi: global install and flags', () => {
     try {
       const agent = path.join(dir, 'agent');
       fs.mkdirSync(agent);
-      const own = '{"dependencies":{"ms":"*"}}';
+      const refused = spawnSync('node', [INSTALLER, '--pi', '--config-dir', path.join(dir, 'x')], { cwd: dir, encoding: 'utf8' });
+      assert.equal(refused.status, 1);
+      assert.match(refused.stderr, /add --global/);
+      const own = '{"type":"module","dependencies":{"ms":"*"}}';
       fs.writeFileSync(path.join(agent, 'package.json'), own);
       install(dir, '--oppi', '--global', '--config-dir', agent);
+      const version = spawnSync('node', [path.join(agent, 'pan-wizard-core', 'bin', 'pan-tools.cjs'), 'version'], { cwd: dir, encoding: 'utf8' });
+      assert.equal(version.status, 0, `the engine must run beside it too: ${version.stderr}`);
+      const hooksPkg = path.join(agent, 'hooks', 'package.json');
+      assert.equal(fs.readFileSync(hooksPkg, 'utf8').trim(), '{"type":"commonjs"}');
+      const guard = spawnSync('node', [path.join(agent, 'hooks', 'pan-guard.js'), '--host', 'pi'], { cwd: dir, input: '{}', encoding: 'utf8' });
+      assert.equal(guard.status, 0, `a hook must run beside the user's "type": "module": ${guard.stderr}`);
       const prefix = agent.replace(/\\/g, '/');
       assert.ok(fs.readFileSync(path.join(agent, 'prompts', 'pan-quick.md'), 'utf8').includes(`@${prefix}/pan-wizard-core/workflows/quick.md`));
       assert.equal(fs.readFileSync(path.join(agent, 'package.json'), 'utf8'), own);
+      assert.equal(core.hostRuntime(path.join(agent, 'pan-wizard-core', 'bin', 'lib')), 'pi', 'a relocated Pi directory is still Pi');
       assert.equal('PAN_PROJECT_ROOT' in JSON.parse(fs.readFileSync(path.join(agent, 'mcp.json'), 'utf8')).mcpServers.pan.env, false);
       install(dir, '--pi', '--global', '--config-dir', agent, '--uninstall');
       assert.deepEqual(names(agent), ['package.json']);
+      fs.mkdirSync(path.join(agent, 'hooks'));
+      fs.writeFileSync(hooksPkg, '{"name":"mine"}');
+      install(dir, '--pi', '--global', '--config-dir', agent);
+      install(dir, '--pi', '--global', '--config-dir', agent, '--uninstall');
+      assert.deepEqual(JSON.parse(fs.readFileSync(hooksPkg, 'utf8')), { name: 'mine', type: 'commonjs' }, 'the user\'s own file stays');
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 

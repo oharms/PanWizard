@@ -89,6 +89,8 @@ const OPENCODE_MODELS = {
 function hostRuntime(dir = __dirname) {
   const p = String(dir || '').replace(/\\/g, '/');
   if (/(^|\/)\.pi\/(agent\/)?pan-wizard-core\/bin\/lib\/?$/.test(p)) return 'pi';
+  // Pi's directory can be anywhere (PI_CODING_AGENT_DIR, --config-dir): PAN's extension is beside the core.
+  if (/\/pan-wizard-core\/bin\/lib\/?$/.test(p) && fs.existsSync(path.join(p, '..', '..', '..', 'extensions', 'pan-wizard.js'))) return 'pi';
   return /(^|\/)\.?opencode\/pan-wizard-core\/bin\/lib\/?$/.test(p) ? 'opencode' : null;
 }
 
@@ -1108,7 +1110,9 @@ function detectProvider(cwd, config, host = hostRuntime()) {
  * @returns {string} Provider-specific model name
  */
 function resolveTierToModel(tier, provider, host = hostRuntime()) {
-  if (host === 'pi') return 'inherit'; // the session's own model; a project names others in model_overrides
+  // Pi: a tier keeps the session's own model, and only a `provider/model` id (from
+  // model_overrides) names another.
+  if (host === 'pi') return /^[\w.-]+\/\S+$/.test(String(tier || '').trim()) ? String(tier).trim() : 'inherit';
   const normalizedTier = LEGACY_ALIASES[tier] || tier;
   const table = host === 'opencode' ? OPENCODE_MODELS : PROVIDER_MODELS;
   const providerMap = table[provider] || table['default'];

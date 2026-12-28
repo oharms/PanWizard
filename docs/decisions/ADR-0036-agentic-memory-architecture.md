@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — 2026-07-02. Records a memory-design *principle* PAN already largely follows, classifies PAN's three memory layers against it, and — as of v3.13.0 — implements the bounded-memory follow-ups (FW-2 `selectMemory`, the acceptance-signal telemetry gate, soft auto-compaction, and a minimal FW-1). Repo-only: `docs/` is not in `package.json` `files`, so this decision doc is not shipped to installs. (Two factual errors about `context-budget.cjs` in the original draft were corrected after an e2e review — see the corrected text below.)
+Accepted — 2026-07-02. Records a memory-design *principle* PAN already largely follows, classifies PAN's three memory layers against it, and — as of v3.13.0 — implements the bounded-memory follow-ups (FW-2 `selectMemory`, the acceptance-signal telemetry gate, soft auto-compaction, and a minimal FW-1). `docs/` ships in the npm package (since `2026-10-22`), but the installer does not copy it into installs. (Two factual errors about `context-budget.cjs` in the original draft were corrected after an e2e review — see the corrected text below.)
 
 > **Amended 2026-10-04 (memory optimisation O4): selection now checks evidence and age.**
 >
@@ -87,7 +87,7 @@ Memory architecture is a **first-order token-cost lever**, and PAN just spent a 
 - **Two concrete, bounded follow-ups identified** (see Future Work), each small in scope precisely because PAN already has the distillation and selection machinery.
 - **Token cost stays bounded as the army scales** — directly protecting the quantity v3.12.4's telemetry work now measures accurately. This ADR is the design-side complement to that fix: v3.12.4 made spend *observable*; this keeps it *low*.
 - **Trade-off — latency for tokens.** Iterative recall adds tool round-trips versus one-shot retrieval. Accepted: MRAgent still *halved* runtime (1,122 s → 586 s) despite exploring sequentially, because it wasn't processing hundreds of thousands of noise tokens. For PAN's async, human-gated army, bounded tokens beat a marginal round-trip.
-- **No user-facing change and nothing shipped.** `docs/` is not in `package.json` `files`; this is a repo decision doc. Deploying the current release does not ship an in-progress decision.
+- **No user-facing change.** This is a decision doc; the installer does not copy `docs/` into installs. Deploying the current release does not ship an in-progress decision.
 
 ## Delivered in v3.13.0, and what remains
 

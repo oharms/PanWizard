@@ -1405,6 +1405,7 @@
   "verify-red.cjs": [
     "checkRed:function",
     "cmdVerifyRed:function",
+    "linkModules:function",
     "phaseBase:function",
     "proveFinding:function",
     "withWorktree:function"

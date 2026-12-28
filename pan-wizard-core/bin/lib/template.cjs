@@ -310,7 +310,7 @@ function cmdTemplateFill(cwd, templateType, options, raw) {
     fs.writeFileSync(outPath, fullContent, { encoding: 'utf-8', flag: 'wx' });
   } catch (e) {
     if (e.code === 'EEXIST') {
-      output({ error: 'File already exists', path: path.relative(cwd, outPath) }, raw);
+      output({ error: 'File already exists', path: toPosix(path.relative(cwd, outPath)) }, raw);
       return;
     }
     error(`Failed to write template: ${e.message}`);
