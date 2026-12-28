@@ -516,7 +516,7 @@ function main() {
     const ws = createWorkspace(runDir, wsName, seedDir);
     const other = path.join(runDir, 'ws', `${wsName}-other`);
     fs.mkdirSync(other, { recursive: true });
-    const runtime = (s.install || []).map(f => f.replace(/^--/, '')).find(f => ['claude', 'codex', 'gemini', 'opencode', 'copilot'].includes(f)) || 'claude';
+    const runtime = (s.install || []).map(f => f.replace(/^--/, '')).find(f => ['claude', 'codex', 'gemini', 'opencode', 'copilot', 'pi'].includes(f)) || 'claude';
     if (s.install && s.install.length) {
       const inst = installPan(art.installer, ws, s.install);
       rec.install = { code: inst.code };

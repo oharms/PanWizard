@@ -7,8 +7,8 @@
  *             ('win32' launches the npm .cmd shim through a shell on Windows, where
  *             spawnSync cannot resolve it). null: no adapter is written yet.
  *   family    the model family the host runs by default; the cross-family review lane
- *             (R4) exists to get a second opinion from a different one. Copilot and
- *             OpenCode route to several vendors, so theirs names the router.
+ *             (R4) exists to get a second opinion from a different one. Copilot,
+ *             OpenCode and Pi route to several vendors, so theirs names the router.
  *   review    the cross-family review lane (R4): a read-only run, `promptVia` and
  *             `args(prompt)`. No flag that writes or auto-approves tools: the reviewer
  *             reads the change it is given and answers with a verdict block.
@@ -73,6 +73,15 @@ const HOSTS = Object.freeze({
     // A bare argument opens the TUI on that path; `run --auto` works unattended.
     // `run <message..>` with --format json (raw JSON events).
     headless: Object.freeze({ bin: 'opencode', promptVia: 'arg', args: (p) => ['run', '--format', 'json', p] }),
+  }),
+  // Pi 1.2.0 to 1.12.0 docs/cli.md (read 2026-12-28). A run without a terminal loads the
+  // project's .pi/ only with --approve. `oppi` takes the same arguments.
+  pi: Object.freeze({
+    bin: 'pi',
+    family: 'pi',
+    review: Object.freeze({ promptVia: 'stdin', args: () => ['--print', '--no-session', '--no-approve', '--no-extensions', '--no-mcp', '--tools', 'read,grep,find,ls'] }),
+    runner: Object.freeze({ bin: 'pi', buildArgs: (prompt) => ['--print', '--approve', prompt], shell: 'win32' }),
+    headless: Object.freeze({ bin: 'pi', promptVia: 'stdin', args: () => ['--mode', 'json', '--print', '--approve'] }),
   }),
 });
 

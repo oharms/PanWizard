@@ -33,7 +33,7 @@ PAN Wizard is organized as a 5-layer architecture. Each layer has a single respo
 ```text
 +-------------------------------------------------------------------+
 |                  USER (Claude Code / OpenCode / Gemini /           |
-|                        Codex / Copilot CLI)                        |
+|                        Codex / Copilot CLI / Pi)                   |
 +-------------------------------------------------------------------+
         |  /pan:command arg1 arg2
         v
@@ -77,7 +77,7 @@ PAN Wizard consumes these frontier-model capabilities across existing layers wit
 - **Cross-phase memory (Layer 5):** `.planning/memory/<agent>.md` stores append-only per-agent lessons, recorded by hand (`memory append`, the gated `memory record`) or by `/pan:retro --write-memory`. **PAN's workflows do not load it into agents** (ADR-0036, amended `2026-10-04`). The harness found that a recorded lesson changed no phase's work beyond what `state.md`, the summaries and the code already carried. What carries knowledge between phases is that state discipline, and the project's own instructions for anything durable. `/pan:knowledge` reads the store for a person.
 - **Capability-aware routing (Layer 4):** `resolveModelInternal(cwd, agent, {context_estimate, needs_thinking, cache_warm})` (through `adjustTierForCapabilities()` in `core.cjs`) adjusts tier upward for large context or thinking-heavy work, downward for warm cache + small context.
 
-Memory and caching are file-based, so they work on all 5 runtimes. Extended thinking is Claude-only. (The flat `.claude/skills/pan-*.md` shims earlier installs wrote were retired on `2026-09-23`: Claude Code loads skills only as `skills/<name>/SKILL.md` directories, and the `/pan:<name>` commands already reach the model the way skills do.)
+Memory and caching are file-based, so they work on all 6 runtimes. Extended thinking is Claude-only. (The flat `.claude/skills/pan-*.md` shims earlier installs wrote were retired on `2026-09-23`: Claude Code loads skills only as `skills/<name>/SKILL.md` directories, and the `/pan:<name>` commands already reach the model the way skills do.)
 
 **The model-name read that users actually see** is the installer's, and it only prints advice. `detectModelCapabilities()` in `bin/install-lib.cjs` is a hand-maintained substring table over literal model-ID fragments (`opus-5`, `sonnet-4-6`, `gpt-5`, `gemini-3`, … — read the function for the current set rather than trusting this sample), with a family-level fallback so a release newer than its family's legacy generations gets that family's modern profile; `install.js` calls it once, post-install, against the `model` field in `settings.json`, and prints a note if that model is known to lack 1M context or extended thinking. That warning is the table's only consumer — it gates no feature and blocks nothing. `--skip-warnings` suppresses it.
 
@@ -125,7 +125,7 @@ A cross-project meta-learning loop. PAN drives autonomous external builds agains
 
 **Core modules backing the loop:**
 - `pan-wizard-core/bin/lib/experiment.cjs` — scaffolds isolated experiment folders at `~/pan-experiments/<slug>/` with `.planning/idea.md` + manifest. Refuses to scaffold inside source repo (mirrors installer guard). Exports `harvestExperiment` (copy telemetry back to `<source>/experiments/<slug>/`) and `pruneExperiment` (soft-rename or hard-delete). Now also runs `initExperimentGit()` to inherit `user.email`/`user.name` from PAN source so autonomous-loop commits don't silently fail (P-EXP-001 fix).
-- `pan-wizard-core/bin/lib/runner.cjs` — spawns external AI runtime via `spawnSync` (sync with native timeout). `RUNTIME_RUNNERS` adapter map: claude/codex/gemini/opencode supported; copilot is `null` (no adapter yet, although `copilot -p` runs headless; the PAN Harness drives it that way). DEFAULT_TIMEOUT_MS bumped to 60 min after typical 3-plan phases timed out at 30 min.
+- `pan-wizard-core/bin/lib/runner.cjs` — spawns external AI runtime via `spawnSync` (sync with native timeout). `RUNTIME_RUNNERS` adapter map: claude/codex/gemini/opencode/pi supported; copilot is `null` (no adapter yet, although `copilot -p` runs headless; the PAN Harness drives it that way). DEFAULT_TIMEOUT_MS bumped to 60 min after typical 3-plan phases timed out at 30 min.
 - `pan-wizard-core/bin/lib/learn-lint.cjs` — `pan-tools learn lint` integrity checks for the patterns store. Catches L-001 duplicate IDs across files, L-002 dangling pattern cross-references, L-003 empty `source_experiments` while body cites a known experiment, L-004 universal-scope rule prose using PAN-internal terms, L-005 revision marker without `superseded_by` frontmatter on the base, L-006 universal-scope pattern citing an internal pattern id, L-007 a pattern whose `cites` no longer holds (the cited file or symbol is gone). Wired into `/check`. Exits non-zero on errors.
 - `pan-wizard-core/bin/lib/learn-index.cjs` — `pan-tools learn build-index` generates `pan-wizard-core/learnings/index.json` with topic→agent-relevance map, byte/token-est sizes. `pan-tools learn topics-for --agent <role> [--token-budget N]` returns the budget-aware selected subset. Workflow files (`plan-phase.md`, `exec-phase.md`, `verify-phase.md`, `execute-plan.md`) now call `topics-for` instead of skim-the-folder, addressing the P-RES-002 distractor-density anti-pattern PAN was previously shipping.
 
@@ -136,7 +136,7 @@ A cross-project meta-learning loop. PAN drives autonomous external builds agains
 **One new template:** `pan-wizard-core/templates/idea.md` — structured idea-doc shape consumed by `experiment new`.
 
 **Two-tier learnings layout** (new top-level dir under `pan-wizard-core/`):
-- `learnings/universal/` — AI-derived patterns shipped to all 5 runtime installs alongside `references/`
+- `learnings/universal/` — AI-derived patterns shipped to all 6 runtime installs alongside `references/`
 - `learnings/internal/` — PAN-development-specific patterns; **source-only** (installer strips this)
 
 The two-tier split prevents PAN-internal patterns ("always commit individually because of source repo's hooks") from leaking to user installs as universal advice. Negative test in `tests/scenarios/learnings-installed.test.cjs` enforces the split.
@@ -194,7 +194,7 @@ The `references/` directory's role is now both **structural** (existing patterns
 
 **Location:** `commands/pan/*.md`
 
-Commands are Markdown files that become slash commands in the user's runtime, invoked as `/pan:filename` (Claude Code, Gemini), `/pan-filename` (OpenCode, Copilot CLI), or `$pan-filename` (Codex).
+Commands are Markdown files that become slash commands in the user's runtime, invoked as `/pan:filename` (Claude Code, Gemini), `/pan-filename` (OpenCode, Copilot CLI, Pi), or `$pan-filename` (Codex).
 
 Commands are thin orchestrators that:
 
@@ -437,7 +437,7 @@ The dispatcher in `pan-tools.cjs` routes top-level commands (plus `init` sub-cas
 | `distill.cjs` | AI code-bloat 5-pass optimizer: Pass 1 deterministic (`findPhantomTryCatch`, `findUnusedImports`, `findMagicNumbers`, `findLongFunctions`, `findWideParamLists`), Pass 2 AST-style (`findSingleInstanceFactories`, `findDeepNesting`), Pass 3 cross-file (`findRepeatedBlocks`, `findUnreferencedExports`), Pass 4 LLM judgment via `pan-distiller` agent on flagged spans only, Pass 5 cross-session memory (`readPatternsMemory`, `writePatternsMemory`, `detectRegressedPatterns`). Bloat budget gate: `computeBloatBudget`. |
 | `doc-lint.cjs` | Markdown frontmatter + structure linter (vendored from the whooo experiment). Adapter over `pan-wizard-core/bin/lib/doc-lint/{frontmatter,schema,validate,walk,reporter}.js`. Validates `commands/pan/*.md` and other PAN-shipped markdown against schemas in `pan-wizard-core/references/schemas/`. Subcommands: `doc-lint <dir>` (lint), `doc-lint schema-check` (verify schema yaml), `doc-lint counts <dir>` (drift-prone counts), `doc-lint flags` (documented `pan-tools` flags the source does not parse). |
 | `experiment.cjs` | Self-improvement loop scaffolding. `newExperiment` (slug + idea path → scaffold `<root>/<slug>/.planning/`, copy idea, write manifest, optionally run installer), `listExperiments`, `getExperimentManifest`, `harvestExperiment` (copies the experiment's `idea.md`, `experiment.json`, `state.md`, `run-state.json`, `agent-history.json`, `optimization/` (traces included) and `phases/` into `<source>/experiments/<slug>/`), `pruneExperiment`. Hard `PAN_SOURCE_ROOT` guard prevents scaffolding inside the source repo. |
-| `runner.cjs` | External agent runner. `runExperiment` spawns the runtime adapter (Claude/Codex/Gemini/OpenCode) via `spawnSync` against an experiment folder, records the run in `run-state.json`, and enforces the timeout. `RUNTIME_RUNNERS` adapter map (per-runtime headless invocation, `shell: 'win32'` for `.cmd` shims, arg quoting). The `captureMetrics: true` opt switches the claude adapter to `--output-format json` and `parseClaudeJsonEnvelope` extracts cost/turns/tokens into `runState.metrics`. Reads state.md milestone status to distinguish `success` from `incomplete`. |
+| `runner.cjs` | External agent runner. `runExperiment` spawns the runtime adapter (Claude/Codex/Gemini/OpenCode/Pi) via `spawnSync` against an experiment folder, records the run in `run-state.json`, and enforces the timeout. `RUNTIME_RUNNERS` adapter map (per-runtime headless invocation, `shell: 'win32'` for `.cmd` shims, arg quoting). The `captureMetrics: true` opt switches the claude adapter to `--output-format json` and `parseClaudeJsonEnvelope` extracts cost/turns/tokens into `runState.metrics`. Reads state.md milestone status to distinguish `success` from `incomplete`. |
 | `learn-lint.cjs` | Learnings-store integrity linter for `pan-wizard-core/learnings/{universal,internal}/`. `cmdLearnLint(sourceRoot, {scope, strict})` (over `lintPatterns()`) runs L-001 (duplicate IDs across files), L-002 (dangling pattern cross-references), L-003 (empty `source_experiments` while body cites a known experiment), L-004 (universal-scope rule prose using PAN-internal terms), L-005 (revision marker `-rN` without `superseded_by` frontmatter on the base), L-006 (universal-scope pattern citing an internal pattern id, which dangles after install), L-007 (a pattern's `cites` no longer holds: the cited file or symbol is gone, checked with `memory.cjs`'s `citationProblem`). Wired into `/check`. |
 | `learn-index.cjs` | Learnings index + agent-relevance queries. `buildIndex()` walks both scopes and `writeIndex()` writes `pan-wizard-core/learnings/index.json` (`learn build-index` runs both) with topic→`{patterns, size_tokens_est, agent_relevance}` per topic; the curated `RELEVANCE` table assigns `high\|medium\|low` per `(topic, agent_role)` for `planner / executor / verifier / reviewer`. `topicsForAgent(index, {agent, minRelevance, tokenBudget, cue})` returns budget-aware topic selection: with a cue (the phase goal and the files it touches) topics are ranked by how well their names, summaries and rules match it, and by role relevance only when nothing matches. Workflow files (`plan-phase.md`, `exec-phase.md`, `verify-phase.md`, `execute-plan.md`) call `learn topics-for --cue` to load only the learnings that fit the task instead of skim-the-folder. |
 | `links.cjs` | Doc–code link graph (ADR-0027). `validateAll(cwd, opts)` runs three passes: forward links (inline `[[<id>]]` + `must_haves.key_links`) → finding codes F-001..F-004; backlink contract for docs with `require-code-mention: true` frontmatter → B-001/B-002; anchor-target existence for `// @pan: <id>` source comments → A-001/A-002/A-004. `resolveDocId` handles `ADR-NNNN` glob, relative `.md` paths, and `<doc>#section` slug match. `cmdLinksValidate` goes through `core.output()` with an explicit exit code (`1` on fail — the verdict payload has no `error` key), which also gives it the `@file:` large-output protocol the former hand-rolled bypass lacked. Reuses `doc-lint/walk.js` and `frontmatter.cjs` — zero new dependencies. Wired into `validate health --links` for advisory pre-flight. |
@@ -636,7 +636,7 @@ The statusline hook produces metrics; the context monitor consumes them. They co
 
 **Location:** `bin/install.js`
 
-Interactive CLI that copies commands, agents, hooks, and core library to the correct locations for each of the 5 supported runtimes. Handles format conversion at install time — no runtime conversion needed.
+Interactive CLI that copies commands, agents, hooks, and core library to the correct locations for each of the 6 supported runtimes. Handles format conversion at install time — no runtime conversion needed.
 
 | Runtime | Target Directory (Global) | Target Directory (Local) | Format |
 |---------|--------------------------|-------------------------|--------|
@@ -645,11 +645,13 @@ Interactive CLI that copies commands, agents, hooks, and core library to the cor
 | Gemini CLI | `~/.gemini/` | `.gemini/` | `commands/pan/*.toml`, `agents/*.md` |
 | Codex | `~/.codex/` | `.codex/` | `.agents/skills/pan-*/SKILL.md` (shared tree, outside config dir), `agents/*.toml` |
 | Copilot CLI | `~/.copilot/` | `.github/` | `skills/pan-*/SKILL.md`, `agents/*.agent.md` |
+| Pi, oppi | `~/.pi/agent/` | `.pi/` | `prompts/pan-*.md`, `agents/*.md`, `extensions/pan-wizard.js` |
 
 **Install-time conversions:**
 - **Codex:** Commands converted to `SKILL.md` format with skill adapter headers; hooks registered in `.codex/hooks.json` (Codex has supported hooks since 2026-06)
 - **Copilot CLI:** Commands converted to `SKILL.md` with YAML frontmatter; agents converted to `.agent.md` with tools list; hooks registered in `.github/hooks/pan.json` (`version: 1` schema, `type: "command"` entries); tool names mapped (Claude → Copilot CLI: `Read→read`, `Bash→bash`, `Grep→search`, `WebSearch→web`, `Task→agent`, etc.)
 - **OpenCode:** Slash command prefix converted from `/pan:` to `/pan-`
+- **Pi:** Commands become prompt templates (`prompts/pan-<name>.md`, arguments through `$ARGUMENTS`) that open with a short adapter note; agents keep a name, a description and Pi's tool names. Pi has no subagents, question tool or command hooks, so PAN installs an extension that adds them ([ADR-0055](decisions/ADR-0055-pi-runtime.md), [HOOKS.md](HOOKS.md#the-pi-extension-pan-wizardjs-adr-0055))
 
 ---
 
@@ -995,7 +997,7 @@ pan-tools.cjs (CLI entry point — routes to all modules)
 
 ## Cross-Platform Runtime Support
 
-PAN installs to 5 runtimes with format conversion at install time. The core workflow is identical across all — only the file format and invocation syntax differ.
+PAN installs to 6 runtimes with format conversion at install time. The core workflow is identical across all — only the file format and invocation syntax differ.
 
 ### Command Syntax by Runtime
 
@@ -1006,15 +1008,16 @@ PAN installs to 5 runtimes with format conversion at install time. The core work
 | Gemini CLI | `/pan:` | `/pan:new-project` |
 | Codex | `$pan-` | `$pan-new-project` |
 | Copilot CLI | `/pan-` | `/pan-new-project` |
+| Pi, oppi | `/pan-` | `/pan-new-project` |
 
 ### File Format by Runtime
 
-| Component | Claude / OpenCode / Gemini | Codex | Copilot CLI |
-|-----------|---------------------------|-------|-------------|
-| Commands | `commands/pan/*.md` (Claude) · `commands/pan-*.md` (OpenCode) · `commands/pan/*.toml` (Gemini) | `.agents/skills/pan-*/SKILL.md` | `skills/pan-*/SKILL.md` |
-| Agents | `agents/*.md` | `agents/*.toml` | `agents/*.agent.md` |
-| Hooks | `hooks/*.js` in `settings.json` (Claude, Gemini) · OpenCode: no command hooks, the plugin `plugins/pan-wizard.js` | `hooks/*.js` in `.codex/hooks.json` (since 2026-06) | `hooks/*.js` in `.github/hooks/pan.json` |
-| Config | `settings.json` (Claude, Gemini) · `.mcp.json` at the repo root (Claude's MCP registration) · `opencode.json` (OpenCode) | `config.toml` (PAN writes nothing there; the installer prints an MCP snippet to add by hand) | `.github/copilot/settings.json` (statusline) · `.github/mcp.json` (MCP) · `.github/hooks/pan.json` (hooks) |
+| Component | Claude / OpenCode / Gemini | Codex | Copilot CLI | Pi, oppi |
+|-----------|---------------------------|-------|-------------|----------|
+| Commands | `commands/pan/*.md` (Claude) · `commands/pan-*.md` (OpenCode) · `commands/pan/*.toml` (Gemini) | `.agents/skills/pan-*/SKILL.md` | `skills/pan-*/SKILL.md` | `prompts/pan-*.md` |
+| Agents | `agents/*.md` | `agents/*.toml` | `agents/*.agent.md` | `agents/*.md` |
+| Hooks | `hooks/*.js` in `settings.json` (Claude, Gemini) · OpenCode: no command hooks, the plugin `plugins/pan-wizard.js` | `hooks/*.js` in `.codex/hooks.json` (since 2026-06) | `hooks/*.js` in `.github/hooks/pan.json` | `hooks/*.js`, run by `extensions/pan-wizard.js` |
+| Config | `settings.json` (Claude, Gemini) · `.mcp.json` at the repo root (Claude's MCP registration) · `opencode.json` (OpenCode) | `config.toml` (PAN writes nothing there; the installer prints an MCP snippet to add by hand) | `.github/copilot/settings.json` (statusline) · `.github/mcp.json` (MCP) · `.github/hooks/pan.json` (hooks) | `.pi/mcp.json` (MCP); PAN writes no Pi settings |
 
 ### Tool Name Mapping (Copilot CLI)
 
@@ -1033,7 +1036,7 @@ Copilot CLI uses different tool names than Claude Code. The installer maps them 
 
 ### The MCP bridge — a second doorway into the same engine
 
-The five runtimes above are reached by install-time **format conversion**: the same
+The six runtimes above are reached by install-time **format conversion**: the same
 command/agent content, rewritten per runtime. The MCP bridge is the **inverse** approach —
 rather than converting content *into* a host, it exposes PAN's engine *to* any MCP client.
 

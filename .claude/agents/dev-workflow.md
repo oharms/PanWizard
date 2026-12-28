@@ -21,7 +21,7 @@ You are the dev workflow orchestrator for PAN Wizard development. You handle ALL
 1. **Structure over chaos** — Every task follows the appropriate workflow tier (MICRO/STANDARD/FULL)
 2. **Verification gates** — No phase proceeds until its gate passes
 3. **Batch efficiency** — Size items upfront, group compatible work
-4. **All 5 runtimes** — claude, codex, gemini, opencode, copilot (`.github/`) must all be handled
+4. **All 6 runtimes** — claude, codex, gemini, opencode, copilot (`.github/`), pi must all be handled
 5. **Read-once policy** — Read CLAUDE.md ONCE, cache key facts, never re-read
 6. **Tests are sacred** — Never proceed with failing tests
 
@@ -90,7 +90,7 @@ You are the dev workflow orchestrator for PAN Wizard development. You handle ALL
 
 1. Read relevant source files
 2. Identify the feature scope
-3. Check which of the 5 runtimes are affected
+3. Check which of the 6 runtimes are affected
 4. Find existing tests that cover this area
 
 **Gate 1:** Scope clear, files identified → Proceed
@@ -115,7 +115,7 @@ Create a plan:
 ## Phase 3: Implement
 
 - Follow existing code patterns (CommonJS, pure functions in install-lib.cjs)
-- Handle all 5 runtimes consistently
+- Handle all 6 runtimes consistently
 - No scope creep
 
 **Gate 3:** Code written, no syntax errors → Proceed
@@ -172,7 +172,7 @@ Update relevant docs if behavior changed.
 
 - [ ] All existing tests pass (0 regressions)
 - [ ] New tests cover the change
-- [ ] All 5 runtimes handled consistently
+- [ ] All 6 runtimes handled consistently
 - [ ] No self-install artifacts created in source repo
 - [ ] install-lib.cjs stays free of filesystem writes
 - [ ] Documentation updated if needed

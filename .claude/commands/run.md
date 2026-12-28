@@ -17,6 +17,7 @@ ALL installation testing MUST happen in `C:\Project\pantesting`.
 /run --codex             # Install Codex runtime only
 /run --gemini            # Install Gemini runtime only
 /run --opencode          # Install OpenCode runtime only
+/run --pi                # Install Pi (and oppi) runtime only
 /run --copilot           # Install Copilot (.github) runtime only
 /run --clean             # Clean C:\Project\pantesting first, then install all
 ```
@@ -27,7 +28,7 @@ ALL installation testing MUST happen in `C:\Project\pantesting`.
 
 ```powershell
 # Clean previous installs
-Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.pi, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
 
 # Install all runtimes
 cd C:\Project\pantesting

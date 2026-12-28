@@ -70,7 +70,7 @@ Extract the list of files modified by the phase from summary.md ("Files Changed"
 
 **CRITICAL: Project Scope Boundary**
 Skip any files inside PAN infrastructure directories — these are NOT project source code:
-- `.claude/`, `.opencode/`, `.gemini/`, `.codex/`, `.agents/`, `.planning/`, and the Copilot runtime paths PAN installs into under `.github/` (`agents/`, `skills/`, `hooks/`, `copilot/`, `pan-wizard-core/`, `pan-local-patches/`, `mcp.json`, `package.json`, `pan-file-manifest.json`)
+- `.claude/`, `.opencode/`, `.pi/`, `.gemini/`, `.codex/`, `.agents/`, `.planning/`, and the Copilot runtime paths PAN installs into under `.github/` (`agents/`, `skills/`, `hooks/`, `copilot/`, `pan-wizard-core/`, `pan-local-patches/`, `mcp.json`, `package.json`, `pan-file-manifest.json`)
 If all changed files are inside these directories, report "No project source files to test" and exit.
 
 For each file, classify into one of four categories:

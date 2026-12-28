@@ -5,7 +5,7 @@ Display the PAN command reference. Output ONLY the reference content. Do NOT add
 <reference>
 # PAN Command Reference
 
-**PAN** (Project Automation Navigator) — workflow automation for solo agentic development with Claude Code, Copilot CLI, Gemini CLI, Codex, and OpenCode.
+**PAN** (Project Automation Navigator) — workflow automation for solo agentic development with Claude Code, Copilot CLI, Gemini CLI, Codex, OpenCode, and Pi.
 
 ---
 

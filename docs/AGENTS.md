@@ -644,7 +644,7 @@ Each agent is assigned a model tier based on the active profile in `.planning/co
 
 ### Reasoning effort (adaptive-thinking era)
 
-Agents declare `effort:` in frontmatter (`low`/`medium`/`high`/`xhigh`) — the within-model reasoning-depth dial on current models, consumed natively by Claude Code. Codex maps it to its native `model_reasoning_effort` field (`convertClaudeAgentToCodexToml`); OpenCode, Gemini CLI and Copilot CLI get an effort-scaled prose preamble injected by the installer (`stripThinkingFrontmatter`; legacy `thinking_budget` directives still translate via a budget→effort mapping). `pan-tools resolve-model` reports a profile-adjusted effort: `budget` steps each agent down one level (floor `low`), and `.planning/config.json → effort_overrides` wins (`resolveEffortInternal()`). No spawn applies it: an agent spawned under its own type (every shipped spawn of a PAN agent) runs at the `effort:` in its own file.
+Agents declare `effort:` in frontmatter (`low`/`medium`/`high`/`xhigh`) — the within-model reasoning-depth dial on current models, consumed natively by Claude Code. Codex maps it to its native `model_reasoning_effort` field (`convertClaudeAgentToCodexToml`); OpenCode, Gemini CLI, Copilot CLI and Pi get an effort-scaled prose preamble injected by the installer (`stripThinkingFrontmatter`; legacy `thinking_budget` directives still translate via a budget→effort mapping). `pan-tools resolve-model` reports a profile-adjusted effort: `budget` steps each agent down one level (floor `low`), and `.planning/config.json → effort_overrides` wins (`resolveEffortInternal()`). No spawn applies it: an agent spawned under its own type (every shipped spawn of a PAN agent) runs at the `effort:` in its own file.
 
 | Agent | effort | Rationale |
 |-------|--------|-----------|
@@ -907,8 +907,9 @@ Agent files are installed alongside commands. Location depends on runtime and in
 | Gemini CLI | `~/.gemini/agents/*.md` | `.gemini/agents/*.md` |
 | Codex | `~/.codex/agents/*.toml` | `.codex/agents/*.toml` |
 | Copilot CLI | `~/.copilot/agents/*.agent.md` | `.github/agents/*.agent.md` |
+| Pi, oppi | `~/.pi/agent/agents/*.md` | `.pi/agents/*.md` |
 
-> **Note:** Copilot CLI uses the `.agent.md` extension; Codex uses standalone `.toml` agent files (markdown in `.codex/agents/` is not recognized). Claude, OpenCode, and Gemini use `.md`.
+> **Note:** Copilot CLI uses the `.agent.md` extension; Codex uses standalone `.toml` agent files (markdown in `.codex/agents/` is not recognized). Claude, OpenCode, Gemini and Pi use `.md`. Pi has no agents of its own: PAN's extension reads these files and runs each in a fresh `pi` process.
 
 ### Common Customizations
 

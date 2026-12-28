@@ -31,6 +31,7 @@ case "$VERSION_FILE" in
   *.codex/*)  RUNTIME="--codex" ;;
   *.gemini/*) RUNTIME="--gemini" ;;
   *opencode/*) RUNTIME="--opencode" ;;
+  *.pi/*)     RUNTIME="--pi" ;;
   *.github/*|*.copilot/*) RUNTIME="--copilot" ;;
   *)          RUNTIME="--claude" ;;
 esac
@@ -46,7 +47,7 @@ else
 fi
 ```
 
-Parse output (there is ONE install; scope and runtime are derived from the single templated prefix). The output is three lines: the installed version (or `UNKNOWN`), the runtime flag (`--claude`, `--codex`, `--gemini`, `--opencode` or `--copilot`) and the scope. Remember the runtime flag: the install step writes it into its command.
+Parse output (there is ONE install; scope and runtime are derived from the single templated prefix). The output is three lines: the installed version (or `UNKNOWN`), the runtime flag (`--claude`, `--codex`, `--gemini`, `--opencode`, `--copilot` or `--pi`) and the scope. Remember the runtime flag: the install step writes it into its command.
 - If last line is "LOCAL": this install is local-scoped (templated prefix is `./`-relative); use `--local`
 - If last line is "GLOBAL": this install is global-scoped (templated prefix is an absolute path); use `--global`
 - If the first line is "UNKNOWN": the VERSION/marker files are missing or invalid; proceed to install step (treat as version 0.0.0) — the runtime and scope lines still apply
@@ -182,7 +183,7 @@ npx -y pan-wizard@latest {runtime_flag} --global
 
 Capture output. If install fails, show error and exit.
 
-Clear the update cache so the statusline indicator disappears. The update-check hook keeps it under your home directory for every install, local or global, in the runtime's own config directory: `.claude` (Claude Code), `.codex` (Codex), `.gemini` (Gemini CLI) or `.copilot` (Copilot CLI); OpenCode runs no update-check hook, so there is nothing to clear there:
+Clear the update cache so the statusline indicator disappears. The update-check hook keeps it under your home directory for every install, local or global, in the runtime's own config directory: `.claude` (Claude Code), `.codex` (Codex), `.gemini` (Gemini CLI), `.copilot` (Copilot CLI) or `.pi/agent` (Pi); OpenCode runs no update-check hook, so there is nothing to clear there:
 
 ```bash
 rm -f "$HOME/<config dir from the list above>/cache/pan-update-check.json"

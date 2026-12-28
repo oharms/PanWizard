@@ -110,6 +110,7 @@ The agent should NEVER fabricate citations. The retrieval layer's `sources` list
 | Gemini | Full | Full | Full |
 | Codex | Full | Full | Full |
 | Copilot | Full | Full | Full |
+| Pi, oppi | Full | Full | Full |
 
 The data layer (retrieval, session state, playbook clustering) is pure Node.js and runtime-agnostic. Only answer synthesis quality varies with model capability.
 

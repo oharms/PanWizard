@@ -18,7 +18,7 @@
 const { spawnSync } = require('child_process');
 const path = require('path');
 
-const RUNTIME_DIR = { claude: '.claude', codex: '.codex', gemini: '.gemini', opencode: '.opencode', copilot: '.github' };
+const RUNTIME_DIR = { claude: '.claude', codex: '.codex', gemini: '.gemini', opencode: '.opencode', copilot: '.github', pi: '.pi' };
 
 function serverPath(workspace, runtime = 'claude') {
   return path.join(workspace, RUNTIME_DIR[runtime] || '.claude', 'pan-wizard-core', 'mcp', 'server.cjs');

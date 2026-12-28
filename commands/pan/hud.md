@@ -83,7 +83,8 @@ Panels render only when they have data — a plain (non-army) project still gets
 | Gemini | Full |
 | Codex | Full |
 | Copilot CLI | Full |
+| Pi, oppi | Full |
 
-The aggregator and renderer are pure, zero-dependency, runtime-agnostic CommonJS — the dashboard is identical across all five runtimes. `--open` depends on the host OS having a default browser opener.
+The aggregator and renderer are pure, zero-dependency, runtime-agnostic CommonJS — the dashboard is identical across all six runtimes. `--open` depends on the host OS having a default browser opener.
 
 </runtime_compatibility>

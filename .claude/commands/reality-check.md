@@ -4,7 +4,7 @@ description: Full reality check of PAN Wizard — claims vs code vs deployed ins
 
 # /reality-check — Product Reality & Market Check
 
-Answer one question with evidence: **where does PAN Wizard actually stand today** — against its own claims, against the five runtimes it targets, against its peers, and against what it costs to run. Then say what is missing, what comes next, and where it can be optimised. $ARGUMENTS
+Answer one question with evidence: **where does PAN Wizard actually stand today** — against its own claims, against the six runtimes it targets, against its peers, and against what it costs to run. Then say what is missing, what comes next, and where it can be optimised. $ARGUMENTS
 
 This skill is the repeatable form of the reviews that produced `docs/ECOSYSTEM-REVIEW-2026-06.md`, `docs/ECOSYSTEM-REVIEW-2026-08.md` and `docs/specs/market-delta-2026-09-superplan.md`. Those documents are the format to match and the baseline to diff against.
 
@@ -136,7 +136,7 @@ Mirror the harness's artifact-first rule: install from a **packed** tarball, nev
 ```bash
 cd C:/Project/pantesting && rm -rf reality-check && mkdir reality-check && cd reality-check
 npm pack d:/PanWizard --pack-destination . >/dev/null && tar -xzf pan-wizard-*.tgz
-git init -q . && node package/bin/install.js --claude --codex --gemini --opencode --copilot --local
+git init -q . && node package/bin/install.js --claude --codex --gemini --opencode --copilot --pi --local
 ```
 
 Then verify **on disk**, per runtime, the surfaces PAN claims to write (the registration table lives in `bin/install-lib.cjs` — `MCP_REGISTRATION`, `HOOK_EVENT_MAP`, and the skills/agents target dirs):
@@ -210,7 +210,7 @@ Use `WebFetch` on the primary sources in Appendix A and `WebSearch` only to *loc
 
 ### 2.1 Per-runtime surface check (the installer's assumptions)
 
-For each of the five runtimes, plus Antigravity as a consumer of the shared `.agents/` tree:
+For each of the six runtimes, plus Antigravity as a consumer of the shared `.agents/` tree:
 
 ```markdown
 | Runtime | Surface PAN writes | Still documented as live? | Changed how? | Source · date | Bearing on PAN |
@@ -326,7 +326,7 @@ Known classes to check for: files that rebuild `dist/` in place and race under `
 
 ### 4.5 Developer and user experience
 
-- Install time for all five runtimes (from 1.3, wall clock).
+- Install time for all six runtimes (from 1.3, wall clock).
 - Onboarding path: does `README.md`'s first command still work verbatim on the packed install?
 - Troubleshooting coverage: does `docs/TROUBLESHOOTING.md` mention each runtime-side change found in 2.1 that a user would hit (trust filtering, ignored frontmatter on older builds, etc.)?
 

@@ -54,11 +54,12 @@ node --test tests/<relevant>.test.cjs
 ```
 
 ### 2.4 Runtime Coverage Check
-Does the feature work for all 5 runtimes?
+Does the feature work for all 6 runtimes?
 - Claude (.claude/)
 - Codex (.codex/)
 - Gemini (.gemini/)
 - OpenCode (.opencode/)
+- Pi, oppi (.pi/)
 - GitHub (.github/)
 
 ### 2.5 Install Verification

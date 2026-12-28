@@ -135,13 +135,13 @@ PAN emits all of these unconditionally. They pay off in full on Claude Code with
 - **Capability-aware routing** — when a task needs thinking, the fast tier upgrades to mid; when cache is warm and context is small, mid downgrades to fast. The rules live in `adjustTierForCapabilities()` in `core.cjs`, which `resolveModelDetailed()` applies when a hint is present. They act only on hints passed to `pan-tools resolve-model --metadata`, and no workflow passes them today.
 - **The model can run PAN commands for you** — on Claude Code PAN's commands are listed to the model, so it can start one for a plain request ("plan phase 2") and move to the next step without you typing each command. To keep chosen commands typed-only, list them in `.planning/config.json` as `claude.user_invoked_only` (for example `["health"]`) or pass `--user-invoked-only health` to the installer; those commands are marked `disable-model-invocation: true` on install and every update (the installer records the flag's names, so `/pan:update` keeps them, and `--user-invoked-only none` clears them). (3.37.0 to 3.41.2 marked every command that way, which made all of them typed-only.) Installs by PAN 3.29.0 and earlier also wrote flat `.claude/skills/pan-*.md` shims; Claude Code only loads `skills/<name>/SKILL.md` directories, so the shims were never read, and upgrading removes them.
 
-On lower tiers (mid/fast models) and non-Claude runtimes, features degrade gracefully: on OpenCode, Gemini CLI and Copilot CLI the installer turns each agent's `effort:` into a prose "think step-by-step" preamble (Codex gets it as its native `model_reasoning_effort`, and Claude Code reads `effort:` natively whatever the tier), caching is a no-op, and the map-codebase command's `estimate-size --threshold 700000` call decides the map mode (lower it in the command to force the sharded path). None of this is gated at runtime — no feature, mode, or routing decision checks your model name before choosing a code path. (`/pan:cost` does look up the model ID recorded in the metrics log to price your token usage, but that only affects the number in a cost report, not what PAN runs. On Claude Code the context monitor reads the model ID to know the window it measures against; that decides only whether and when its note appears.) The one model-name check you'll notice is advisory and runs once: at the end of install, the installer looks up the `model` field in your `settings.json` against a hand-maintained table of known model IDs (`detectModelCapabilities()` in `bin/install-lib.cjs`) and prints a note if that model is known to lack 1M context or extended thinking. The table recognizes the current generations by name and deliberately fails forward — the per-family threshold is the last reduced-capability release it records, not the newest release it lists, so any Claude ID newer than that boundary (a new major, or a later point release inside a major it already lists) inherits that family's modern profile rather than reading as capability-less, and upgrading to a new flagship doesn't produce a bogus warning. An ID resolves either by matching an explicit branch in the table or — for Claude names — by carrying a family plus a readable release number strictly newer than that family's last reduced-capability release; anything that resolves neither way reads as `tier: 'unknown'` with every capability flag false. That result may trigger the note spuriously. Either way it's a hint, never a block. Pass `--skip-warnings` to silence it.
+On lower tiers (mid/fast models) and non-Claude runtimes, features degrade gracefully: on OpenCode, Gemini CLI, Copilot CLI and Pi the installer turns each agent's `effort:` into a prose "think step-by-step" preamble (Codex gets it as its native `model_reasoning_effort`, and Claude Code reads `effort:` natively whatever the tier), caching is a no-op, and the map-codebase command's `estimate-size --threshold 700000` call decides the map mode (lower it in the command to force the sharded path). None of this is gated at runtime — no feature, mode, or routing decision checks your model name before choosing a code path. (`/pan:cost` does look up the model ID recorded in the metrics log to price your token usage, but that only affects the number in a cost report, not what PAN runs. On Claude Code the context monitor reads the model ID to know the window it measures against; that decides only whether and when its note appears.) The one model-name check you'll notice is advisory and runs once: at the end of install, the installer looks up the `model` field in your `settings.json` against a hand-maintained table of known model IDs (`detectModelCapabilities()` in `bin/install-lib.cjs`) and prints a note if that model is known to lack 1M context or extended thinking. The table recognizes the current generations by name and deliberately fails forward — the per-family threshold is the last reduced-capability release it records, not the newest release it lists, so any Claude ID newer than that boundary (a new major, or a later point release inside a major it already lists) inherits that family's modern profile rather than reading as capability-less, and upgrading to a new flagship doesn't produce a bogus warning. An ID resolves either by matching an explicit branch in the table or — for Claude names — by carrying a family plus a readable release number strictly newer than that family's last reduced-capability release; anything that resolves neither way reads as `tier: 'unknown'` with every capability flag false. That result may trigger the note spuriously. Either way it's a hint, never a block. Pass `--skip-warnings` to silence it.
 
 ### Spec B v2 features
 
 Spec B v2 (v3.0-v3.4) added a wave of new commands. Each has a clear single purpose. v3.5 added `/pan:learn`, `/pan:learn --optimize` and `/pan:git`, and the `security` and `distill` focus-auto categories.
 
-- **`/pan:cost` (v3.0)** — token usage + estimated cost across all PAN invocations. Three output formats (`json`/`table`/`chart`). Auto-populated since v3.4 by the SubagentStop hook on Claude Code, Codex and Copilot CLI (not Gemini CLI or OpenCode); no manual instrumentation needed. Time-windowed with `--since YYYY-MM-DD --until YYYY-MM-DD`. `pan-tools cost budget --phase N` shows a phase's spend against `cost.phase_budget_usd` (`auto` by default, warn only).
+- **`/pan:cost` (v3.0)** — token usage + estimated cost across all PAN invocations. Three output formats (`json`/`table`/`chart`). Auto-populated since v3.4 by the SubagentStop hook on Claude Code, Codex and Copilot CLI, and by PAN's extension on Pi (not Gemini CLI or OpenCode); no manual instrumentation needed. Time-windowed with `--since YYYY-MM-DD --until YYYY-MM-DD`. `pan-tools cost budget --phase N` shows a phase's spend against `cost.phase_budget_usd` (`auto` by default, warn only).
 - **`/pan:preview phase <N> | phases | milestone` (v3.1)** — read-only foresight. Three modes:
   - `phase N` — blast radius (files likely touched, tests at risk, risk score 1-10, migration flags) and a cost forecast (p10/p50/p90 per plan and per phase from this project's own cost ledger; `insufficient` until there are enough observations)
   - `phases` — dependency graph (mermaid DAG + parallel batches + hidden coupling)
@@ -419,7 +419,7 @@ Some commands were folded into flags of another command. The old names keep work
 | `pan-tools learnings prune --days N` | Remove old learnings | Housekeeping: keep learnings relevant |
 | `pan-tools deps validate` | Cross-reference roadmap vs disk, find orphaned requirements | Project health: "is my plan consistent?" |
 
-`pan-tools` throughout this guide is shorthand for `node .claude/pan-wizard-core/bin/pan-tools.cjs`; the installer adds no `pan-tools` command to your PATH. Use your runtime's directory in place of `.claude` (`.codex`, `.gemini`, `.opencode`, `.github`), or its global config directory after a `--global` install.
+`pan-tools` throughout this guide is shorthand for `node .claude/pan-wizard-core/bin/pan-tools.cjs`; the installer adds no `pan-tools` command to your PATH. Use your runtime's directory in place of `.claude` (`.codex`, `.gemini`, `.opencode`, `.github`, `.pi`), or its global config directory after a `--global` install.
 
 **Typical workflow:**
 ```bash
@@ -632,7 +632,7 @@ This is what `config-ensure-section` writes (`buildConfigDefaults()` in `config.
 | `workflow.mutation_gate` | `off`, `report`, `gate` | `report` | The mutation report `/pan:verify-phase` runs on the phase's changed lines once the test gate passes (`pan-tools verify mutate`). `report` lists the mutants the suite did not kill and never refuses; `off` runs nothing; `gate` (opt-in) turns a score below `workflow.mutation_floor` into gaps: the verification goes to `gaps_found`, and `verify reconcile` refuses a passed one |
 | `workflow.mutation_floor` | 0 to 1 | `0.6` | The share of sampled mutants the suite must kill in `gate` mode |
 | `workflow.review_mode` | `single`, `lenses` | `single` | `lenses` runs the code reviewer once per lens (correctness, security, maintainability) and keeps the findings a quorum of passes reported (`pan-tools review vote`) |
-| `workflow.cross_family_review` | `off`, `claude`, `codex`, `copilot`, `gemini`, `opencode` | `off` | A host to run one more, read-only review on during `/pan:review-deep`, so a second model family checks the change (`pan-tools review cross-family`). The host's CLI must be installed and signed in; the run spends on that host |
+| `workflow.cross_family_review` | `off`, `claude`, `codex`, `copilot`, `gemini`, `opencode`, `pi` | `off` | A host to run one more, read-only review on during `/pan:review-deep`, so a second model family checks the change (`pan-tools review cross-family`). The host's CLI must be installed and signed in; the run spends on that host |
 | `workflow.test_cadence` | `group`, `task` | `group` | How often the executor runs each task's verification. `group` (the default since ADR-0054) lets it implement up to 3 adjacent tasks of a plan and run their checks once, then commit each task separately with `Verified with tasks N-M` in the message. A checkpoint, a TDD task, a task handed to local offload, an integration-tier check, two tasks touching the same file, a deviation and the plan's last task each end a group, and no task is committed while a check of its group fails. `task` runs it after every task, before that task's commit. The trade under `group`: a commit inside a group was checked together with its neighbours, not alone. Any value other than `task` is read as `group` |
 | `workflow.browser_evidence` | `true`, `false` | `false` | Use a browser prober's evidence before UAT: behaviours it checked in the running app are listed as machine-checked, and only the ones it failed, could not check, or that need judgment are asked. PAN never installs or starts a browser server; register one (for example Playwright's MCP server, as `playwright`, or Chrome DevTools MCP, as `chrome-devtools`) yourself and have the app running. With it on, `/pan:verify-phase --uat` spawns the `pan-ui-prober` agent before writing the UAT file; it reads the target URL from a plan's optional `ui_target:` frontmatter key (or a URL you gave the walkthrough), and records `could_not_look` when there is no target or no browser tool |
 | `workflow.browser_evidence_screenshots` | `true`, `false` | `false` | Allow screenshots in browser evidence; off keeps evidence to page text |
@@ -946,7 +946,7 @@ pan-tools learn build-index --raw
 
 **Two-tier learnings layout:**
 
-- `pan-wizard-core/learnings/universal/` — ships to all 5 runtimes; consumed by user-project workflows. Includes patterns like atomic-state, concurrency, idempotency, secret-handling, test-patterns.
+- `pan-wizard-core/learnings/universal/` — ships to all 6 runtimes; consumed by user-project workflows. Includes patterns like atomic-state, concurrency, idempotency, secret-handling, test-patterns.
 - `pan-wizard-core/learnings/internal/` — source-only; PAN-development patterns that should NOT leak to user installs.
 - `pan-wizard-core/learnings/index.json` — generated topic→agent-relevance map. Workflows query it via `pan-tools learn topics-for --agent <role> --cue "<the task>" --token-budget N` to load only the topics that match the task, falling back to the role's tagged topics when none does, instead of skim-everything (avoids the distractor-density anti-pattern from external research).
 
@@ -982,7 +982,8 @@ The experiment runner uses `spawnSync` to invoke external AI runtimes headlessly
 - ✅ Claude Code (`claude -p <prompt>`)
 - ✅ Codex CLI (`codex exec <prompt>`)
 - ✅ Gemini CLI (`gemini -p <prompt>`)
-- ✅ OpenCode (`opencode <prompt>`)
+- ✅ OpenCode (`opencode run --auto <prompt>`)
+- ✅ Pi (`pi --print --approve <prompt>`)
 - ❌ GitHub Copilot CLI — the runner has no adapter for it (`RUNTIME_RUNNERS.copilot` is `null`), so `experiment run` refuses it; scaffold and harvest still work
 
 **Spec & ADR:**
@@ -997,7 +998,7 @@ Each coding tool loads a project instructions file at the start of every session
 | Tool | How it reads PAN's section |
 |---|---|
 | Claude Code | `CLAUDE.md` imports `AGENTS.md` (PAN adds the `@AGENTS.md` line) |
-| Codex, OpenCode, Copilot CLI | `AGENTS.md` directly |
+| Codex, OpenCode, Copilot CLI, Pi, oppi | `AGENTS.md` directly |
 | Gemini CLI | `AGENTS.md`, named in `context.fileName` in `.gemini/settings.json` (PAN adds it, and takes it out on uninstall). PAN writes no `GEMINI.md`, which Copilot would also load |
 
 With `instructions.routing: off` (the default since 3.42.2) the section says the project uses PAN and how its commands are named, and nothing more: a plain request such as "fix this bug" is handled the tool's own way, and PAN runs when you call a command. Opt in to more with `/pan:settings` or `pan-tools config-set instructions.routing <mode>`:
@@ -1015,7 +1016,7 @@ The tools' own memories are theirs, and PAN does not edit them. A saved note suc
 
 PAN Wizard ships `references/guardrails.md` — a consolidated rules doc that the phase workflows (`new-project`, `plan-phase`, `exec-phase`, `execute-plan`, `verify-phase`) and the planner, designer and reviewer agents load. It encodes anti-patterns (silent model swaps, skipping verification, scope creep), the **Code Preservation Principle** (surgical edits only — preserve config values, comments, formatting outside the user's explicit target), and the **Stop-the-Line Rule** (regressions halt feature work, no "I'll circle back").
 
-This doc is read by your AI coding agent (Claude, Codex, Gemini, OpenCode, Copilot) at the start of every phase. You don't need to interact with it directly, but you can review the installed copy at:
+This doc is read by your AI coding agent (Claude, Codex, Gemini, OpenCode, Copilot, Pi) at the start of every phase. You don't need to interact with it directly, but you can review the installed copy at:
 
 | Runtime | Path |
 |---------|------|
@@ -1024,6 +1025,7 @@ This doc is read by your AI coding agent (Claude, Codex, Gemini, OpenCode, Copil
 | Gemini  | `.gemini/pan-wizard-core/references/guardrails.md` |
 | OpenCode | `.opencode/pan-wizard-core/references/guardrails.md` |
 | GitHub Copilot | `.github/pan-wizard-core/references/guardrails.md` |
+| Pi, oppi | `.pi/pan-wizard-core/references/guardrails.md` |
 
 The long workflows (`exec-phase`, `plan-phase`, `verify-phase`, `execute-plan`) gain `## Re-Read Checkpoints` sections that direct the agent to re-read specific sections at boundaries — preventing context-compaction drift across long sessions. `new-project.md` gates scaffolding behind a mandatory Phase 0 clarify step (problem / success / scope / constraints).
 
@@ -1381,7 +1383,7 @@ A known workaround exists for a Claude Code classification bug. PAN's orchestrat
 
 ## Multi-Runtime Reference
 
-PAN supports five runtimes. The core workflow is identical across all — the differences are in command syntax, file locations, and format.
+PAN supports six runtimes. The core workflow is identical across all — the differences are in command syntax, file locations, and format.
 
 ### Command Syntax
 
@@ -1392,6 +1394,7 @@ PAN supports five runtimes. The core workflow is identical across all — the di
 | Gemini CLI | `/pan:` | `/pan:new-project` |
 | Codex | `$pan-` | `$pan-new-project` |
 | Copilot CLI | `/pan-` | `/pan-new-project` |
+| Pi, oppi | `/pan-` | `/pan-new-project` |
 
 ### Installation Locations
 
@@ -1402,6 +1405,7 @@ PAN supports five runtimes. The core workflow is identical across all — the di
 | Gemini CLI | `~/.gemini/` | `./.gemini/` |
 | Codex | `~/.codex/` | `./.codex/` |
 | Copilot CLI | `~/.copilot/` | `./.github/` |
+| Pi, oppi | `~/.pi/agent/` | `./.pi/` |
 
 > **Gemini CLI audience change:** from June 18, 2026, Google's Gemini CLI serves Gemini Code Assist (Standard/Enterprise) customers; individual free / AI Pro / Ultra accounts are directed to Antigravity CLI instead. PAN's `--gemini` install targets Gemini CLI and continues to work for those customers. Antigravity CLI is not yet a PAN install target, but it reads the shared `.agents/skills/` tree natively — install with `--unified-skills` (below) and PAN's command set is usable from Antigravity in the same project.
 
@@ -1416,6 +1420,7 @@ worth knowing about:
 |---|---|---|
 | Claude Code | **`.mcp.json` at your project root** | `mcpServers` |
 | Copilot CLI | `.github/mcp.json` | `mcpServers` |
+| Pi, oppi | `.pi/mcp.json` | `mcpServers` |
 | Gemini CLI | `.gemini/settings.json` (merged alongside hooks) | `mcpServers` |
 | OpenCode | `.opencode/opencode.json` (merged alongside permissions) | `mcp` |
 | Codex | *nothing* — a copy-pasteable TOML snippet is printed instead | — |
@@ -1436,7 +1441,7 @@ parseable, and pointing at a server that exists.
 
 ### Unified skills tree (`--unified-skills`, ADR-0028 Phase 1 — alpha)
 
-Adding `--unified-skills` to any install compiles PAN's commands **once** into the runtime-neutral `.agents/skills/` tree (project root for local installs, `~/.agents/skills/` for global) instead of the per-runtime command formats below. The tree follows the Agent Skills standard (`SKILL.md` per skill directory) and the proprietary command surface is swept so commands don't resolve twice. Codex, Gemini CLI, OpenCode, Copilot CLI and Antigravity CLI list `.agents/skills/` among their skill locations. **Claude Code does not** — its skills documentation names only `.claude/skills/<name>/SKILL.md` locations, plugin skills and the legacy `.claude/commands/` — so for Claude the installer also copies every compiled skill, unchanged, into `.claude/skills/`, and PAN's commands there are `/pan-<name>` rather than `/pan:<name>`. On Gemini CLI skills have no slash command of their own; the model activates one when a request matches its description, and `/skills list` shows what loaded. Agents, hooks, and settings still install per-runtime.
+Adding `--unified-skills` to any install compiles PAN's commands **once** into the runtime-neutral `.agents/skills/` tree (project root for local installs, `~/.agents/skills/` for global) instead of the per-runtime command formats below. The tree follows the Agent Skills standard (`SKILL.md` per skill directory) and the proprietary command surface is swept so commands don't resolve twice. Codex, Gemini CLI, OpenCode, Copilot CLI, Pi and Antigravity CLI list `.agents/skills/` among their skill locations. **Claude Code does not** — its skills documentation names only `.claude/skills/<name>/SKILL.md` locations, plugin skills and the legacy `.claude/commands/` — so for Claude the installer also copies every compiled skill, unchanged, into `.claude/skills/`, and PAN's commands there are `/pan-<name>` rather than `/pan:<name>`. On Gemini CLI skills have no slash command of their own; the model activates one when a request matches its description, and `/skills list` shows what loaded. Agents, hooks, and settings still install per-runtime.
 
 ```bash
 npx pan-wizard --claude --local --unified-skills
@@ -1446,12 +1451,12 @@ Unified installs also ship a shared `pan-wizard-core` copy at `.agents/pan-wizar
 
 ### File Format Differences
 
-| Component | Claude Code | OpenCode | Gemini | Codex | Copilot CLI |
-|-----------|------------|----------|--------|-------|-------------|
-| Commands | `commands/pan/*.md` | `commands/pan-*.md` | `commands/pan/*.toml` | `.agents/skills/pan-*/SKILL.md`¹ | `skills/pan-*/SKILL.md` |
-| Agents | `agents/*.md` | `agents/*.md` | `agents/*.md` | `agents/*.toml` | `agents/*.agent.md` |
-| Hooks | `hooks/*.js` in settings.json | Not supported | `hooks/*.js` in settings.json | `hooks/*.js`, registered in `.codex/hooks.json`¹ | `hooks/*.js`, registered in `.github/hooks/pan.json`² |
-| Config | `settings.json` | `opencode.json` | `settings.json` | `config.toml` | `.github/copilot/settings.json` (local) / `~/.copilot/settings.json` (global) |
+| Component | Claude Code | OpenCode | Gemini | Codex | Copilot CLI | Pi, oppi |
+|-----------|------------|----------|--------|-------|-------------|----------|
+| Commands | `commands/pan/*.md` | `commands/pan-*.md` | `commands/pan/*.toml` | `.agents/skills/pan-*/SKILL.md`¹ | `skills/pan-*/SKILL.md` | `prompts/pan-*.md` |
+| Agents | `agents/*.md` | `agents/*.md` | `agents/*.md` | `agents/*.toml` | `agents/*.agent.md` | `agents/*.md` |
+| Hooks | `hooks/*.js` in settings.json | Not supported | `hooks/*.js` in settings.json | `hooks/*.js`, registered in `.codex/hooks.json`¹ | `hooks/*.js`, registered in `.github/hooks/pan.json`² | `hooks/*.js`, run by `extensions/pan-wizard.js` |
+| Config | `settings.json` | `opencode.json` | `settings.json` | `config.toml` | `.github/copilot/settings.json` (local) / `~/.copilot/settings.json` (global) | none written |
 
 Codex and Copilot CLI use a "skills" format rather than slash commands. Each command becomes a skill directory with a `SKILL.md` file. Copilot CLI agents use `.agent.md` extension. The content is equivalent — only the container format differs.
 
@@ -1461,21 +1466,21 @@ Codex and Copilot CLI use a "skills" format rather than slash commands. Each com
 
 ### Feature Availability
 
-| Feature | Claude Code | OpenCode | Gemini | Codex | Copilot CLI |
-|---------|------------|----------|--------|-------|-------------|
-| All commands | Yes | Yes | Yes | Yes | Yes |
-| All agents | Yes | Yes | Yes | Yes | Yes |
-| Hooks: update check, context monitor, cost + trace loggers | Yes | No | Update check only (Gemini has no context metric or subagent event for the others) | Update check and loggers (no context monitor: it cannot measure on Codex) | Update check and loggers (no context monitor: it cannot measure on Copilot) |
-| Statusline (the context bridge the monitor reads) | Yes | No | No (Gemini CLI has no statusline command) | No | Yes (the monitor does not read it there) |
-| Stop guard (auto-advance boundary) | Yes | No | Yes | Yes | Yes |
-| State re-injection after context compaction | Yes | Yes (a plugin adds PAN's position to the compaction prompt) | Yes (two steps: `PreCompress` marks, `AfterTool` injects) | Yes | Yes (two steps: `preCompact` marks, `postToolUse` injects) |
-| Model profiles | Yes | Yes | Yes | Yes | Yes |
-| Wave-based parallel execution | Yes | Depends on runtime | Depends on runtime | Yes | Yes |
-| Hierarchical exec (`/pan:exec-phase --hierarchical`) | Yes | No (flat fallback) | No (flat fallback) | No (flat fallback) | No (flat fallback) |
-| Bot-army campaigns (`/pan:army`) | Yes | No gate or fallback | No gate or fallback | No gate or fallback | No gate or fallback |
-| `--dangerously-skip-permissions` | Yes | N/A | N/A | N/A | N/A |
+| Feature | Claude Code | OpenCode | Gemini | Codex | Copilot CLI | Pi, oppi |
+|---------|------------|----------|--------|-------|-------------|----------|
+| All commands | Yes | Yes | Yes | Yes | Yes | Yes |
+| All agents | Yes | Yes | Yes | Yes | Yes | Yes (PAN's extension runs them) |
+| Hooks: update check, context monitor, cost + trace loggers | Yes | No | Update check only (Gemini has no context metric or subagent event for the others) | Update check and loggers (no context monitor: it cannot measure on Codex) | Update check and loggers (no context monitor: it cannot measure on Copilot) | Update check and loggers, through PAN's extension (no context monitor) |
+| Statusline (the context bridge the monitor reads) | Yes | No | No (Gemini CLI has no statusline command) | No | Yes (the monitor does not read it there) | No |
+| Stop guard (auto-advance boundary) | Yes | No | Yes | Yes | Yes | Yes |
+| State re-injection after context compaction | Yes | Yes (a plugin adds PAN's position to the compaction prompt) | Yes (two steps: `PreCompress` marks, `AfterTool` injects) | Yes | Yes (two steps: `preCompact` marks, `postToolUse` injects) | Yes |
+| Model profiles | Yes | Yes | Yes | Yes | Yes | No (agents run on the session's model unless `model_overrides` names one) |
+| Wave-based parallel execution | Yes | Depends on runtime | Depends on runtime | Yes | Yes | Yes |
+| Hierarchical exec (`/pan:exec-phase --hierarchical`) | Yes | No (flat fallback) | No (flat fallback) | No (flat fallback) | No (flat fallback) | No (flat fallback) |
+| Bot-army campaigns (`/pan:army`) | Yes | No gate or fallback | No gate or fallback | No gate or fallback | No gate or fallback | No gate or fallback |
+| `--dangerously-skip-permissions` | Yes | N/A | N/A | N/A | N/A | N/A |
 
-Hooks are supported by Claude Code, Gemini CLI, Codex (since June 2026, via `.codex/hooks.json` with Claude-compatible event names), and Copilot CLI. OpenCode runs no command hooks; instead PAN installs one OpenCode plugin, `.opencode/plugins/pan-wizard.js`, which adds PAN's position to the compaction prompt. On Gemini CLI PAN registers the update check (`SessionStart`), the pre-tool guard (`BeforeTool`), the stop guard (`AfterAgent`, Gemini's end-of-turn event) and the state re-injection's two steps (`PreCompress` and `AfterTool`). Gemini exposes no context-window usage to hooks and has no subagent-completion event, so the context monitor and the cost and trace loggers do not run there. Two trust gates can keep registered hooks from running: headless Copilot (`copilot -p`) loads repository hooks only in a trusted folder (see [Troubleshooting](TROUBLESHOOTING.md#pans-hooks-do-not-run-under-copilot--p)), and Codex skips a new or changed hook until you trust it in `/hooks` — repeat that after a PAN upgrade that changes the hooks.
+Hooks are supported by Claude Code, Gemini CLI, Codex (since June 2026, via `.codex/hooks.json` with Claude-compatible event names), and Copilot CLI. OpenCode runs no command hooks; instead PAN installs one OpenCode plugin, `.opencode/plugins/pan-wizard.js`, which adds PAN's position to the compaction prompt. Pi runs none either, and PAN's extension there, `.pi/extensions/pan-wizard.js`, runs the hook scripts itself. On Gemini CLI PAN registers the update check (`SessionStart`), the pre-tool guard (`BeforeTool`), the stop guard (`AfterAgent`, Gemini's end-of-turn event) and the state re-injection's two steps (`PreCompress` and `AfterTool`). Gemini exposes no context-window usage to hooks and has no subagent-completion event, so the context monitor and the cost and trace loggers do not run there. Two trust gates can keep registered hooks from running: headless Copilot (`copilot -p`) loads repository hooks only in a trusted folder (see [Troubleshooting](TROUBLESHOOTING.md#pans-hooks-do-not-run-under-copilot--p)), and Codex skips a new or changed hook until you trust it in `/hooks` — repeat that after a PAN upgrade that changes the hooks.
 
 **Copilot CLI interaction handling:** Copilot CLI has no structured input controls (no checkboxes, radio buttons, or multi-select). PAN Wizard's install-time converter automatically rewrites `AskUserQuestion` blocks into numbered text menus with clear selection instructions. Single-select questions show "Type a number or label to choose", multi-select shows "Type the numbers you want, separated by commas (e.g., 1,3)". This runs transparently during installation — no user configuration needed.
 

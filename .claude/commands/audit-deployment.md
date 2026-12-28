@@ -46,12 +46,13 @@ Do not speculate about file contents based on filenames alone.
 <step name="installation_audit">
 **Phase 1 — Installation Integrity Audit**
 
-Check the PAN Wizard installation artifacts in the target directory. Determine which runtime was used (Claude, Gemini, OpenCode, Codex, Copilot) by checking for config directories:
+Check the PAN Wizard installation artifacts in the target directory. Determine which runtime was used (Claude, Gemini, OpenCode, Codex, Copilot, Pi) by checking for config directories:
 
 ```
 Claude:   <target>/.claude/
 Gemini:   <target>/.gemini/
 OpenCode: <target>/.opencode/
+Pi, oppi: <target>/.pi/
 Codex:    <target>/.codex/
 Copilot:  <target>/.github/ (local install) or ~/.copilot/ (global)
 ```
@@ -77,6 +78,7 @@ For the detected runtime config directory (CONFIG_DIR), audit ALL of the followi
 **1.4 Commands**
 - For Claude/Gemini: `CONFIG_DIR/commands/pan/` — every manifest-listed command file present (a `--unified-skills` install has none: check `./.agents/skills/pan-*/SKILL.md`, and for Claude also `CONFIG_DIR/skills/pan-*/SKILL.md`)
 - For OpenCode: `CONFIG_DIR/commands/` — every manifest-listed `pan-*.md` present (flat, one file per command)
+- For Pi: `CONFIG_DIR/prompts/` — every manifest-listed `pan-*.md` present, and `CONFIG_DIR/extensions/pan-wizard.js`
 - For Copilot: `CONFIG_DIR/skills/pan-*/SKILL.md` — every manifest-listed skill directory present
 - For Codex: the SHARED skills tree, not `CONFIG_DIR` — `./.agents/skills/pan-*/SKILL.md` for a local
   install, `~/.agents/skills/pan-*/SKILL.md` for a global one. Codex has no `skills/` of its own; if you

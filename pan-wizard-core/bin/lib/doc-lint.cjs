@@ -218,7 +218,7 @@ function isCountAllowed(relativePath) {
 
 // Things that LOOK like counts but are stable identities (allowed everywhere):
 const STABLE_IDENTITIES = [
-  /\b5\s+(target\s+)?runtimes\b/i,                          // 5 target runtimes
+  /\b[56]\s+(target\s+)?runtimes\b/i,                       // 6 target runtimes
   /\bLAYER\s+\d+\b/,                                         // architecture layer labels
   /\b5\s+(parallel\s+)?(researchers?|research\s+)/i,         // 5 parallel researchers
   /\b6\s+(parallel\s+)?agents\b/i,                           // 6 parallel agents (codebase mapper)

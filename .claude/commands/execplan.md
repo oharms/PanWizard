@@ -69,7 +69,7 @@ Implement exactly what the plan says. No "while I'm here" refactoring.
 
 ### Rule 5: All 5 Runtimes (MANDATORY)
 When changing installer or core logic, verify all runtime targets:
-- Claude, Codex, Gemini, OpenCode, GitHub
+- Claude, Codex, Gemini, OpenCode, GitHub, Pi
 
 ### Rule 6: Verify Install (MANDATORY)
 After changes to installer or shipped files:
@@ -110,7 +110,7 @@ All tests must pass. If not, fix before proceeding.
 ### Stage 5: Install Check
 ```powershell
 cd C:\Project\pantesting
-Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.pi, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
 node d:\PanWizard\bin\install.js --all --local
 ```
 Verify installed files are correct.

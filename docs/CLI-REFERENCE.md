@@ -210,7 +210,7 @@ The dispatcher (`pan-tools.cjs`) routes commands to the core modules:
 | `distill.cjs` | AI code-bloat optimizer (multi-pass pipeline): `distill scan/analyze/report`. Cross-session memory at `.planning/memory/distill-patterns.md`. |
 | `doc-lint.cjs` | Markdown frontmatter + structure linter: `doc-lint <dir>`, `doc-lint schema-check`, `doc-lint counts <dir>`, `doc-lint flags`. |
 | `experiment.cjs` | Self-improvement loop scaffolding: `experiment new/list/manifest/harvest/prune`. |
-| `runner.cjs` | External agent runner: `experiment run/status/stop`. Spawns Claude/Codex/Gemini/OpenCode via `spawnSync`. |
+| `runner.cjs` | External agent runner: `experiment run/status/stop`. Spawns Claude/Codex/Gemini/OpenCode/Pi via `spawnSync`. |
 | `learn-lint.cjs` | Learnings-store integrity linter: `learn lint`. Checks L-001..L-007 (duplicate IDs, dangling cross-refs, empty source_experiments, PAN-internal terms in universal-scope rules, revision marker without `superseded_by`, universal-scope pattern citing an internal pattern id, a `cites` entry whose file or symbol is gone). |
 | `learn-index.cjs` | Learnings index + queries: `learn build-index` (writes `pan-wizard-core/learnings/index.json` with topic→agent-relevance map), `learn topics-for --agent <role> [--cue <text>]` (budget-aware topic selection per agent role; with a cue, topics are ranked by how well they match it, falling back to the role when nothing matches). Replaces "skim universal/" with targeted load. |
 | `squads.cjs` | **(ADR-0032)** Bot-army squad registry: `squad list`, `squad show <name>`. Role-scoped squads (`squad list` enumerates them), each carrying a model tier + an **advisory** access contract — the module's own header says it "modifies no agent and changes no execution path", so those labels are the contract the conductor is instructed to honour and the enforced grant stays each agent's `tools:` frontmatter. Registry only — drives `/pan:army` and `pan-conductor` campaign mode. |
@@ -1637,7 +1637,7 @@ pan-tools validate deployment [--raw]
 
 **Status values:** `clean` (all files match), `modified` (hash mismatch, or an MCP registration problem), `broken` (files missing, or the manifest cannot be read). **Exit code:** `0` whatever the `status` (gate on `status`); `1` only when no PAN install is found here (`{"error": "No PAN installations found in this directory"}`).
 
-**The `mcp` block** reports the registration for runtimes PAN registers (`claude`, `copilot`, `gemini`, `opencode`). It distinguishes five failures that used to be indistinguishable — all previously reported `clean`:
+**The `mcp` block** reports the registration for runtimes PAN registers (`claude`, `copilot`, `gemini`, `opencode`, `pi`). It distinguishes five failures that used to be indistinguishable — all previously reported `clean`:
 
 | `mcp.issues[0]` names | Meaning |
 |---|---|
@@ -2045,7 +2045,7 @@ pan-tools review scope 3 --raw    # the file paths, one per line
 
 The cross-family reviewer lane (program R4). Runs the phase review once more on another host's CLI, so a model from a different family checks the change. The run is read-only: the argv comes from `hosts.cjs` (`review`) and carries no write or auto-approve flag. The prompt holds the verdict contract, the plans' intent, the files in scope and the phase's diff.
 
-Off unless `workflow.cross_family_review` names a host (`claude`, `codex`, `copilot`, `gemini`, `opencode`); while it is off it returns `{enabled: false, reason: "lane_off"}` and runs nothing. `--host` overrides the configured host for one run. `--dry-run` prints `lane`, `host`, `family`, `bin`, `argv`, the prompt and `prompt_file` (when it would use one) and spawns nothing. `--reps N` (at most 10) runs it N times and reports each run's verdict, and `verdict` is the most common one.
+Off unless `workflow.cross_family_review` names a host (`claude`, `codex`, `copilot`, `gemini`, `opencode`, `pi`); while it is off it returns `{enabled: false, reason: "lane_off"}` and runs nothing. `--host` overrides the configured host for one run. `--dry-run` prints `lane`, `host`, `family`, `bin`, `argv`, the prompt and `prompt_file` (when it would use one) and spawns nothing. `--reps N` (at most 10) runs it N times and reports each run's verdict, and `verdict` is the most common one.
 
 On Windows a host binary that resolves to an `.exe` or `.com` is launched directly by its path; anything else (an npm `.cmd` shim) goes through cmd.exe, with each argument holding whitespace, a quote or a cmd operator quoted. A prompt passed as an argument goes through `cross-family-<host>-prompt.md` (the argument tells the host to read it) when it runs through cmd.exe or is too long for a command line.
 
@@ -2833,7 +2833,7 @@ pan-tools version --check         # … plus update: {state, latest, checked_at,
 pan-tools version --check --raw   # e.g. "3.31.0 (available, npm latest 3.32.0)"
 ```
 
-`--check` reads the result the update-check hook last cached (`<runtime home>/cache/pan-update-check.json`) and never touches the network, so it is instant and works offline. `state` is `available`, `current`, `ahead` (this core is newer than npm's latest, such as a prerelease or a source checkout), `offline` (the last check could not reach npm) or `unchecked` (no check has run yet). The cache comes from this install's runtime home (`~/.copilot` for a `.github` install, `~/.config/opencode` for `.opencode`), else the newest any runtime wrote.
+`--check` reads the result the update-check hook last cached (`<runtime home>/cache/pan-update-check.json`) and never touches the network, so it is instant and works offline. `state` is `available`, `current`, `ahead` (this core is newer than npm's latest, such as a prerelease or a source checkout), `offline` (the last check could not reach npm) or `unchecked` (no check has run yet). The cache comes from this install's runtime home (`~/.copilot` for a `.github` install, `~/.config/opencode` for `.opencode`, `~/.pi/agent` for `.pi`), else the newest any runtime wrote.
 
 ### `resolve-model <agent-type>`
 
@@ -2858,6 +2858,8 @@ pan-tools resolve-model pan-executor [--metadata '<json>'] [--attempt <n>] [--ra
 For unknown agents: `{ "model": "sonnet", "profile": "balanced", "strategy": "static", "effort": "medium", "unknown_agent": true }` — unknown agents get the mid tier regardless of profile (`sonnet` under Anthropic; the detected provider's mid-tier id otherwise), and effort still follows the profile and `effort_overrides`. Invalid `--metadata` JSON is ignored (static routing), not an error.
 
 **Under OpenCode:** the copy of PAN installed under `.opencode/` (or `~/.config/opencode/`) resolves provider-qualified ids — the provider, a slash, and the model's models.dev id, such as `openai/<model>` for an OpenAI tier (the table is `OPENCODE_MODELS` in `core.cjs`) — because OpenCode names every model `provider/model`. With `routing.provider` unset or `auto` (the default) and no `PAN_PROVIDER`, the provider is the one in OpenCode's own configured `model` (`opencode.json` at the project root, then `.opencode/opencode.json`) when it is `anthropic`, `openai` or `google`, and otherwise the runtime-directory detection's (`.opencode/` alone counts as OpenAI); the reasoning tier stays `inherit`.
+
+**Under Pi and oppi:** every tier resolves to `inherit`. Pi runs whatever provider you logged in to, so PAN's agents use the session's model; name another in `model_overrides` as `provider/model`.
 
 **`--raw` output:** Model name string (e.g., `inherit`, `sonnet`, `haiku`). `inherit` means "use the model the session was launched with" — PAN does not name a model here, so it never goes stale as the lineup moves.
 
@@ -4192,7 +4194,7 @@ pan-tools memory optimize --apply --keep 20
 
 ### `memory rebuild [--apply] [--only agents-md]`
 
-Regenerate PAN's *derived* tools-memory as an idempotent projection from source: the marker-fenced PAN section in `AGENTS.md` (read natively by Codex, OpenCode and Copilot CLI; Claude Code reads it through the `CLAUDE.md` bridge below; Gemini CLI through the `context.fileName` entry a Gemini install adds), written in the routing mode `instructions.routing` names (`off`, the default since 3.42.2: no table; `advisory`: a short table of which PAN command a plain request belongs to; `exclusive`: the table, and a line saying the project does that work only through PAN), PAN's block in `CLAUDE.md` (when a Claude install is visible: in the project, or a global one in the Claude user directory, which writes nothing into projects itself): the `@AGENTS.md` import and a `# Compact instructions` section that tells Claude Code's compaction summary what PAN work needs to resume. An older block holding only the import is brought up to date in place. It also patches state.md's position keys in place from the body; comments, quoting and keys PAN does not know are kept; a state.md with more than one front-matter block is reported as `action: "refused"` and left as it is. User content outside PAN's markers is never touched. Refuses to run inside the PAN source repository (`error: "source_repo"`, exit 1).
+Regenerate PAN's *derived* tools-memory as an idempotent projection from source: the marker-fenced PAN section in `AGENTS.md` (read natively by Codex, OpenCode, Copilot CLI and Pi; Claude Code reads it through the `CLAUDE.md` bridge below; Gemini CLI through the `context.fileName` entry a Gemini install adds), written in the routing mode `instructions.routing` names (`off`, the default since 3.42.2: no table; `advisory`: a short table of which PAN command a plain request belongs to; `exclusive`: the table, and a line saying the project does that work only through PAN), PAN's block in `CLAUDE.md` (when a Claude install is visible: in the project, or a global one in the Claude user directory, which writes nothing into projects itself): the `@AGENTS.md` import and a `# Compact instructions` section that tells Claude Code's compaction summary what PAN work needs to resume. An older block holding only the import is brought up to date in place. It also patches state.md's position keys in place from the body; comments, quoting and keys PAN does not know are kept; a state.md with more than one front-matter block is reported as `action: "refused"` and left as it is. User content outside PAN's markers is never touched. Refuses to run inside the PAN source repository (`error: "source_repo"`, exit 1).
 
 Dry-run by default; pass `--apply` to write. A second run changes nothing. `--only agents-md` rebuilds `AGENTS.md` and the bridge and leaves state.md alone (what `/pan:new-project` and `/pan:settings` run); any other `--only` value is refused with `error: "bad_only"`. A PAN section the project edited is kept and reported as `action: "kept_edited"`.
 
@@ -4618,7 +4620,7 @@ Print the experiment's `experiment.json` manifest.
 
 ### `experiment run <slug> [--root <dir>] [--prompt <text>] [--timeout <seconds>]`
 
-Spawn the runtime adapter against the experiment via `spawnSync`, observe via `run-state.json`, return final status. Adapters live in `runner.cjs#RUNTIME_RUNNERS` — claude/codex/gemini/opencode supported, copilot is null. Default prompt: `/pan:new-project --auto @.planning/idea.md`. `--timeout` is in seconds; default 3600 (60 min). `--runtime-override <bin>:<arg1>,<arg2>` replaces the runtime binary and its arguments, for tests. Exits 0 only when `status` is `done`; a run that failed, timed out, stopped `incomplete` or could not start exits 1.
+Spawn the runtime adapter against the experiment via `spawnSync`, observe via `run-state.json`, return final status. Adapters live in `runner.cjs#RUNTIME_RUNNERS` — claude/codex/gemini/opencode/pi supported, copilot is null. Default prompt: `/pan:new-project --auto @.planning/idea.md`. `--timeout` is in seconds; default 3600 (60 min). `--runtime-override <bin>:<arg1>,<arg2>` replaces the runtime binary and its arguments, for tests. Exits 0 only when `status` is `done`; a run that failed, timed out, stopped `incomplete` or could not start exits 1.
 
 **Incomplete-run detection:** When `exit_code: 0` but `state.md` shows `status != completed`, the runner returns `stop_reason: "incomplete"` (not `success`). Distinguishes real milestone-done from premature exits.
 

@@ -49,7 +49,7 @@ Read, don't recall:
 
 | Source | Why |
 |---|---|
-| `CLAUDE.md` | Project rules: zero runtime deps, 5 runtimes, counts rule, never-install-here |
+| `CLAUDE.md` | Project rules: zero runtime deps, 6 runtimes, counts rule, never-install-here |
 | `docs/specs/market-ideas-ledger.md` | **The dedupe record.** Is the concept already an `MI-nnn` row? SKIP / DECLINED rows reopen only on a *new fact*; WATCH rows name a trigger — did this material fire it? |
 | `docs/specs/investigations/README.md` + `features/` | Earlier write-ups — update, don't duplicate |
 | `docs/decisions/ADR-*.md` (titles via `ls`; open the ones the item touches) | A proposal that contradicts an accepted ADR is SKIP (cite it) unless the material is a new fact against the ADR's stated reason |
@@ -148,7 +148,7 @@ never a migration>
 |---|---|
 | Core module (`pan-wizard-core/bin/lib/`) | … |
 | Dispatcher (`pan-tools.cjs`) | the `case` arm; unknown-subcommand error arm |
-| Installer / per-runtime (`bin/install-lib.cjs`) | what each of the five runtimes gets, or "none" |
+| Installer / per-runtime (`bin/install-lib.cjs`) | what each of the six runtimes gets, or "none" |
 | Commands / agents / workflows (markdown) | … |
 | Hooks / MCP | … |
 | Tests | unit + scenario, each shown to FAIL on the pre-change tree; `node scripts/test-surface.cjs --write` to refresh `surface.json`; the dispatcher-arms contract and coverage gate see the new arm |

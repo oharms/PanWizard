@@ -217,7 +217,7 @@ function referencePattern(row) {
       return new RegExp(`(?:['"\`]|\\s)${esc(row.flag)}(?:['"\`]|\\s|=)`);
     case 'hook': {
       const rt = esc(row.runtime);
-      const dir = { claude: '\\.claude', codex: '\\.codex', gemini: '\\.gemini', copilot: '\\.github', opencode: '\\.opencode' }[row.runtime] || rt;
+      const dir = { claude: '\\.claude', codex: '\\.codex', gemini: '\\.gemini', copilot: '\\.github', opencode: '\\.opencode', pi: '\\.pi' }[row.runtime] || rt;
       return { all: [new RegExp(esc(row.hook.replace(/\.js$/, ''))), new RegExp(`${dir}\\b|--${rt}\\b|['"\`]${rt}['"\`]`)] };
     }
     case 'mcp':
@@ -316,7 +316,7 @@ function readJson(p) { return JSON.parse(fs.readFileSync(p, 'utf8')); }
 const LIVENESS_ALLOWLIST_REL = path.join('tests', 'fixtures', 'liveness-allowlist.json');
 const PROMPT_DIRS = Object.freeze(['commands/pan', 'agents', 'pan-wizard-core/workflows', 'pan-wizard-core/references', 'pan-wizard-core/templates']);
 const NATIVE_WORKFLOW_SOURCES = Object.freeze(['bin/install-lib.cjs']);
-const READER_DIRS = Object.freeze(['pan-wizard-core/bin', 'pan-wizard-core/mcp', 'pan-wizard-core/opencode', 'hooks', 'bin']);
+const READER_DIRS = Object.freeze(['pan-wizard-core/bin', 'pan-wizard-core/mcp', 'pan-wizard-core/opencode', 'pan-wizard-core/pi', 'hooks', 'bin']);
 const SCENARIO_DIR = 'harness/scenarios';
 
 /** Every file under rel (recursively) whose name matches re, as posix paths; skips dist/ and node_modules/. */

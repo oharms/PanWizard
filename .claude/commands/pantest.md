@@ -57,7 +57,7 @@ For each test file, check:
 - Are assertions meaningful? (not just `assert(true)`)
 - Do tests exercise real behavior?
 - Are edge cases covered?
-- Do tests handle all 5 runtimes?
+- Do tests handle all 6 runtimes?
 
 **Red flags:**
 - Tests that always pass regardless of implementation
@@ -69,7 +69,7 @@ Identify untested code paths:
 - Functions in `install-lib.cjs` without corresponding test cases
 - Core modules in `pan-wizard-core/bin/lib/` without tests
 - Installer flags without test coverage
-- Runtime-specific code paths not tested for all 5 runtimes
+- Runtime-specific code paths not tested for all 6 runtimes
 
 ### Phase 4: Fix Issues
 For any test quality issues found:
@@ -142,4 +142,4 @@ describe('moduleName', () => {
 - Tests use OS temp directories (safe to run from source repo)
 - NEVER run installer in source repo during tests
 - Assert specific values, not just truthiness
-- Test all 5 runtime paths when relevant
+- Test all 6 runtime paths when relevant

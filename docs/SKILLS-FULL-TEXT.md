@@ -372,7 +372,7 @@ GOOD: "Assumption: The project uses Express for routing — Evidence: require('e
 name: pan:autodev
 group: Phase Lifecycle
 description: Run the roadmap unattended — a deterministic loop that plans, executes, verifies and completes phase after phase, each step in a fresh host session, and stops in code
-argument-hint: "[run | resume | status | report | replay] [--host claude|codex|gemini|opencode] [--max-usd N] [--max-usd-day N] [--max-turns N] [--worktrees] [--quality] [--ci [local] [--ci-rounds N] [--ci-push] [--ci-base B]] [--run <id>]"
+argument-hint: "[run | resume | status | report | replay] [--host claude|codex|gemini|opencode|pi] [--max-usd N] [--max-usd-day N] [--max-turns N] [--worktrees] [--quality] [--ci [local] [--ci-rounds N] [--ci-push] [--ci-base B]] [--run <id>]"
 allowed-tools:
   - Read
   - Bash
@@ -451,7 +451,7 @@ A failed session is classified before anything else happens: a compile or assert
 
 ---
 
-### /pan:cost (164 lines)
+### /pan:cost (165 lines)
 
 ````markdown
 ---
@@ -599,7 +599,7 @@ When a record has neither a known model nor a known tier, its cost is `null` and
 
 <instrumentation_note>
 
-Token records are written by any caller that knows its usage — typically the host runtime or a wrapper. PAN ships the log format, this aggregator, and the `pan-cost-logger` capture hook, which the installer registers on Claude Code, Codex and Copilot CLI. Elsewhere, records can be appended manually via `pan-tools cost append` or by external scripts reading the provider API.
+Token records are written by any caller that knows its usage — typically the host runtime or a wrapper. PAN ships the log format, this aggregator, and the `pan-cost-logger` capture hook, which the installer registers on Claude Code, Codex and Copilot CLI and PAN's extension runs on Pi. Elsewhere, records can be appended manually via `pan-tools cost append` or by external scripts reading the provider API.
 
 If `.planning/metrics/tokens.jsonl` is empty, `/pan:cost` returns zero totals — the feature is inert, not broken.
 
@@ -614,6 +614,7 @@ If `.planning/metrics/tokens.jsonl` is empty, `/pan:cost` returns zero totals �
 | Gemini | Full aggregator; PAN registers no cost hook on Gemini CLI (no subagent-completion event), so records come from `pan-tools cost append` or an external script |
 | Codex | Full — `pan-cost-logger` registered on `SubagentStop` in `.codex/hooks.json` |
 | Copilot CLI | Full aggregator; `pan-cost-logger` registered on `subagentStop` in `.github/hooks/pan.json` (token counts depend on what the payload carries) |
+| Pi, oppi | Full — PAN's extension runs `pan-cost-logger` after every agent |
 
 The aggregator is runtime-agnostic. What varies across runtimes is how records *get into* `tokens.jsonl` in the first place.
 
@@ -1257,7 +1258,7 @@ Scaffold a new experiment folder. Creates:
 ├── .planning/
 │   ├── idea.md              ← copied from --idea path
 │   └── experiment.json      ← manifest (slug, runtime, created_at, etc.)
-└── .claude/ (or .codex/, .gemini/, .opencode/, .github/)   ← PAN install for chosen runtime — only when pan-tools runs from a source checkout (beside `bin/install.js`); the installed copy skips it and records `installer_skipped` in experiment.json
+└── .claude/ (or .codex/, .gemini/, .opencode/, .github/, .pi/)   ← PAN install for chosen runtime — only when pan-tools runs from a source checkout (beside `bin/install.js`); the installed copy skips it and records `installer_skipped` in experiment.json
 ```
 
 **Flags:**
@@ -1265,7 +1266,7 @@ Scaffold a new experiment folder. Creates:
 | Flag | Default | Purpose |
 |------|---------|---------|
 | `--idea <path>` | required | Path to the idea.md doc; copied into the experiment |
-| `--runtime <r>` | `claude` | Which AI coding runtime to install: claude / codex / gemini / opencode / copilot |
+| `--runtime <r>` | `claude` | Which AI coding runtime to install: claude / codex / gemini / opencode / copilot / pi |
 | `--root <path>` | `~/pan-experiments/` | Override the experiment root directory |
 | `--budget <pts>` | none | Optional budget cap, saved to the manifest (the runner does not enforce it) |
 | `--skip-installer` | `false` | Don't run the PAN installer (dev-only) |
@@ -1308,12 +1309,12 @@ Spawn the external AI runtime against the experiment folder. **Synchronous** —
 | Flag | Default | Purpose |
 |------|---------|---------|
 | `--timeout <sec>` | `3600` (60 min) | Hard timeout in seconds; runner sends SIGTERM at deadline |
-| `--prompt <text>` | `/pan:new-project --auto @.planning/idea.md` — the Claude Code / Gemini form; pass the runtime's own for Codex (`$pan-new-project …`) or OpenCode (`/pan-new-project …`) | Prompt passed to the external runtime |
+| `--prompt <text>` | `/pan:new-project --auto @.planning/idea.md` — the Claude Code / Gemini form; pass the runtime's own for Codex (`$pan-new-project …`) or OpenCode and Pi (`/pan-new-project …`) | Prompt passed to the external runtime |
 | `--root <path>` | `~/pan-experiments/` | Override the experiment root |
 
 **Returns:** `{ experiment_id, status: "done"\|"incomplete"\|"failed", stop_reason: "success"\|"incomplete"\|"error"\|"timeout", exit_code, elapsed_ms, started_at, ended_at }` — `incomplete` is an exit 0 whose state.md does not show the milestone completed. Run-state is also persisted to `<experiment>/.planning/run-state.json`.
 
-**Runtime support:** claude / codex / gemini / opencode (via `RUNTIME_RUNNERS` adapter map in `runner.cjs`). GitHub Copilot CLI is **unsupported** for the `run` subcommand — the runner has no Copilot adapter yet (`copilot -p` does run a prompt headless). Copilot users can still scaffold and harvest manually.
+**Runtime support:** claude / codex / gemini / opencode / pi (via `RUNTIME_RUNNERS` adapter map in `runner.cjs`). GitHub Copilot CLI is **unsupported** for the `run` subcommand — the runner has no Copilot adapter yet (`copilot -p` does run a prompt headless). Copilot users can still scaffold and harvest manually.
 
 **Billing note (Claude runtime):** headless `claude -p` runs bill against the **Claude Agent SDK credit pool** — a monthly allotment separate from your interactive subscription limits (Anthropic split the two effective June 15, 2026). Experiment runs do not consume interactive-session quota, but heavy experimentation can exhaust the SDK pool independently. Note: the CLI `experiment run` does not capture a metrics envelope — the `billing_pool: "agent_sdk"` tagging is produced only via the runner module's capture-metrics API, not from the command line, so CLI run-state has no `metrics` key to reconcile against.
 
@@ -1432,7 +1433,7 @@ pan-tools experiment manifest md-lint
 
 ## Runtime support
 
-Works in all 5 runtimes (Claude / Codex / Gemini / OpenCode / Copilot). The W2 external runner (subprocess invocation of the external session) supports Claude / Codex / Gemini / OpenCode; GitHub Copilot CLI has no runner adapter yet and is opt-out for the `run` subcommand.
+Works in all 6 runtimes (Claude / Codex / Gemini / OpenCode / Copilot / Pi). The W2 external runner (subprocess invocation of the external session) supports Claude / Codex / Gemini / OpenCode / Pi; GitHub Copilot CLI has no runner adapter yet and is opt-out for the `run` subcommand.
 ````
 
 
@@ -1527,7 +1528,7 @@ Run purpose-driven improvement campaigns with a single command. The auto-runner 
 This command runs improvement campaigns on the **host project's source code** — not on PAN Wizard's own infrastructure.
 
 **Exclude these directories from scanning and execution:**
-- `.claude/`, `.codex/`, `.gemini/`, `.opencode/`, `.agents/`, and the Copilot runtime paths PAN installs into under `.github/` (`agents/`, `skills/`, `hooks/`, `copilot/`, `pan-wizard-core/`, `pan-local-patches/`, `mcp.json`, `package.json`, `pan-file-manifest.json`) — PAN runtime directories
+- `.claude/`, `.codex/`, `.gemini/`, `.opencode/`, `.pi/`, `.agents/`, and the Copilot runtime paths PAN installs into under `.github/` (`agents/`, `skills/`, `hooks/`, `copilot/`, `pan-wizard-core/`, `pan-local-patches/`, `mcp.json`, `package.json`, `pan-file-manifest.json`) — PAN runtime directories
 - Any `pan-wizard-core/`, `pan-tools`, agent `.md`, or command `.md` files within PAN runtime directories
 
 **These directories are PAN's own tooling installed into the project.** Do not scan PAN files for TODOs, do not report PAN files as lacking coverage, do not modify PAN agents/commands/core as part of a campaign. If a scan finding or batch item targets a PAN infrastructure file — DROP IT.
@@ -2259,7 +2260,7 @@ Research, design, and specify a new feature with strategic analysis. $ARGUMENTS
 This command investigates and designs features for the **host project** — NOT for PAN Wizard itself.
 
 **NEVER investigate, design for, or reference these PAN infrastructure directories as part of the project:**
-- `.claude/`, `.codex/`, `.gemini/`, `.opencode/`, `.agents/`, and the Copilot runtime paths PAN installs into under `.github/` (`agents/`, `skills/`, `hooks/`, `copilot/`, `pan-wizard-core/`, `pan-local-patches/`, `mcp.json`, `package.json`, `pan-file-manifest.json`) — PAN runtime directories
+- `.claude/`, `.codex/`, `.gemini/`, `.opencode/`, `.pi/`, `.agents/`, and the Copilot runtime paths PAN installs into under `.github/` (`agents/`, `skills/`, `hooks/`, `copilot/`, `pan-wizard-core/`, `pan-local-patches/`, `mcp.json`, `package.json`, `pan-file-manifest.json`) — PAN runtime directories
 - `.planning/` — PAN planning state (read for context, but don't treat as project source code)
 - Any `pan-wizard-core/`, `pan-tools`, agent `.md`, or command `.md` files within those directories
 
@@ -3686,7 +3687,7 @@ Display the reference content directly — no additions or modifications.
 
 ---
 
-### /pan:hud (89 lines)
+### /pan:hud (90 lines)
 
 ````markdown
 ---
@@ -3774,8 +3775,9 @@ Panels render only when they have data — a plain (non-army) project still gets
 | Gemini | Full |
 | Codex | Full |
 | Copilot CLI | Full |
+| Pi, oppi | Full |
 
-The aggregator and renderer are pure, zero-dependency, runtime-agnostic CommonJS — the dashboard is identical across all five runtimes. `--open` depends on the host OS having a default browser opener.
+The aggregator and renderer are pure, zero-dependency, runtime-agnostic CommonJS — the dashboard is identical across all six runtimes. `--open` depends on the host OS having a default browser opener.
 
 </runtime_compatibility>
 ````
@@ -3844,7 +3846,7 @@ If any `version-alignment` findings exist, list the outdated runtimes and show t
 
 ```
 Re-run the installer from the project root to align all runtimes:
-  npx pan-wizard@latest --claude --codex --gemini --opencode --copilot --local
+  npx pan-wizard@latest --claude --codex --gemini --opencode --copilot --pi --local
 (use the flags matching the runtimes reported in installs[])
 ```
 
@@ -3927,7 +3929,7 @@ Preserve all validation gates (argument parsing, phase verification, decimal cal
 
 ---
 
-### /pan:knowledge (128 lines)
+### /pan:knowledge (129 lines)
 
 ````markdown
 ---
@@ -4042,6 +4044,7 @@ The agent should NEVER fabricate citations. The retrieval layer's `sources` list
 | Gemini | Full | Full | Full |
 | Codex | Full | Full | Full |
 | Copilot | Full | Full | Full |
+| Pi, oppi | Full | Full | Full |
 
 The data layer (retrieval, session state, playbook clustering) is pure Node.js and runtime-agnostic. Only answer synthesis quality varies with model capability.
 
@@ -5331,7 +5334,7 @@ Preserve all workflow gates (validation, research, planning, verification loop, 
 
 ---
 
-### /pan:preview (113 lines)
+### /pan:preview (114 lines)
 
 ````markdown
 ---
@@ -5443,6 +5446,7 @@ The command returns the path to the generated preview document. Never paste the 
 | Gemini CLI | Full | Data-layer + simple report | Full |
 | Codex CLI | Full | Data-layer + simple report | Full |
 | Copilot CLI | Full | Data-layer + simple report | Full |
+| Pi, oppi | Full | Data-layer + simple report | Full |
 
 The data layer (`pan-tools preview …`) works identically on all runtimes. What varies is the quality of the agent's synthesis — a thinking-capable Opus-class model catches subtler risks than smaller ones.
 
@@ -5821,7 +5825,7 @@ Present findings in a structured, actionable format.
 
 ---
 
-### /pan:review-deep (132 lines)
+### /pan:review-deep (133 lines)
 
 ````markdown
 ---
@@ -5946,6 +5950,7 @@ Verdict is driven by the highest-severity finding across all three sources. Meta
 | Gemini | Same | Same | Full |
 | Codex | Native — `effort:` becomes the agent TOML's `model_reasoning_effort` | Same | Full |
 | Copilot | Prose "think step-by-step" preamble, as on OpenCode | Same | Full |
+| Pi, oppi | The same preamble; the agent also runs at the session's thinking level | Same | Full |
 
 The merger CLI (`pan-tools review-deep merge`) is pure Node.js and works identically across runtimes. Only the *quality* of the hardener and meta-reviewer outputs varies with model capability.
 
@@ -6270,7 +6275,7 @@ Preserve all workflow gates (the test-suite gate, the truth/artifact/wiring chec
 
 ---
 
-### /pan:what-if (145 lines)
+### /pan:what-if (146 lines)
 
 ````markdown
 ---
@@ -6400,6 +6405,7 @@ The worktree dir and branch include a timestamp, so concurrent/repeat runs never
 | Gemini CLI | Partial — same caveat |
 | Codex CLI | Partial — same caveat |
 | Copilot CLI | Partial — same caveat |
+| Pi, oppi | Partial — agents run through the `Task` tool of PAN's extension; not yet proven in a full run |
 
 The worktree and report layers are pure Node.js + git and work everywhere git is available. The agent orchestration varies by runtime's task-spawning capabilities. On any runtime that can't spawn an agent, the user can manually explore in the worktree and run `pan-tools whatif report` with a handwritten comparison JSON.
 
@@ -6429,7 +6435,7 @@ These exist only in the PAN source repository and are NOT shipped to end users.
 
 ---
 
-### /audit-deployment (385 lines)
+### /audit-deployment (387 lines)
 
 ````markdown
 ---
@@ -6480,12 +6486,13 @@ Do not speculate about file contents based on filenames alone.
 <step name="installation_audit">
 **Phase 1 — Installation Integrity Audit**
 
-Check the PAN Wizard installation artifacts in the target directory. Determine which runtime was used (Claude, Gemini, OpenCode, Codex, Copilot) by checking for config directories:
+Check the PAN Wizard installation artifacts in the target directory. Determine which runtime was used (Claude, Gemini, OpenCode, Codex, Copilot, Pi) by checking for config directories:
 
 ```
 Claude:   <target>/.claude/
 Gemini:   <target>/.gemini/
 OpenCode: <target>/.opencode/
+Pi, oppi: <target>/.pi/
 Codex:    <target>/.codex/
 Copilot:  <target>/.github/ (local install) or ~/.copilot/ (global)
 ```
@@ -6511,6 +6518,7 @@ For the detected runtime config directory (CONFIG_DIR), audit ALL of the followi
 **1.4 Commands**
 - For Claude/Gemini: `CONFIG_DIR/commands/pan/` — every manifest-listed command file present (a `--unified-skills` install has none: check `./.agents/skills/pan-*/SKILL.md`, and for Claude also `CONFIG_DIR/skills/pan-*/SKILL.md`)
 - For OpenCode: `CONFIG_DIR/commands/` — every manifest-listed `pan-*.md` present (flat, one file per command)
+- For Pi: `CONFIG_DIR/prompts/` — every manifest-listed `pan-*.md` present, and `CONFIG_DIR/extensions/pan-wizard.js`
 - For Copilot: `CONFIG_DIR/skills/pan-*/SKILL.md` — every manifest-listed skill directory present
 - For Codex: the SHARED skills tree, not `CONFIG_DIR` — `./.agents/skills/pan-*/SKILL.md` for a local
   install, `~/.agents/skills/pan-*/SKILL.md` for a global one. Codex has no `skills/` of its own; if you
@@ -6822,7 +6830,7 @@ If repairs were performed:
 
 ---
 
-### /auditai (92 lines)
+### /auditai (93 lines)
 
 ````markdown
 # /auditai - Deep Feature Audit
@@ -6881,11 +6889,12 @@ node --test tests/<relevant>.test.cjs
 ```
 
 ### 2.4 Runtime Coverage Check
-Does the feature work for all 5 runtimes?
+Does the feature work for all 6 runtimes?
 - Claude (.claude/)
 - Codex (.codex/)
 - Gemini (.gemini/)
 - OpenCode (.opencode/)
+- Pi, oppi (.pi/)
 - GitHub (.github/)
 
 ### 2.5 Install Verification
@@ -6978,7 +6987,7 @@ npm test
 
 ---
 
-### /check-platform (59 lines)
+### /check-platform (60 lines)
 
 ````markdown
 # /check-platform - Cross-Platform Verification
@@ -7009,7 +7018,7 @@ This is the PAN Wizard SOURCE REPOSITORY. Installation testing goes to `C:\Proje
    npm run test:scenarios
    ```
 
-4. **Verify all 5 runtimes** install correctly:
+4. **Verify all 6 runtimes** install correctly:
    ```powershell
    cd C:\Project\pantesting
    node d:\PanWizard\bin\install.js --claude --local
@@ -7027,6 +7036,7 @@ This is the PAN Wizard SOURCE REPOSITORY. Installation testing goes to `C:\Proje
 | Codex | `.codex/` | `.agents/skills/pan-*/` at the project root (not under `.codex/`) | `agents/` (`.toml`) |
 | Gemini | `.gemini/` | `commands/pan/` (`.toml`) | `agents/` |
 | OpenCode | `.opencode/` | `commands/` (flat `pan-*.md`) | `agents/` |
+| Pi, oppi | `.pi/` | `prompts/` (flat `pan-*.md`) | `agents/` |
 | Copilot | `.github/` | `skills/pan-*/` | `agents/` (`.agent.md`) |
 
 6. **Report** any platform-specific issues found.
@@ -7109,11 +7119,11 @@ Installation verification goes to `C:\Project\pantesting`.
 
 ## --install: Installer Verification
 
-Verify all 5 runtimes install correctly:
+Verify all 6 runtimes install correctly:
 
 ```powershell
 # Clean slate
-Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.pi, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
 
 # Install each runtime
 cd C:\Project\pantesting
@@ -7125,7 +7135,7 @@ node d:\PanWizard\bin\install.js --copilot --local
 ```
 
 Verify each installed correctly:
-- Commands present: `commands/pan/` for Claude (`.md`) and Gemini (`.toml`), flat `commands/pan-*.md` for OpenCode, `skills/pan-*/` for Copilot, and `.agents/skills/pan-*/` at the project root for Codex
+- Commands present: `commands/pan/` for Claude (`.md`) and Gemini (`.toml`), flat `commands/pan-*.md` for OpenCode, `prompts/pan-*.md` for Pi, `skills/pan-*/` for Copilot, and `.agents/skills/pan-*/` at the project root for Codex
 - Agents present in `agents/` (Codex writes `.toml`, Copilot `.agent.md`)
 - Core modules present (`pan-wizard-core/bin/`)
 - Hooks present in `hooks/` for every runtime except OpenCode, which gets `plugins/pan-wizard.js` instead
@@ -7142,7 +7152,7 @@ Runs `--verify` (tests) then `--install` (end-to-end).
 ## Never Do
 
 - Report "VERIFIED" without running tests or checking actual behavior
-- Skip installer verification (all 5 runtimes must be checked)
+- Skip installer verification (all 6 runtimes must be checked)
 - Change test expectations to match broken behavior
 - Trust documentation claims without execution evidence
 ````
@@ -7306,7 +7316,7 @@ CHANGELOG.md     ← historical record (frozen-in-time, never update past entrie
 - [ ] **No other doc embeds a count.** If you find a numeric count in README.md, docs/*.md, or comments, **delete the number** (replace with qualitative phrasing like "specialized agents", "extensive command set", "the shipped commands"). Do NOT chase the drift across files.
 
 **Stable identities are still allowed** in any doc:
-- "5 target runtimes" (claude/codex/gemini/opencode/copilot — fundamental design, doesn't drift)
+- "6 target runtimes" (claude/codex/gemini/opencode/copilot/pi — fundamental design, doesn't drift)
 - The hooks named individually (check-update / context-monitor / statusline / cost-logger / trace-logger / stop-guard / state-reinject) — names only; the hook count lives in CLAUDE.md's counts table
 - Specific file paths (e.g., `bin/install.js`, `agents/pan-planner.md`)
 - Architecture layer numbers ("Layer 1", "Layer 2") — these are labels, not counts
@@ -7330,7 +7340,7 @@ CHANGELOG.md     ← historical record (frozen-in-time, never update past entrie
 ### 4. Cross-Document Consistency
 - [ ] Version number: package.json and CHANGELOG.md's latest release heading agree (CLAUDE.md and README.md carry none)
 - [ ] Counts appear ONLY in CLAUDE.md — any drift-prone count in another doc is a violation (delete it, don't sync it)
-- [ ] Runtime list (5 runtimes) consistent across: CLAUDE.md, README.md, USER-GUIDE.md, install.js
+- [ ] Runtime list (6 runtimes) consistent across: CLAUDE.md, README.md, USER-GUIDE.md, install.js
 - [ ] Installer flag names consistent between install.js's arg parser and README.md's install section; `pan-tools` flag names between pan-tools.cjs and CLI-REFERENCE.md
 
 ### 5. Structural Validity
@@ -7347,7 +7357,7 @@ When auditing docs that claim features are "implemented", "supported", "availabl
 - [ ] Verify exported functions are actually called somewhere
 - [ ] Verify workflow steps reference real tools/commands
 - [ ] If a non-CLAUDE.md doc has a count claim ("42 commands"), **delete the number** — counts only live in CLAUDE.md (see section 1).
-- [ ] If claim says "supports 5 runtimes" — verify all 5 install paths exist in install.js (5 runtimes is a stable identity, not a drift-prone count)
+- [ ] If claim says "supports 6 runtimes" — verify all 6 install paths exist in install.js (6 runtimes is a stable identity, not a drift-prone count)
 
 **Key documents with substance claims:**
 - `README.md` — Feature list, install instructions, runtime support
@@ -7360,7 +7370,7 @@ The most important check: does the document's **prose actually describe what the
 
 **What to verify:**
 - [ ] **Architecture descriptions match code** — if doc says "16 core CJS modules", count them
-- [ ] **Installer behavior claims** — if doc says "--all installs 5 runtimes", read the install code
+- [ ] **Installer behavior claims** — if doc says "--all installs 6 runtimes", read the install code
 - [ ] **Hook behavior descriptions** — if doc says hooks fire on SessionStart, verify in `HOOK_EVENT_MAP` (bin/install-lib.cjs), which sets each runtime's hook events
 - [ ] **Command descriptions** — spot-check 5 command docs against their actual implementations
 - [ ] **Agent tool access claims** — if AGENTS.md says pan-reviewer has "Read, Grep, Glob, Bash", verify the agent markdown
@@ -7438,7 +7448,7 @@ For each target document, verify prose descriptions match the code:
 
 1. **Extract verifiable claims** — scan for:
    - Architecture statements ("16 core modules", "3-layer architecture")
-   - Runtime support claims ("5 AI coding tool runtimes")
+   - Runtime support claims ("6 AI coding tool runtimes")
    - Feature descriptions ("manifest-based tracking", "pure functions in install-lib.cjs")
    - Configuration references (config keys, defaults, flags)
    - Command/subcommand listings
@@ -7732,7 +7742,7 @@ Implement exactly what the plan says. No "while I'm here" refactoring.
 
 ### Rule 5: All 5 Runtimes (MANDATORY)
 When changing installer or core logic, verify all runtime targets:
-- Claude, Codex, Gemini, OpenCode, GitHub
+- Claude, Codex, Gemini, OpenCode, GitHub, Pi
 
 ### Rule 6: Verify Install (MANDATORY)
 After changes to installer or shipped files:
@@ -7773,7 +7783,7 @@ All tests must pass. If not, fix before proceeding.
 ### Stage 5: Install Check
 ```powershell
 cd C:\Project\pantesting
-Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.pi, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
 node d:\PanWizard\bin\install.js --all --local
 ```
 Verify installed files are correct.
@@ -7794,7 +7804,7 @@ Report: items completed, tests passing, version.
 
 ---
 
-### /featureAI (149 lines)
+### /featureAI (151 lines)
 
 ````markdown
 # /featureAI - Feature Investigation, Design & Specification
@@ -7804,7 +7814,7 @@ Research, design, and specify a new PAN Wizard feature: $ARGUMENTS
 ## ⛔ Self-Protection Gate
 
 This is the PAN Wizard SOURCE REPOSITORY. Feature design work happens here.
-The feature must work across all 5 runtimes (claude, codex, gemini, opencode, copilot).
+The feature must work across all 6 runtimes (claude, codex, gemini, opencode, copilot, pi).
 
 ---
 
@@ -7829,7 +7839,7 @@ One paragraph: What user pain does this address? Why now?
 
 ### 0.3 Success Criteria (Measurable)
 ```
-SC-1: [Feature works for all 5 runtimes]
+SC-1: [Feature works for all 6 runtimes]
 SC-2: [Unit tests cover happy path + edge cases]
 SC-3: [Installer handles the feature correctly]
 SC-4: [Documentation updated]
@@ -7874,6 +7884,7 @@ Check if the feature needs runtime-specific handling:
 - Codex: `.codex/` directory structure
 - Gemini CLI: `.gemini/` directory structure
 - OpenCode: `.opencode/` directory structure
+- Pi, oppi: `.pi/` directory structure
 - GitHub Copilot: `.github/` directory structure
 
 ---
@@ -7934,6 +7945,7 @@ Produce a ready-to-implement spec:
 | Codex | ✅ | ... |
 | Gemini | ✅ | ... |
 | OpenCode | ✅ | ... |
+| Pi, oppi | ✅ | ... |
 | GitHub | ✅ | ... |
 ```
 
@@ -7944,7 +7956,7 @@ Produce a ready-to-implement spec:
 | Risk | Impact | Mitigation |
 |------|--------|------------|
 | Breaks existing installs | High | Backward compat tests |
-| Runtime-specific edge case | Medium | Test all 5 runtimes |
+| Runtime-specific edge case | Medium | Test all 6 runtimes |
 | Performance regression | Low | Benchmark installer time |
 ````
 
@@ -8005,7 +8017,7 @@ Read, don't recall:
 
 | Source | Why |
 |---|---|
-| `CLAUDE.md` | Project rules: zero runtime deps, 5 runtimes, counts rule, never-install-here |
+| `CLAUDE.md` | Project rules: zero runtime deps, 6 runtimes, counts rule, never-install-here |
 | `docs/specs/market-ideas-ledger.md` | **The dedupe record.** Is the concept already an `MI-nnn` row? SKIP / DECLINED rows reopen only on a *new fact*; WATCH rows name a trigger — did this material fire it? |
 | `docs/specs/investigations/README.md` + `features/` | Earlier write-ups — update, don't duplicate |
 | `docs/decisions/ADR-*.md` (titles via `ls`; open the ones the item touches) | A proposal that contradicts an accepted ADR is SKIP (cite it) unless the material is a new fact against the ADR's stated reason |
@@ -8104,7 +8116,7 @@ never a migration>
 |---|---|
 | Core module (`pan-wizard-core/bin/lib/`) | … |
 | Dispatcher (`pan-tools.cjs`) | the `case` arm; unknown-subcommand error arm |
-| Installer / per-runtime (`bin/install-lib.cjs`) | what each of the five runtimes gets, or "none" |
+| Installer / per-runtime (`bin/install-lib.cjs`) | what each of the six runtimes gets, or "none" |
 | Commands / agents / workflows (markdown) | … |
 | Hooks / MCP | … |
 | Tests | unit + scenario, each shown to FAIL on the pre-change tree; `node scripts/test-surface.cjs --write` to refresh `surface.json`; the dispatcher-arms contract and coverage gate see the new arm |
@@ -8344,7 +8356,7 @@ Merge the three scout tables, dedupe by concept (doctrine 2), then for **each** 
    grep -rilE "<kw1>|<kw2>" commands/pan agents pan-wizard-core/workflows pan-wizard-core/bin/lib pan-wizard-core/mcp hooks bin/install-lib.cjs bin/install.js docs/decisions | head
    ```
    HAVE (shipped, cite) · PARTIAL (a weaker or Claude-only form, say which) · MISSING (no hit) · DECLINED (ADR / list entry).
-3. **Fit** — which pillar it serves or threatens (doctrine 4); portability (all five runtimes / Claude-only additive / not applicable).
+3. **Fit** — which pillar it serves or threatens (doctrine 4); portability (all six runtimes / Claude-only additive / not applicable).
 4. **Size** — XS 1 · S 2 · M 4 · L 10 · XL 20 points, and the **gate** that would prove it landed (a test, a harness scenario, a measurement).
 5. **Verdict** — **ADOPT** (take it as is) · **ADAPT** (take the primitive, drop the duplicate; or take the idea in PAN's idiom) · **WATCH** (not yet — record the trigger: a CLI on this machine, a spec leaving draft, a peer's feature stabilising, a live-check per ADR-0028) · **SKIP** (record the reason; a thesis conflict or a "What not to do" entry is a complete reason).
 
@@ -8481,7 +8493,7 @@ This is the PAN Wizard SOURCE REPOSITORY.
 ### Phase 1: Understand
 - Identify the feature scope
 - Find relevant files in `bin/`, `pan-wizard-core/`, `commands/`, `agents/`, `tests/`
-- Assess impact on all 5 runtimes
+- Assess impact on all 6 runtimes
 
 ### Phase 2: Plan
 ```
@@ -8509,7 +8521,7 @@ This is the PAN Wizard SOURCE REPOSITORY.
 - Write code following existing patterns
 - CommonJS for core modules (.cjs)
 - Pure functions in install-lib.cjs (no filesystem writes; the merge/strip helpers edit the object they are given)
-- Handle all 5 runtimes consistently
+- Handle all 6 runtimes consistently
 
 ### Phase 4: Test
 - Create comprehensive tests
@@ -8554,7 +8566,7 @@ node d:\PanWizard\bin\install.js --all --local
 
 - [ ] All existing tests pass (0 regressions)
 - [ ] New tests cover the change
-- [ ] All 5 runtimes handled (if applicable)
+- [ ] All 6 runtimes handled (if applicable)
 - [ ] No self-install artifacts created
 - [ ] Code follows existing patterns (CommonJS, pure functions)
 - [ ] Documentation updated if needed
@@ -8625,7 +8637,7 @@ For each test file, check:
 - Are assertions meaningful? (not just `assert(true)`)
 - Do tests exercise real behavior?
 - Are edge cases covered?
-- Do tests handle all 5 runtimes?
+- Do tests handle all 6 runtimes?
 
 **Red flags:**
 - Tests that always pass regardless of implementation
@@ -8637,7 +8649,7 @@ Identify untested code paths:
 - Functions in `install-lib.cjs` without corresponding test cases
 - Core modules in `pan-wizard-core/bin/lib/` without tests
 - Installer flags without test coverage
-- Runtime-specific code paths not tested for all 5 runtimes
+- Runtime-specific code paths not tested for all 6 runtimes
 
 ### Phase 4: Fix Issues
 For any test quality issues found:
@@ -8710,7 +8722,7 @@ describe('moduleName', () => {
 - Tests use OS temp directories (safe to run from source repo)
 - NEVER run installer in source repo during tests
 - Assert specific values, not just truthiness
-- Test all 5 runtime paths when relevant
+- Test all 6 runtime paths when relevant
 ````
 
 
@@ -8774,7 +8786,7 @@ description: Full reality check of PAN Wizard — claims vs code vs deployed ins
 
 # /reality-check — Product Reality & Market Check
 
-Answer one question with evidence: **where does PAN Wizard actually stand today** — against its own claims, against the five runtimes it targets, against its peers, and against what it costs to run. Then say what is missing, what comes next, and where it can be optimised. $ARGUMENTS
+Answer one question with evidence: **where does PAN Wizard actually stand today** — against its own claims, against the six runtimes it targets, against its peers, and against what it costs to run. Then say what is missing, what comes next, and where it can be optimised. $ARGUMENTS
 
 This skill is the repeatable form of the reviews that produced `docs/ECOSYSTEM-REVIEW-2026-06.md`, `docs/ECOSYSTEM-REVIEW-2026-08.md` and `docs/specs/market-delta-2026-09-superplan.md`. Those documents are the format to match and the baseline to diff against.
 
@@ -8906,7 +8918,7 @@ Mirror the harness's artifact-first rule: install from a **packed** tarball, nev
 ```bash
 cd C:/Project/pantesting && rm -rf reality-check && mkdir reality-check && cd reality-check
 npm pack d:/PanWizard --pack-destination . >/dev/null && tar -xzf pan-wizard-*.tgz
-git init -q . && node package/bin/install.js --claude --codex --gemini --opencode --copilot --local
+git init -q . && node package/bin/install.js --claude --codex --gemini --opencode --copilot --pi --local
 ```
 
 Then verify **on disk**, per runtime, the surfaces PAN claims to write (the registration table lives in `bin/install-lib.cjs` — `MCP_REGISTRATION`, `HOOK_EVENT_MAP`, and the skills/agents target dirs):
@@ -8980,7 +8992,7 @@ Use `WebFetch` on the primary sources in Appendix A and `WebSearch` only to *loc
 
 ### 2.1 Per-runtime surface check (the installer's assumptions)
 
-For each of the five runtimes, plus Antigravity as a consumer of the shared `.agents/` tree:
+For each of the six runtimes, plus Antigravity as a consumer of the shared `.agents/` tree:
 
 ```markdown
 | Runtime | Surface PAN writes | Still documented as live? | Changed how? | Source · date | Bearing on PAN |
@@ -9096,7 +9108,7 @@ Known classes to check for: files that rebuild `dist/` in place and race under `
 
 ### 4.5 Developer and user experience
 
-- Install time for all five runtimes (from 1.3, wall clock).
+- Install time for all six runtimes (from 1.3, wall clock).
 - Onboarding path: does `README.md`'s first command still work verbatim on the packed install?
 - Troubleshooting coverage: does `docs/TROUBLESHOOTING.md` mention each runtime-side change found in 2.1 that a user would hit (trust filtering, ignored frontmatter on older builds, etc.)?
 
@@ -9243,14 +9255,14 @@ This is the PAN Wizard SOURCE REPOSITORY. These reviews are for PAN development 
    - **Bugs and logic errors** in installer, core libs, commands, agents
    - **Security vulnerabilities** (OWASP top 10, especially injection in shell commands)
    - **Cross-platform compatibility** (Windows/macOS/Linux path handling)
-   - **All 5 runtime targets** (claude, codex, gemini, opencode, copilot) handled consistently
+   - **All 6 runtime targets** (claude, codex, gemini, opencode, copilot, pi) handled consistently
    - **Code style consistency** (CommonJS patterns, consistent error handling)
    - **Test coverage** — are new features covered by tests?
    - **Self-install protection** — changes don't weaken the PAN_SOURCE_ROOT guard
 
 3. Check for PAN-specific concerns:
    - Commands/agents are runtime-agnostic (no PAN-specific hardcoding in shipped content)
-   - Installer handles all 5 runtimes with proper path mapping
+   - Installer handles all 6 runtimes with proper path mapping
    - Functions in `install-lib.cjs` stay free of filesystem writes (the merge/strip helpers may edit only the object they are given)
    - Hook scripts copy cleanly to `hooks/dist/` (copy-only, no bundler)
 
@@ -9265,7 +9277,7 @@ This is the PAN Wizard SOURCE REPOSITORY. These reviews are for PAN development 
 
 ---
 
-### /run (63 lines)
+### /run (64 lines)
 
 ````markdown
 # /run - Test PAN Wizard Installer
@@ -9287,6 +9299,7 @@ ALL installation testing MUST happen in `C:\Project\pantesting`.
 /run --codex             # Install Codex runtime only
 /run --gemini            # Install Gemini runtime only
 /run --opencode          # Install OpenCode runtime only
+/run --pi                # Install Pi (and oppi) runtime only
 /run --copilot           # Install Copilot (.github) runtime only
 /run --clean             # Clean C:\Project\pantesting first, then install all
 ```
@@ -9297,7 +9310,7 @@ ALL installation testing MUST happen in `C:\Project\pantesting`.
 
 ```powershell
 # Clean previous installs
-Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.pi, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
 
 # Install all runtimes
 cd C:\Project\pantesting
@@ -9632,7 +9645,7 @@ npm test 2>&1 | Select-String "pass|fail|suites" | Select-Object -Last 5
 | **P1: WRONG** | Silent bugs, incorrect behavior | Wrong files installed, bad paths |
 | **P2: STABILITY** | Edge cases, error handling | Graceful failures, clear errors |
 | **P3: MISSING TESTS** | Untested code paths | Coverage gaps |
-| **P4: FEATURE GAPS** | Incomplete runtime support | Not all 5 runtimes handled |
+| **P4: FEATURE GAPS** | Incomplete runtime support | Not all 6 runtimes handled |
 | **P5: NEW FEATURES** | New capabilities | From roadmap/user requests |
 | **P6: DOCUMENTATION** | Doc sync, accuracy | Stale docs, missing guides |
 | **P7: POLISH** | UX, performance, cleanup | Code quality, DX improvements |
@@ -9647,7 +9660,7 @@ Gather items from:
 3. **CHANGELOG.md** — planned but unimplemented items
 4. **docs/** — documented features that aren't implemented
 5. **GitHub issues** — if any open issues
-6. **Runtime gaps** — features that don't work for all 5 runtimes
+6. **Runtime gaps** — features that don't work for all 6 runtimes
 7. **Test coverage gaps** — code paths without tests
 
 ---
@@ -9852,8 +9865,8 @@ npm run test:all
 **Always use the external test directory:**
 
 ```powershell
-# Clean and test fresh install (all 5 runtimes)
-Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
+# Clean and test fresh install (all 6 runtimes)
+Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.pi, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
 cd C:\Project\pantesting
 node d:\PanWizard\bin\install.js --all --local
 ```

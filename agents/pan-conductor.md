@@ -163,7 +163,7 @@ skipped: 2
 
 **Hierarchical exec is Claude-only.**
 
-Other runtimes don't support agents-spawn-agents cleanly. The command's `--hierarchical` flag is a **no-op** on Codex / Gemini / OpenCode / Copilot — it falls back to the flat exec-phase path and prints a warning:
+Other runtimes don't support agents-spawn-agents cleanly. The command's `--hierarchical` flag is a **no-op** on Codex / Gemini / OpenCode / Copilot / Pi — it falls back to the flat exec-phase path and prints a warning:
 
 ```text
 --hierarchical is not supported on <runtime>. Falling back to flat exec.

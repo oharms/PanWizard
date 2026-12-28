@@ -26,7 +26,7 @@ This is the PAN Wizard SOURCE REPOSITORY. Installation testing goes to `C:\Proje
    npm run test:scenarios
    ```
 
-4. **Verify all 5 runtimes** install correctly:
+4. **Verify all 6 runtimes** install correctly:
    ```powershell
    cd C:\Project\pantesting
    node d:\PanWizard\bin\install.js --claude --local
@@ -44,6 +44,7 @@ This is the PAN Wizard SOURCE REPOSITORY. Installation testing goes to `C:\Proje
 | Codex | `.codex/` | `.agents/skills/pan-*/` at the project root (not under `.codex/`) | `agents/` (`.toml`) |
 | Gemini | `.gemini/` | `commands/pan/` (`.toml`) | `agents/` |
 | OpenCode | `.opencode/` | `commands/` (flat `pan-*.md`) | `agents/` |
+| Pi, oppi | `.pi/` | `prompts/` (flat `pan-*.md`) | `agents/` |
 | Copilot | `.github/` | `skills/pan-*/` | `agents/` (`.agent.md`) |
 
 6. **Report** any platform-specific issues found.

@@ -102,7 +102,7 @@ function planningPath(cwd, ...segments) {
 // which rewrote this list too — a Codex install shipped `.codex` twice and no `.claude`
 // at all, so this predicate stopped recognising a Claude-only project (2026-09-17).
 // This list is runtime-AGNOSTIC and must survive the install byte for byte.
-const PAN_RUNTIME_DIRS = ['claude', 'codex', 'gemini', 'opencode', 'github'].map((r) => `.${r}`);
+const PAN_RUNTIME_DIRS = ['claude', 'codex', 'gemini', 'opencode', 'github', 'pi'].map((r) => `.${r}`);
 
 // M62: only instrument actual PAN projects. A global-install hook fires in EVERY
 // repo the user opens; without this gate it silently creates .planning/

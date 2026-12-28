@@ -71,7 +71,7 @@ npm test 2>&1 | Select-String "pass|fail|suites" | Select-Object -Last 5
 | **P1: WRONG** | Silent bugs, incorrect behavior | Wrong files installed, bad paths |
 | **P2: STABILITY** | Edge cases, error handling | Graceful failures, clear errors |
 | **P3: MISSING TESTS** | Untested code paths | Coverage gaps |
-| **P4: FEATURE GAPS** | Incomplete runtime support | Not all 5 runtimes handled |
+| **P4: FEATURE GAPS** | Incomplete runtime support | Not all 6 runtimes handled |
 | **P5: NEW FEATURES** | New capabilities | From roadmap/user requests |
 | **P6: DOCUMENTATION** | Doc sync, accuracy | Stale docs, missing guides |
 | **P7: POLISH** | UX, performance, cleanup | Code quality, DX improvements |
@@ -86,7 +86,7 @@ Gather items from:
 3. **CHANGELOG.md** — planned but unimplemented items
 4. **docs/** — documented features that aren't implemented
 5. **GitHub issues** — if any open issues
-6. **Runtime gaps** — features that don't work for all 5 runtimes
+6. **Runtime gaps** — features that don't work for all 6 runtimes
 7. **Test coverage gaps** — code paths without tests
 
 ---

@@ -31,7 +31,7 @@ const PAN_SOURCE_ROOT = path.resolve(__dirname, '..', '..', '..');
 // Default experiment root: ~/pan-experiments. Configurable via opts.root.
 const PAN_EXPERIMENTS_ROOT_DEFAULT = path.join(os.homedir(), 'pan-experiments');
 
-const VALID_RUNTIMES = ['claude', 'codex', 'gemini', 'opencode', 'copilot'];
+const VALID_RUNTIMES = ['claude', 'codex', 'gemini', 'opencode', 'copilot', 'pi'];
 
 // Slug rules: lowercase, digits, hyphens; max 40 chars; cannot start/end with hyphen.
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;

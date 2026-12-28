@@ -53,6 +53,23 @@ const claudeToGeminiTools = {
   AskUserQuestion: 'ask_user',
 };
 
+/** Claude → Pi tool name mapping (Pi 1.2.0 to 1.12.0 docs/cli.md). `Task` is the tool PAN's extension registers; null has no Pi tool. */
+const claudeToPiTools = {
+  Read: 'read',
+  Write: 'write',
+  Edit: 'edit',
+  Bash: 'bash',
+  Glob: 'find',
+  Grep: 'grep',
+  Task: 'Task',
+  Agent: 'Task',
+  AskUserQuestion: null,
+  TodoWrite: null,
+  SlashCommand: null,
+  WebFetch: null,
+  WebSearch: null,
+};
+
 /** Claude → Copilot CLI tool name mapping */
 const claudeToCopilotTools = {
   Read: 'read',
@@ -77,6 +94,7 @@ function getDirName(runtime) {
   if (runtime === 'gemini') return '.gemini';
   if (runtime === 'codex') return '.codex';
   if (runtime === 'copilot') return '.github';
+  if (runtime === 'pi') return '.pi';
   return '.claude';
 }
 
@@ -92,6 +110,7 @@ function getConfigDirFromHome(runtime, isGlobal) {
   if (runtime === 'gemini') return "'.gemini'";
   if (runtime === 'codex') return "'.codex'";
   if (runtime === 'copilot') return "'.copilot'";
+  if (runtime === 'pi') return "'.pi', 'agent'";
   return "'.claude'";
 }
 
@@ -519,6 +538,46 @@ function convertClaudeToOpencodeFrontmatter(content) {
   return `---\n${newFrontmatter}\n---${body}`;
 }
 
+/** The note at the top of a Pi prompt template: what PAN's shared instructions mean there. */
+const PI_COMMAND_ADAPTER = `<pi_adapter>
+- A line below that starts with \`@\` names a file of these instructions. Read each one with the read tool before anything else, and follow it.
+- \`Task(...)\` is the Task tool: it runs the named agent in its own fresh session. Send the Task calls of one wave in one message, so they run in parallel.
+- \`AskUserQuestion\` is the AskUserQuestion tool. When it answers that nobody is there, take the recommended option and say what you assumed.
+- Read, Write, Edit and Bash are the read, write, edit and bash tools. For Glob and Grep use find and grep, as tools or in bash. Skip TodoWrite steps.
+</pi_adapter>`;
+
+/** PAN's command names as Pi has them, and Claude's home directory as Pi's. */
+function convertClaudeToPiMarkdown(content) {
+  return content.replace(/\/pan:/g, '/pan-').replace(/~\/\.claude\b/g, '~/.pi/agent');
+}
+
+/** Claude command → Pi prompt template (`prompts/pan-<name>.md`, typed as /pan-<name>). */
+function convertClaudeCommandToPiPrompt(content) {
+  const { frontmatter, body } = extractFrontmatterAndBody(convertClaudeToPiMarkdown(content));
+  const field = (name) => (frontmatter ? extractFrontmatterField(frontmatter, name) : null);
+  const head = [];
+  for (const name of ['description', 'argument-hint']) {
+    const value = field(name);
+    if (value) head.push(`${name}: ${yamlQuote(toSingleLine(value))}`);
+  }
+  return `---\n${head.join('\n')}\n---\n\n${PI_COMMAND_ADAPTER}\n\n${stripSubTags(body).trimStart()}`;
+}
+
+/**
+ * Claude agent → the agent file PAN's Pi extension runs (also the shape of Pi's own
+ * subagent example: name, description, tools). No `model`: a Claude alias names nothing
+ * on Pi, and the caller's model is kept.
+ */
+function convertClaudeToPiAgent(content) {
+  const { frontmatter, body } = extractFrontmatterAndBody(convertClaudeToPiMarkdown(content));
+  if (!frontmatter) return content;
+  const tools = String(extractFrontmatterField(frontmatter, 'tools') || '').split(',').map((t) => t.trim()).filter(Boolean)
+    .map((t) => (Object.prototype.hasOwnProperty.call(claudeToPiTools, t) ? claudeToPiTools[t] : t)).filter(Boolean);
+  const head = [`name: ${extractFrontmatterField(frontmatter, 'name')}`, `description: ${yamlQuote(toSingleLine(extractFrontmatterField(frontmatter, 'description') || ''))}`];
+  if (tools.length) head.push(`tools: ${[...new Set(tools)].join(', ')}`);
+  return `---\n${head.join('\n')}\n---${stripSubTags(body)}`;
+}
+
 /** Claude markdown → Gemini TOML */
 function convertClaudeToGeminiToml(content) {
   if (!content.startsWith('---')) {
@@ -597,7 +656,7 @@ PAN unified skill (Agent Skills standard, shared .agents/skills/ tree):
 
 Sub-agent orchestration:
 - Any \`Task(...)\` pattern in referenced workflow docs is legacy syntax.
-- Delegate with your runtime's native mechanism (Claude Code \`Task\` tool, Codex \`spawn_agent\`, Copilot CLI \`/agent\`, OpenCode agents, Gemini sub-agents).
+- Delegate with your runtime's native mechanism (Claude Code \`Task\` tool, Codex \`spawn_agent\`, Copilot CLI \`/agent\`, OpenCode agents, Gemini sub-agents, Pi's \`Task\` tool from PAN's extension).
 - Treat legacy \`subagent_type\` names as the role of the sub-agent to invoke.
 
 User interaction (runtimes without a native question tool):
@@ -1412,6 +1471,8 @@ function buildCopilotHooksConfig(commands) {
  *     hooks load once the project is trusted.
  *   - copilot: `.github/hooks/pan.json`, camelCase (docs.github.com hooks reference).
  *   - opencode: no hook system.
+ *   - pi: no command hooks. PAN's extension (pan-wizard-core/pi/pan-wizard.js) runs the
+ *     hook scripts from Pi's own events, so they are installed but never registered.
  *
  * `stop` is where the auto-advance stop guard registers (P-1809): Claude's Stop,
  * Gemini's AfterAgent, Codex's Stop and Copilot's agentStop — each re-prompts the
@@ -1446,6 +1507,7 @@ const HOOK_EVENT_MAP = Object.freeze({
   codex: { surface: 'hooks.json', sessionStart: 'SessionStart', preToolUse: 'PreToolUse', postToolUse: null, subagentStop: 'SubagentStop', stop: 'Stop', interrupt: null, compact: 'SessionStart', compactMark: null, compactInject: null },
   copilot: { surface: 'hooks/pan.json', sessionStart: 'sessionStart', preToolUse: 'preToolUse', postToolUse: null, subagentStop: 'subagentStop', stop: 'agentStop', interrupt: null, compact: null, compactMark: 'preCompact', compactInject: 'postToolUse' },
   opencode: null,
+  pi: null,
 });
 
 /**
@@ -1534,6 +1596,10 @@ const MCP_REGISTRATION = Object.freeze({
   opencode: Object.freeze({
     register: true, key: 'mcp', localPath: 'opencode.json', globalPath: 'opencode.json',
     why: 'opencode.ai/docs/mcp-servers: opencode.json `mcp` block, type "local", command as one array, env block named `environment`. PAN already writes this file. LOCATION: the docs page (opencode.ai/docs/config) lists only a repo-root opencode.json; the .opencode/opencode.json PAN writes for local installs is read by the loader SOURCE — packages/opencode/src/config/config.ts, the branch for directories ending in .opencode reads opencode.json and opencode.jsonc (read 2026-09-10). Live but undocumented: re-check the loader on OpenCode upgrades (harness/scenarios/live-gate-opencode.json asks the CLI).',
+  }),
+  pi: Object.freeze({
+    register: true, key: 'mcpServers', localPath: 'mcp.json', globalPath: 'mcp.json',
+    why: 'Pi docs/mcp.md (package 1.12.0, read 2026-12-28): .pi/mcp.json for a trusted project, ~/.pi/agent/mcp.json for the user, both with an `mcpServers` block; `command` + `args` selects stdio and "local" is not a valid type.',
   }),
   codex: Object.freeze({
     // Config-dir-relative like the others (resolves to `.codex/config.toml`).
@@ -3016,6 +3082,10 @@ module.exports = {
   convertClaudeToCodexMarkdown,
   convertClaudeToCopilotMarkdown,
   convertClaudeToOpencodeFrontmatter,
+  claudeToPiTools,
+  convertClaudeCommandToPiPrompt,
+  convertClaudeToPiAgent,
+  convertClaudeToPiMarkdown,
   convertClaudeToGeminiToml,
   convertClaudeToGeminiAgent,
   rewriteAskUserQuestionForCopilot,
@@ -3202,7 +3272,7 @@ module.exports.classifyPatchBackups = classifyPatchBackups;
 // local install creates a top-level entry outside the list. `.planning/config.json` is
 // read by the installer (claude.user_invoked_only) and must reach the copy.
 const DRY_RUN_PATHS = Object.freeze([
-  '.agents', '.claude', '.codex', '.gemini', '.github', '.opencode',
+  '.agents', '.claude', '.codex', '.gemini', '.github', '.opencode', '.pi',
   '.mcp.json', 'AGENTS.md', 'CLAUDE.md', '.gitignore', '.planning/config.json',
 ]);
 

@@ -57,6 +57,7 @@ const RUNTIME_DIRS = [
   { runtime: 'gemini', dir: '.gemini' },
   { runtime: 'opencode', dir: '.opencode' },
   { runtime: 'copilot', dir: '.github' },
+  { runtime: 'pi', dir: '.pi' },
 ];
 
 const MANIFEST_NAME = 'pan-file-manifest.json';

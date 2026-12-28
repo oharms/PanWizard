@@ -1149,6 +1149,7 @@ const UPDATE_CACHE_HOME_DIR = {
   '.claude': ['.claude'], '.codex': ['.codex'], '.gemini': ['.gemini'],
   '.opencode': ['.config', 'opencode'], opencode: ['.config', 'opencode'],
   '.github': ['.copilot'], '.copilot': ['.copilot'],
+  '.pi': ['.pi', 'agent'], agent: ['.pi', 'agent'],
 };
 
 /** The running core's version, its directory, and the install directory holding it. */

@@ -14,7 +14,7 @@ PAN splits the work into small plans, runs each one in a fresh context,<br>write
 npx pan-wizard@latest
 ```
 
-**Claude Code · Codex · Gemini CLI · OpenCode · Copilot CLI** &nbsp;—&nbsp; Mac, Windows, Linux · zero dependencies
+**Claude Code · Codex · Gemini CLI · OpenCode · Copilot CLI · Pi / oppi** &nbsp;—&nbsp; Mac, Windows, Linux · zero dependencies
 
 **New in 3.45:** [let a model on your own machine write the code](#new-your-own-machine-writes-the-code) while Claude plans, reviews and commits.
 
@@ -53,7 +53,7 @@ npx pan-wizard@latest     # choose your runtime; installs into this project
 - **Just a fix?** `/pan:quick "add a dark-mode toggle"` keeps the agents and atomic commits and skips the ceremony.
 - **Walking away?** `/pan:autodev` runs the roadmap unattended and stops on a failed gate, a budget, or anything that needs you.
 
-Codex uses `$pan-…`, OpenCode and Copilot CLI use `/pan-…`. The [install guide](docs/INSTALL.md) covers flags, CI installs, permissions and uninstalling.
+Codex uses `$pan-…`, OpenCode, Copilot CLI and Pi use `/pan-…`. The [install guide](docs/INSTALL.md) covers flags, CI installs, permissions and uninstalling.
 
 ## New: your own machine writes the code
 
@@ -136,7 +136,7 @@ PAN's own behaviour is checked by scenarios that install the packed package into
 </tr>
 </table>
 
-## One workflow, five tools
+## One workflow, six tools
 
 | | Install | Help | Extras |
 |---|---|---|---|
@@ -145,6 +145,7 @@ PAN's own behaviour is checked by scenarios that install the packed package into
 | **Gemini CLI** | `--gemini` | `/pan:help` | Antigravity CLI via `--unified-skills` |
 | **OpenCode** | `--opencode` | `/pan-help` | plugin keeps PAN's place through compaction |
 | **Copilot CLI** | `--copilot` | `/pan-help` | skills in `.github/skills/` |
+| **Pi**, **oppi** | `--pi` | `/pan-help` | an extension adds subagents, questions and hooks |
 
 The planning pipeline is the same markdown everywhere. Tool-specific features are extras, never requirements.
 

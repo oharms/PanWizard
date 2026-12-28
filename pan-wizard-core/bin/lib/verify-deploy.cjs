@@ -20,6 +20,7 @@ function detectInstalledRuntimes(cwd) {
     { runtime: 'gemini', configDir: '.gemini' },
     { runtime: 'codex', configDir: '.codex' },
     { runtime: 'copilot', configDir: '.github' },
+    { runtime: 'pi', configDir: '.pi' },
   ];
   const found = [];
   for (const rt of RUNTIME_DIRS) {
@@ -95,7 +96,7 @@ function validateRuntimeInstall(cwd, configDir, runtime) {
   const settingsPath = runtime === 'copilot'
     ? path.join(baseDir, 'copilot', 'settings.json')
     : path.join(baseDir, 'settings.json');
-  const settingsOptional = runtime === 'codex' || runtime === 'opencode' || runtime === 'copilot';
+  const settingsOptional = runtime === 'codex' || runtime === 'opencode' || runtime === 'copilot' || runtime === 'pi';
   let settingsOk = true;
   try {
     const settingsContent = fs.readFileSync(settingsPath, 'utf8');
@@ -192,6 +193,7 @@ const MCP_EXPECTED = {
   copilot: { rel: 'mcp.json', fromProjectRoot: false, key: 'mcpServers' },
   gemini: { rel: 'settings.json', fromProjectRoot: false, key: 'mcpServers' },
   opencode: { rel: 'opencode.json', fromProjectRoot: false, key: 'mcp' },
+  pi: { rel: 'mcp.json', fromProjectRoot: false, key: 'mcpServers' },
 };
 
 /**

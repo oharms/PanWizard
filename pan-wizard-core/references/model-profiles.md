@@ -123,6 +123,8 @@ PAN auto-detects the LLM provider to map tiers to the right model names:
 4. **Runtime directory** — `.claude/` → Anthropic, `.codex/` → OpenAI, `.gemini/` → Google, `.opencode/` → OpenAI, `.github/` → default (first match wins)
 5. **Fallback** — Default provider map (Anthropic-style names)
 
+On **Pi and oppi** none of this applies: every tier resolves to `inherit`, the model the session runs on, because Pi runs whatever provider you logged in to. To give an agent another model there, name it as `provider/model` in `model_overrides`.
+
 ---
 
 ## Routing Strategies

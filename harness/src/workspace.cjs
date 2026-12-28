@@ -10,7 +10,7 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const RUNTIME_DIR = { claude: '.claude', codex: '.codex', gemini: '.gemini', opencode: '.opencode', copilot: '.github' };
+const RUNTIME_DIR = { claude: '.claude', codex: '.codex', gemini: '.gemini', opencode: '.opencode', copilot: '.github', pi: '.pi' };
 
 function copyTree(src, dest) {
   fs.mkdirSync(dest, { recursive: true });

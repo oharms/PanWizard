@@ -156,7 +156,7 @@ function unitPrompt(host, unit, note) {
   const name = SESSION_ACTIONS[unit.action];
   // --quality (the full ceremony, sizing.cjs) is passed to every phase command the loop runs.
   const args = `${unit.phase}${unit.action === 'plan_gaps' ? ' --gaps' : ''}${unit.plan ? ` --plan ${unit.plan}` : ''}${unit.quality ? ' --quality' : ''}`;
-  const cmd = host === 'codex' ? `$pan-${name} ${args}` : host === 'opencode' ? `/pan-${name} ${args}` : `/pan:${name} ${args}`;
+  const cmd = host === 'codex' ? `$pan-${name} ${args}` : host === 'opencode' || host === 'pi' ? `/pan-${name} ${args}` : `/pan:${name} ${args}`;
   // The command comes first so the host expands it as a command (2026-10-24: inside a
   // sentence it was not expanded, and each session spent turns finding and reading the
   // workflow file). What follows reaches the workflow as part of its arguments.

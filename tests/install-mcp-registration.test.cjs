@@ -17,7 +17,7 @@
  * fail that, where an existence check on the config alone passes.
  *
  * The runtime list comes from lib.MCP_REGISTRATION, not from a literal, so a
- * sixth runtime (or a `register` flag flip) lands here as a failure.
+ * new runtime (or a `register` flag flip) lands here as a failure.
  */
 
 const { describe, test, before, after } = require('node:test');
@@ -99,16 +99,16 @@ describe('MCP registration after a real local install (every runtime in MCP_REGI
     // did not create rather than asserted about an empty one.
     fs.writeFileSync(path.join(projectDir, '.mcp.json'),
       JSON.stringify({ mcpServers: { other: { command: 'node', args: ['other-server.js'] } } }, null, 2) + '\n');
-    const r = installInto(projectDir, ['--claude', '--codex', '--gemini', '--opencode', '--copilot', '--local', '--skip-warnings']);
-    if (!r.success) throw new Error(`five-runtime install failed: ${r.error || r.output}`);
+    const r = installInto(projectDir, ['--claude', '--codex', '--gemini', '--opencode', '--copilot', '--pi', '--local', '--skip-warnings']);
+    if (!r.success) throw new Error(`six-runtime install failed: ${r.error || r.output}`);
     output = stripAnsi(r.output);
   });
 
   after(() => { if (projectDir) cleanup(projectDir); });
 
   test('the runtime split is the documented one, so the per-runtime loops below are not vacuous', () => {
-    assert.deepEqual(REGISTERING.slice().sort(), ['claude', 'copilot', 'gemini', 'opencode'],
-      'PAN registers MCP for exactly these four runtimes; a change here must be a deliberate table edit');
+    assert.deepEqual(REGISTERING.slice().sort(), ['claude', 'copilot', 'gemini', 'opencode', 'pi'],
+      'PAN registers MCP for exactly these five runtimes; a change here must be a deliberate table edit');
     assert.deepEqual(SNIPPET_ONLY, ['codex'],
       'codex is the only deliberate register:false runtime (TOML has no safe merge)');
   });
@@ -256,7 +256,7 @@ describe('MCP registration after a real local install (every runtime in MCP_REGI
       assert.equal(fs.existsSync(p), true, `${rt}: precondition — config must be present before uninstall`);
     }
 
-    const u = installInto(projectDir, ['--claude', '--codex', '--gemini', '--opencode', '--copilot', '--local', '--uninstall']);
+    const u = installInto(projectDir, ['--claude', '--codex', '--gemini', '--opencode', '--copilot', '--pi', '--local', '--uninstall']);
     assert.equal(u.success, true, `uninstall failed: ${u.error || u.output}`);
 
     for (const { rt, p } of existing) {
@@ -266,9 +266,9 @@ describe('MCP registration after a real local install (every runtime in MCP_REGI
         `${rt}: the pan server is still registered after uninstall`);
     }
 
-    // The three PAN-created configs held nothing else, so they are removed
+    // The PAN-created configs held nothing else, so they are removed
     // rather than left behind as `{"mcpServers":{}}`.
-    for (const rt of ['copilot', 'gemini', 'opencode']) {
+    for (const rt of ['copilot', 'gemini', 'opencode', 'pi']) {
       assert.equal(fs.existsSync(mcpConfigPath(projectDir, rt)), false,
         `${rt}: a config PAN created and that held only PAN should be removed, not emptied`);
     }

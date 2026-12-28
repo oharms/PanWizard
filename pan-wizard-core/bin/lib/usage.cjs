@@ -45,7 +45,7 @@ function commandName(s) {
 
 /**
  * The installed commands and agents, in every runtime's layout: commands/pan/*.md (Claude),
- * commands/pan/*.toml (Gemini), commands/pan-*.md (OpenCode), skills/pan-* (Copilot), the
+ * commands/pan/*.toml (Gemini), commands/pan-*.md (OpenCode), prompts/pan-*.md (Pi), skills/pan-* (Copilot), the
  * shared .agents/skills/pan-* beside the runtime directory (Codex, whose directory holds no
  * commands of its own), and agents/pan-*.md, .toml or .agent.md (Copilot). The shared
  * .agents/ core of a --unified-skills install keeps its skills in skills/ and the shipped
@@ -54,7 +54,7 @@ function commandName(s) {
 function readInventory(root) {
   const list = (d, re) => { try { return fs.readdirSync(d).filter((f) => re.test(f)); } catch { return []; } };
   const commands = new Set(list(path.join(root, 'commands', 'pan'), /\.(md|toml)$/).map((f) => f.replace(/\.(md|toml)$/, '')));
-  for (const f of list(path.join(root, 'commands'), /^pan-.*\.md$/)) commands.add(commandName(f.replace(/\.md$/, '')));
+  for (const dir of ['commands', 'prompts']) for (const f of list(path.join(root, dir), /^pan-.*\.md$/)) commands.add(commandName(f.replace(/\.md$/, '')));
   for (const d of list(path.join(root, 'skills'), /^pan-/)) commands.add(commandName(d));
   // Only a runtime with no commands of its own reads the shared tree: another runtime's
   // install beside this one (perhaps another version) is not this engine's inventory.

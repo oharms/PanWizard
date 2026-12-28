@@ -249,11 +249,11 @@ describe('pan-cost-logger — the installed copy still knows every runtime', () 
   before(() => { target = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-rdirs-')); installInto(target, ['--codex', '--local']); });
   after(() => { fs.rmSync(target, { recursive: true, force: true }); });
 
-  test('a non-Claude install lists all five config dirs, once each', () => {
+  test('a non-Claude install lists every config dir, once each', () => {
     const installed = require(path.join(target, '.codex', 'hooks', 'pan-cost-logger.js'));
     const dirs = installed.PAN_RUNTIME_DIRS;
     assert.ok(Array.isArray(dirs), 'the installed hook must still export the runtime list');
-    assert.deepEqual([...dirs].sort(), ['.claude', '.codex', '.gemini', '.github', '.opencode'],
+    assert.deepEqual([...dirs].sort(), ['.claude', '.codex', '.gemini', '.github', '.opencode', '.pi'],
       `the installer corrupted the runtime list: ${JSON.stringify(dirs)}`);
     assert.equal(new Set(dirs).size, dirs.length, `a duplicated entry means a rewrite hit the list: ${JSON.stringify(dirs)}`);
   });

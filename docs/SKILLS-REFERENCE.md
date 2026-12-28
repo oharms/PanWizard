@@ -89,7 +89,7 @@ Initialize a new project with deep context gathering and project.md
 Run the roadmap unattended — a deterministic loop that plans, executes, verifies and completes phase after phase, each step in a fresh host session, and stops in code
 
 ```text
-/pan:autodev [run | resume | status | report | replay] [--host claude|codex|gemini|opencode] [--max-usd N] [--max-usd-day N] [--max-turns N] [--worktrees] [--quality] [--ci [local] [--ci-rounds N] [--ci-push] [--ci-base B]] [--run <id>]
+/pan:autodev [run | resume | status | report | replay] [--host claude|codex|gemini|opencode|pi] [--max-usd N] [--max-usd-day N] [--max-turns N] [--worktrees] [--quality] [--ci [local] [--ci-rounds N] [--ci-push] [--ci-base B]] [--run <id>]
 ```
 
 **Tools:** Read, Bash  
@@ -602,7 +602,7 @@ Show token usage and estimated cost across PAN commands and agents
 
 **Tools:** Read, Bash  
 **Group:** Observability  
-**Lines:** 164
+**Lines:** 165
 
 #### /pan:hud
 
@@ -614,7 +614,7 @@ Generate a single-page, self-contained HTML dashboard of the bot army and the pr
 
 **Tools:** Read, Bash  
 **Group:** Observability  
-**Lines:** 89
+**Lines:** 90
 
 #### /pan:report
 
@@ -699,7 +699,7 @@ Grounded Q&A, multi-turn design discussion, and playbook generation. Three modes
 
 **Tools:** Read, Write, Bash, Grep, Glob, Task  
 **Group:** Knowledge  
-**Lines:** 128
+**Lines:** 129
 
 ---
 
@@ -740,7 +740,7 @@ Preview what will happen — phase blast radius, phase dependency graph, or mile
 
 **Tools:** Read, Bash, Glob, Grep, Write, Task  
 **Group:** Foresight  
-**Lines:** 113
+**Lines:** 114
 
 #### /pan:what-if
 
@@ -752,7 +752,7 @@ Explore a phase's alternative approach in an isolated git worktree. Replays the 
 
 **Tools:** Read, Write, Edit, Bash, Grep, Glob, Task  
 **Group:** Foresight  
-**Lines:** 145
+**Lines:** 146
 
 ---
 
@@ -772,7 +772,7 @@ Security audit + cross-reviewer check. OWASP/STRIDE pass by pan-hardener, then p
 
 **Tools:** Read, Write, Bash, Glob, Grep, Task  
 **Group:** Review  
-**Lines:** 132
+**Lines:** 133
 
 ---
 
@@ -801,7 +801,7 @@ These exist only in the PAN source repository (`.claude/commands/`) and are NOT 
 
 /featureAI - Feature Investigation, Design & Specification
 
-**Lines:** 149
+**Lines:** 151
 
 #### /pandev
 
@@ -844,13 +844,13 @@ Full reality check of PAN Wizard — claims vs code vs deployed installs, market
 
 /auditai - Deep Feature Audit
 
-**Lines:** 92
+**Lines:** 93
 
 #### /check-platform
 
 /check-platform - Cross-Platform Verification
 
-**Lines:** 59
+**Lines:** 60
 
 #### /check
 
@@ -930,7 +930,7 @@ Full reality check of PAN Wizard — claims vs code vs deployed installs, market
 
 /run - Test PAN Wizard Installer
 
-**Lines:** 63
+**Lines:** 64
 
 ---
 
@@ -968,7 +968,7 @@ Start a PAN Wizard development session by loading project context and checking s
 
 Audit a PAN Wizard deployment — verify installation integrity, project health, and draft enhancement specs
 
-**Lines:** 385
+**Lines:** 387
 
 #### /evolve-prompt
 

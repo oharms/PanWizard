@@ -5,7 +5,7 @@ Research, design, and specify a new PAN Wizard feature: $ARGUMENTS
 ## ⛔ Self-Protection Gate
 
 This is the PAN Wizard SOURCE REPOSITORY. Feature design work happens here.
-The feature must work across all 5 runtimes (claude, codex, gemini, opencode, copilot).
+The feature must work across all 6 runtimes (claude, codex, gemini, opencode, copilot, pi).
 
 ---
 
@@ -30,7 +30,7 @@ One paragraph: What user pain does this address? Why now?
 
 ### 0.3 Success Criteria (Measurable)
 ```
-SC-1: [Feature works for all 5 runtimes]
+SC-1: [Feature works for all 6 runtimes]
 SC-2: [Unit tests cover happy path + edge cases]
 SC-3: [Installer handles the feature correctly]
 SC-4: [Documentation updated]
@@ -75,6 +75,7 @@ Check if the feature needs runtime-specific handling:
 - Codex: `.codex/` directory structure
 - Gemini CLI: `.gemini/` directory structure
 - OpenCode: `.opencode/` directory structure
+- Pi, oppi: `.pi/` directory structure
 - GitHub Copilot: `.github/` directory structure
 
 ---
@@ -135,6 +136,7 @@ Produce a ready-to-implement spec:
 | Codex | ✅ | ... |
 | Gemini | ✅ | ... |
 | OpenCode | ✅ | ... |
+| Pi, oppi | ✅ | ... |
 | GitHub | ✅ | ... |
 ```
 
@@ -145,5 +147,5 @@ Produce a ready-to-implement spec:
 | Risk | Impact | Mitigation |
 |------|--------|------------|
 | Breaks existing installs | High | Backward compat tests |
-| Runtime-specific edge case | Medium | Test all 5 runtimes |
+| Runtime-specific edge case | Medium | Test all 6 runtimes |
 | Performance regression | Low | Benchmark installer time |

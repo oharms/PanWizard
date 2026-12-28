@@ -103,6 +103,7 @@ const RUNTIME_DIR = {
   gemini: '.gemini',
   codex: '.codex',
   copilot: '.github',
+  pi: '.pi',
 };
 
 /**

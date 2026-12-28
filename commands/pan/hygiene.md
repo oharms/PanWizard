@@ -56,7 +56,7 @@ If any `version-alignment` findings exist, list the outdated runtimes and show t
 
 ```
 Re-run the installer from the project root to align all runtimes:
-  npx pan-wizard@latest --claude --codex --gemini --opencode --copilot --local
+  npx pan-wizard@latest --claude --codex --gemini --opencode --copilot --pi --local
 (use the flags matching the runtimes reported in installs[])
 ```
 

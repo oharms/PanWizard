@@ -1422,7 +1422,7 @@ function cmdOptimizeList(cwd, raw) {
 //
 // Promote a finding from a harvested experiment into the shipped behavioral
 // surface. Two scopes:
-//   - universal: ships to all 5 runtime installs (consumed by user-project workflows)
+//   - universal: ships to all 6 runtime installs (consumed by user-project workflows)
 //   - internal:  source-only (consumed when working on PAN itself)
 //
 // Each topic file is markdown with YAML frontmatter listing its pattern IDs.

@@ -22,6 +22,7 @@ const SNAPSHOT = {
     codex: ['exec', P],
     gemini: ['-p', P, '--approval-mode', 'yolo'],
     opencode: ['run', '--auto', P],
+    pi: ['--print', '--approve', P],
     copilot: null,
   },
   harness: {
@@ -29,6 +30,7 @@ const SNAPSHOT = {
     copilot: ['-p', P, '--output-format', 'json', '--allow-all-tools', '--allow-all-paths'],
     gemini: ['-p', P, '-o', 'json', '--approval-mode', 'yolo'],
     opencode: ['run', '--format', 'json', P],
+    pi: ['--mode', 'json', '--print', '--approve'],
   },
 };
 
@@ -37,23 +39,23 @@ describe('argv per host (A0)', () => {
     const { RUNTIME_RUNNERS } = require('../pan-wizard-core/bin/lib/runner.cjs');
     assert.deepEqual(RUNTIME_RUNNERS.claude.buildArgs(P, {}), SNAPSHOT.runner.claude);
     assert.deepEqual(RUNTIME_RUNNERS.claude.buildArgs(P, { captureMetrics: true }), SNAPSHOT.runner.claudeMetrics);
-    for (const rt of ['codex', 'gemini', 'opencode']) assert.deepEqual(RUNTIME_RUNNERS[rt].buildArgs(P, {}), SNAPSHOT.runner[rt], rt);
+    for (const rt of ['codex', 'gemini', 'opencode', 'pi']) assert.deepEqual(RUNTIME_RUNNERS[rt].buildArgs(P, {}), SNAPSHOT.runner[rt], rt);
     assert.equal(RUNTIME_RUNNERS.copilot, null, 'no autonomous runner adapter for Copilot yet');
-    for (const rt of ['claude', 'codex', 'gemini', 'opencode']) assert.equal(RUNTIME_RUNNERS[rt].shell, 'win32', rt);
+    for (const rt of ['claude', 'codex', 'gemini', 'opencode', 'pi']) assert.equal(RUNTIME_RUNNERS[rt].shell, 'win32', rt);
   });
 
   test('the harness builds the snapshot argv', () => {
     const { modelArgsFor, MODEL_RUNTIMES } = require('../harness/src/model.cjs');
-    for (const rt of ['codex', 'copilot', 'gemini', 'opencode']) assert.deepEqual(modelArgsFor(rt, P), SNAPSHOT.harness[rt], rt);
+    for (const rt of ['codex', 'copilot', 'gemini', 'opencode', 'pi']) assert.deepEqual(modelArgsFor(rt, P), SNAPSHOT.harness[rt], rt);
     assert.equal(MODEL_RUNTIMES.claude.parse, true);
-    assert.deepEqual(Object.keys(MODEL_RUNTIMES).sort(), ['claude', 'codex', 'copilot', 'gemini', 'opencode']);
+    assert.deepEqual(Object.keys(MODEL_RUNTIMES).sort(), ['claude', 'codex', 'copilot', 'gemini', 'opencode', 'pi']);
   });
 });
 
 describe('one table, two consumers (A0)', () => {
   test('both read hosts.cjs', () => {
     const H = require('../pan-wizard-core/bin/lib/hosts.cjs');
-    assert.deepEqual(Object.keys(H.HOSTS).sort(), ['claude', 'codex', 'copilot', 'gemini', 'opencode']);
+    assert.deepEqual(Object.keys(H.HOSTS).sort(), ['claude', 'codex', 'copilot', 'gemini', 'opencode', 'pi']);
     const { RUNTIME_RUNNERS } = require('../pan-wizard-core/bin/lib/runner.cjs');
     const { MODEL_RUNTIMES } = require('../harness/src/model.cjs');
     assert.equal(RUNTIME_RUNNERS.codex.buildArgs, H.HOSTS.codex.runner.buildArgs, 'the runner takes its adapter from hosts.cjs');

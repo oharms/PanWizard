@@ -4,7 +4,7 @@
 //
 // Registered on the hosts with a pre-tool event that can deny a call: Claude Code
 // and Codex (`PreToolUse`), Gemini CLI (`BeforeTool`) and Copilot CLI (`preToolUse`).
-// OpenCode registers no hooks. The command carries `--host <runtime>`, because the
+// OpenCode registers no hooks; Pi runs this one from PAN's extension. The command carries `--host <runtime>`, because the
 // payload and the way to deny differ per host.
 //
 // Rules, over the files a tool call is about to write:

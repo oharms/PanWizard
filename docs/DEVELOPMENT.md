@@ -91,6 +91,7 @@ pan-wizard/
     templates/                # Template files (scaffolding)
     learnings/                # Learnings store (universal/ ships; internal/ is stripped by the installer)
     opencode/                 # pan-wizard.js — OpenCode plugin, installed as <opencode dir>/plugins/pan-wizard.js; keeps PAN's position through a compaction
+    pi/                       # pan-wizard.js — Pi extension, installed as <pi dir>/extensions/pan-wizard.js; adds the Task and AskUserQuestion tools and runs PAN's hooks
   hooks/
     pan-*.js                  # Hook sources (pure Node.js)
     dist/                     # Build output — copied, not bundled; gitignored
@@ -230,7 +231,7 @@ describe('your feature', () => {
 - `createTempProject()` — creates a temp directory containing an empty `.planning/phases/` scaffold (no options)
 - `cleanup(dir)` — Recursively removes temp directory
 - `gateOff(dir)` — sets `workflow.phase_gate: warn` in the fixture's `.planning/config.json`, for tests of what `phase complete` does once the gate lets it through
-- `createScenarioRunner(runtime)` — installs PAN for `'claude'|'opencode'|'gemini'|'codex'|'copilot'` into a temp dir; returns `{ tmpDir, installedToolsPath, configDir, run(args, cwd?), cleanup() }`
+- `createScenarioRunner(runtime)` — installs PAN for `'claude'|'opencode'|'gemini'|'codex'|'copilot'|'pi'` into a temp dir; returns `{ tmpDir, installedToolsPath, configDir, run(args, cwd?), cleanup() }`
 - `buildPluginInto()` / `buildAgentPluginInto()` — build the two distribution bundles into a fresh private temp directory and return its path (never into `dist/`); the caller owns `cleanup(dir)`
 - `TOOLS_PATH`, `INSTALLER_PATH` — absolute paths to `pan-tools.cjs` and `bin/install.js`; `RUNTIME_DIR` — the runtime → config-directory-name map (`claude` → `.claude`, …, `copilot` → `.github`) mirroring the installer's `getDirName`
 - `withFakeHome(fn)` — runs `fn(fakeHome)` with `HOME`, `USERPROFILE` and `CLAUDE_CONFIG_DIR` pointed at a fresh temp directory, then restores them; tests never read the developer's real home

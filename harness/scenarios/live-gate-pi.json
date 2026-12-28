@@ -1,0 +1,35 @@
+{
+  "id": "live-gate-pi",
+  "tier": 0,
+  "description": "Install PAN for Pi locally and confirm Pi itself finds PAN's MCP registration in .pi/mcp.json and holds it back until the project is trusted.",
+  "why": "ADR-0055: PAN writes for Pi (and oppi, which runs Pi) into .pi/, which Pi loads only for a trusted project. A file on disk is not proof the runtime reads it; `pi mcp list` names the file it found, without a model or a login. SKIPPED with reason when the CLI is absent.",
+  "seed": "empty",
+  "install": ["--pi", "--local"],
+  "requires": {"cli": "pi"},
+  "budget": {"maxUsd": 0, "maxMinutes": 4, "maxStepMinutes": 2},
+  "steps": [
+    {
+      "kind": "fs",
+      "read": ".pi/mcp.json",
+      "expect": ["json:mcpServers.pan.command=node"],
+      "why": "The installer's contract: the registration is on disk in the shape Pi's mcp.md gives."
+    },
+    {
+      "kind": "cli",
+      "bin": "pi",
+      "args": ["--version"],
+      "expect": ["exit:0"],
+      "why": "Pins which Pi build the measurement was taken on; the report records stdout."
+    },
+    {
+      "kind": "cli",
+      "bin": "pi",
+      "args": ["mcp", "list"],
+      "expect": ["stdout~mcp\\.json is ignored because the project is not trusted"],
+      "why": "The measurement: Pi names the project file it found and says why it waits. Measured 2026-12-28 on Pi 1.12.0; with the project trusted, or after a global install, the same command lists `pan: connected`."
+    }
+  ],
+  "controls": [
+    {"id": "misplaced-registration", "delete": ".pi/mcp.json", "why": "Without the file the registration assertion and Pi's own report of it must both fail."}
+  ]
+}

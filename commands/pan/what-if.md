@@ -125,6 +125,7 @@ The worktree dir and branch include a timestamp, so concurrent/repeat runs never
 | Gemini CLI | Partial — same caveat |
 | Codex CLI | Partial — same caveat |
 | Copilot CLI | Partial — same caveat |
+| Pi, oppi | Partial — agents run through the `Task` tool of PAN's extension; not yet proven in a full run |
 
 The worktree and report layers are pure Node.js + git and work everywhere git is available. The agent orchestration varies by runtime's task-spawning capabilities. On any runtime that can't spawn an agent, the user can manually explore in the worktree and run `pan-tools whatif report` with a handwritten comparison JSON.
 

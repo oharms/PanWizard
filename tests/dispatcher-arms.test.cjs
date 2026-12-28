@@ -344,7 +344,7 @@ describe('installer flags — the legacy --both alias still selects its two runt
   // `--both` predates the five-runtime installer and is kept working for old scripts
   // (bin/install.js: "Legacy flag, keeps working"). It sat in the surface allowlist with
   // no test naming it, which is exactly how a legacy alias stops working unnoticed.
-  test('--both resolves to claude + opencode, and --all still means all five', () => {
+  test('--both resolves to claude + opencode, and --all means every runtime', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'bin', 'install.js'), 'utf-8');
     // The resolution is a plain flag-to-runtime mapping in the installer's argument
     // handling; assert the mapping the flag promises rather than re-running five installs.
@@ -356,7 +356,7 @@ describe('installer flags — the legacy --both alias still selects its two runt
     const all = src.match(/if \(hasAll\) \{\s*selectedRuntimes = (\[[^\]]*\])/);
     assert.ok(all, 'bin/install.js no longer maps --all to a runtime list');
     assert.deepEqual(JSON.parse(all[1].replace(/'/g, '"')).sort(),
-      ['claude', 'codex', 'copilot', 'gemini', 'opencode'],
+      ['claude', 'codex', 'copilot', 'gemini', 'opencode', 'pi'],
       '--all must cover every shipped runtime');
   });
 

@@ -1168,8 +1168,8 @@ describe('harness model steps take a runtime', () => {
   const { modelArgsFor, MODEL_RUNTIMES, runModelStep } = require('../harness/src/model.cjs');
   const scen = (step) => ({ id: 'x', tier: 1, description: 'd', why: 'w', seed: 'empty', install: null, budget: {}, steps: [{ kind: 'model', prompt: 'p', expect: ['exit:0'], why: 'w', ...step }] });
 
-  test('a model step may name one of the five hosts, and nothing else', () => {
-    assert.deepEqual(Object.keys(MODEL_RUNTIMES).sort(), ['claude', 'codex', 'copilot', 'gemini', 'opencode']);
+  test('a model step may name one of the six hosts, and nothing else', () => {
+    assert.deepEqual(Object.keys(MODEL_RUNTIMES).sort(), ['claude', 'codex', 'copilot', 'gemini', 'opencode', 'pi']);
     for (const rt of Object.keys(MODEL_RUNTIMES)) assert.deepEqual(validateScenario(scen({ runtime: rt })), [], rt);
     assert.ok(validateScenario(scen({ runtime: 'cursor' })).some((e) => /runtime is only for model, pan and mcp steps/.test(e)));
     const fsStep = { id: 'x', tier: 0, description: 'd', why: 'w', seed: 'empty', install: null, budget: {}, steps: [{ kind: 'fs', expect: ['exit:0'], why: 'w', runtime: 'codex' }] };

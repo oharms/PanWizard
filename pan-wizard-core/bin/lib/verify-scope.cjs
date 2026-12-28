@@ -30,7 +30,7 @@ const LOCKFILES = new Set([
 // A Copilot install shares `.github/` with the project: only what the installer writes as
 // its own is listed, so the project's workflows, hooks and Copilot instructions stay in scope,
 // and so do the files PAN merges into (`mcp.json`, `copilot/settings.json`).
-const PAN_OWNED_PREFIXES = ['.claude/', '.codex/', '.gemini/', '.opencode/', '.agents/', '.github/pan-wizard-core/', '.github/pan-local-patches/', '.github/agents/pan-', '.github/skills/pan-', '.github/hooks/pan-'];
+const PAN_OWNED_PREFIXES = ['.claude/', '.codex/', '.gemini/', '.opencode/', '.pi/', '.agents/', '.github/pan-wizard-core/', '.github/pan-local-patches/', '.github/agents/pan-', '.github/skills/pan-', '.github/hooks/pan-'];
 const PAN_OWNED_FILES = new Set(['.github/hooks/pan.json', '.github/package.json', '.github/pan-file-manifest.json']);
 const TEST_PATH_RE = /(^|\/)(tests?|__tests__|specs?)\//i;
 const TEST_FILE_RE = /\.(test|spec)\.[a-z0-9]+$/i;

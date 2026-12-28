@@ -1,6 +1,6 @@
 # AI Agent Guardrails for PAN Wizard
 
-This document is read by AI agents (Claude, Codex, Gemini, OpenCode, Copilot)
+This document is read by AI agents (Claude, Codex, Gemini, OpenCode, Copilot, Pi)
 executing PAN workflows. It encodes rules that prevent the most common shortcut
 failures observed across PAN Wizard development. Re-read at the start of every
 phase — context compaction may have dropped earlier sections.

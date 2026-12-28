@@ -37,10 +37,10 @@
    "baseline": true
   },
   {
-   "id": "agents/pan-conductor:c8c150ee",
+   "id": "agents/pan-conductor:27915bbf",
    "file": "agents/pan-conductor.md",
-   "text": "Other runtimes don't support agents-spawn-agents cleanly. The command's `--hierarchical` flag is a **no-op** on Codex / Gemini / OpenCode / Copilot — it falls back to the flat exec-phase path and prints a warning:",
-   "baseline": true
+   "text": "Other runtimes don't support agents-spawn-agents cleanly. The command's `--hierarchical` flag is a **no-op** on Codex / Gemini / OpenCode / Copilot / Pi — it falls back to the flat exec-phase path and prints a warning:",
+   "baseline": false
   },
   {
    "id": "agents/pan-conductor:42c9f5c4",

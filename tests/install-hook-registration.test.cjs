@@ -112,8 +112,8 @@ describe('hook registration across every runtime in HOOK_EVENT_MAP', () => {
     // RESOLVED path, so the root is resolved here — otherwise every path comparison below
     // passes on Linux and Windows and fails on macOS.
     projectDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pan-hookreg-')));
-    const r = installInto(projectDir, ['--claude', '--codex', '--gemini', '--opencode', '--copilot', '--local', '--skip-warnings']);
-    if (!r.success) throw new Error(`five-runtime install failed: ${r.error || r.output}`);
+    const r = installInto(projectDir, ['--claude', '--codex', '--gemini', '--opencode', '--copilot', '--pi', '--local', '--skip-warnings']);
+    if (!r.success) throw new Error(`six-runtime install failed: ${r.error || r.output}`);
     for (const runtime of WITH_HOOKS) {
       const file = surfaceFile(projectDir, runtime);
       config[runtime] = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
@@ -125,7 +125,7 @@ describe('hook registration across every runtime in HOOK_EVENT_MAP', () => {
   test('the table this file is generated from is the expected shape (guards against a vacuous run)', () => {
     assert.deepEqual(WITH_HOOKS, ['claude', 'codex', 'copilot', 'gemini'],
       'four runtimes register hooks; a fifth must be added to the table AND to the installer');
-    assert.deepEqual(WITHOUT_HOOKS, ['opencode'], 'OpenCode is the only runtime with no hook system');
+    assert.deepEqual(WITHOUT_HOOKS, ['opencode', 'pi'], 'OpenCode has no hook system; PAN\'s extension runs the hooks on Pi');
     // claude: SessionStart + PostToolUse + 2 x SubagentStop + Stop + Interrupt (MI-197) + statusline;
     // plus the compact SessionStart re-injection (M10);
     // codex: SessionStart + 2 x SubagentStop + Stop (M14) + compact SessionStart (M10),
@@ -290,12 +290,13 @@ describe('hook registration across every runtime in HOOK_EVENT_MAP', () => {
     test(`${runtime}: HOOK_EVENT_MAP says no hook system, and the install registers nothing`, () => {
       const dir = path.join(projectDir, RUNTIME_DIR[runtime]);
       assert.equal(fs.existsSync(dir), true, `${runtime}: precondition — the runtime was installed`);
-      assert.equal(fs.existsSync(path.join(dir, 'hooks')), false, `${runtime}: no hooks directory should be installed`);
+      // Pi's extension runs the scripts itself, so they are there without a registration.
+      assert.equal(fs.existsSync(path.join(dir, 'hooks')), runtime === 'pi', `${runtime}: hooks directory`);
       assert.equal(fs.existsSync(path.join(dir, 'settings.json')), false, `${runtime}: PAN writes no settings.json here`);
       // Its config file IS written (for MCP + permissions) — it just must carry
       // no hook registrations.
-      const own = JSON.parse(fs.readFileSync(path.join(dir, 'opencode.json'), 'utf8'));
-      assert.equal(own.hooks, undefined, `${runtime}: opencode.json must carry no hooks block`);
+      const own = JSON.parse(fs.readFileSync(path.join(dir, lib.MCP_REGISTRATION[runtime].localPath), 'utf8'));
+      assert.equal(own.hooks, undefined, `${runtime}: its config must carry no hooks block`);
       assert.equal(/pan-(?:check-update|context-monitor|cost-logger|trace-logger|stop-guard|statusline)/.test(JSON.stringify(own)), false,
         `${runtime}: no hook command should appear anywhere in its config`);
     });

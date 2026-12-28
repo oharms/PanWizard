@@ -144,7 +144,7 @@ Merge the three scout tables, dedupe by concept (doctrine 2), then for **each** 
    grep -rilE "<kw1>|<kw2>" commands/pan agents pan-wizard-core/workflows pan-wizard-core/bin/lib pan-wizard-core/mcp hooks bin/install-lib.cjs bin/install.js docs/decisions | head
    ```
    HAVE (shipped, cite) · PARTIAL (a weaker or Claude-only form, say which) · MISSING (no hit) · DECLINED (ADR / list entry).
-3. **Fit** — which pillar it serves or threatens (doctrine 4); portability (all five runtimes / Claude-only additive / not applicable).
+3. **Fit** — which pillar it serves or threatens (doctrine 4); portability (all six runtimes / Claude-only additive / not applicable).
 4. **Size** — XS 1 · S 2 · M 4 · L 10 · XL 20 points, and the **gate** that would prove it landed (a test, a harness scenario, a measurement).
 5. **Verdict** — **ADOPT** (take it as is) · **ADAPT** (take the primitive, drop the duplicate; or take the idea in PAN's idiom) · **WATCH** (not yet — record the trigger: a CLI on this machine, a spec leaving draft, a peer's feature stabilising, a live-check per ADR-0028) · **SKIP** (record the reason; a thesis conflict or a "What not to do" entry is a complete reason).
 

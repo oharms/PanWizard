@@ -10,14 +10,14 @@ PAN needs Node.js 18 or later.
 npx pan-wizard@latest
 ```
 
-The installer prompts you to choose the **runtime**: Claude Code, OpenCode, Gemini, Codex, Copilot CLI, or all. Location is not prompted: it defaults to the current project (`--local`). To install into your home config directory instead, pass `--global` with a runtime flag, such as `--claude --global`. `--global` alone skips the runtime prompt and installs Claude Code. With no flags and no terminal to prompt in (a CI job, a pipe), the installer installs Claude Code into the current project.
+The installer prompts you to choose the **runtime**: Claude Code, OpenCode, Gemini, Codex, Copilot CLI, Pi, or all. Location is not prompted: it defaults to the current project (`--local`). To install into your home config directory instead, pass `--global` with a runtime flag, such as `--claude --global`. `--global` alone skips the runtime prompt and installs Claude Code. With no flags and no terminal to prompt in (a CI job, a pipe), the installer installs Claude Code into the current project.
 
 Verify with:
 
 | Runtime | Command |
 |---|---|
 | Claude Code, Gemini CLI | `/pan:help` |
-| OpenCode, Copilot CLI | `/pan-help` |
+| OpenCode, Copilot CLI, Pi, oppi | `/pan-help` |
 | Codex | `$pan-help` |
 
 > [!NOTE]
@@ -44,13 +44,28 @@ npx pan-wizard --codex --local     # Skills to ./.agents/skills/, core, agents a
 npx pan-wizard --copilot --global  # Install to ~/.copilot/
 npx pan-wizard --copilot --local   # Install to ./.github/
 
+# Pi, and oppi (see the note below)
+npx pan-wizard --pi --global       # Install to ~/.pi/agent/
+npx pan-wizard --pi --local        # Install to ./.pi/
+
 # All runtimes
 npx pan-wizard --all --global      # Install to all directories
 ```
 
-Use `--global` (`-g`) to install into your home config directory; `--local` (`-l`) is the default and may be omitted, except with `--uninstall`, which needs `--global` or `--local`. Use `--claude`, `--opencode`, `--gemini`, `--codex`, `--copilot`, or `--all` to skip the runtime prompt. `-u` is short for `--uninstall`, `-c` for `--config-dir` and `-h` for `--help`.
+Use `--global` (`-g`) to install into your home config directory; `--local` (`-l`) is the default and may be omitted, except with `--uninstall`, which needs `--global` or `--local`. Use `--claude`, `--opencode`, `--gemini`, `--codex`, `--copilot`, `--pi` (`--oppi` is the same), or `--all` to skip the runtime prompt. `-u` is short for `--uninstall`, `-c` for `--config-dir` and `-h` for `--help`.
 
 Two more flags: `--force-statusline` replaces a status line you already have (without it, a non-interactive install keeps yours), and `--skip-warnings` leaves out the closing advice about your default model, Gemini CLI and Codex project trust.
+
+### Pi and oppi
+
+[Pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) is a coding agent for the terminal; [oppi](https://github.com/huggingface/oppi) is Hugging Face's extension for it. oppi runs Pi and reads Pi's directories, so one install serves both, and `--oppi` is another name for `--pi`.
+
+- **Trust the project.** Pi loads a project's `.pi/` only after you trust it: answer its prompt, or run `/trust`. A run without a terminal needs `--approve` (`pi --print --approve "/pan-progress"`). Until then no `/pan-` command exists.
+- **Subagents, questions and hooks** come from an extension PAN installs with the commands. [HOOKS.md](HOOKS.md#the-pi-extension-pan-wizardjs-adr-0055) lists what it does.
+- **Models:** agents use the model your session runs on. To pick another for one agent, name it as `provider/model` in `model_overrides`.
+- **Permissions:** Pi asks for no permission before a tool runs. PAN's guard reports a credential or a direct write to PAN's state, and blocks it under `hooks.guard: enforce`; it is not a sandbox.
+- **With Codex or `--unified-skills` in the same project**, Pi also lists the skills in `.agents/skills/`. Use the `/pan-` commands: oppi does not show skills to the model.
+- `PI_CODING_AGENT_DIR` moves Pi's global directory, and PAN's global install follows it.
 
 ### What a local install writes outside the runtime directory
 
@@ -64,7 +79,7 @@ An update rewrites those blocks only while they hold PAN's own text: once your p
 
 ### One shared skills tree (`--unified-skills`)
 
-Add `--unified-skills` to install commands as one shared `.agents/skills/` tree instead of per-runtime formats. Codex, Gemini CLI, OpenCode, Copilot CLI and Antigravity CLI read that tree; Claude Code does not, so for Claude the installer also copies each skill into `.claude/skills/` and the commands become `/pan-<name>`. Gemini CLI gives skills no slash command, so on a unified Gemini install you ask for the task and `/skills list` shows what loaded.
+Add `--unified-skills` to install commands as one shared `.agents/skills/` tree instead of per-runtime formats. Codex, Gemini CLI, OpenCode, Copilot CLI, Pi and Antigravity CLI read that tree (oppi does not show skills to the model, so keep the default install for it); Claude Code does not, so for Claude the installer also copies each skill into `.claude/skills/` and the commands become `/pan-<name>`. Gemini CLI gives skills no slash command, so on a unified Gemini install you ask for the task and `/skills list` shows what loaded.
 
 > **Gemini CLI note:** from June 18, 2026, Google's Gemini CLI serves Gemini Code Assist (Standard/Enterprise) customers; individual free / AI Pro / Ultra accounts are directed to Antigravity CLI instead. PAN's `--gemini` target installs for Gemini CLI. Antigravity CLI is not yet a PAN install target, but it reads the shared `.agents/skills/` tree natively — install with `--unified-skills` and PAN's commands are usable from Antigravity in the same project.
 
@@ -178,6 +193,7 @@ This stops Claude reading those files whatever command runs.
 | Copilot CLI | `~/.copilot/skills/pan-*/SKILL.md` | `./.github/skills/pan-*/SKILL.md` |
 | OpenCode | `~/.config/opencode/commands/pan-*.md` | `./.opencode/commands/pan-*.md` |
 | Gemini CLI | `~/.gemini/commands/pan/*.toml` | `./.gemini/commands/pan/*.toml` |
+| Pi, oppi | `~/.pi/agent/prompts/pan-*.md` | `./.pi/prompts/pan-*.md` |
 
 After a `--unified-skills` install, the runtimes other than Claude Code read `./.agents/skills/pan-*/SKILL.md` (`~/.agents/skills/` after `--global`).
 
@@ -192,6 +208,7 @@ npx pan-wizard --opencode --global --uninstall
 npx pan-wizard --gemini --global --uninstall
 npx pan-wizard --codex --global --uninstall
 npx pan-wizard --copilot --global --uninstall
+npx pan-wizard --pi --global --uninstall
 
 # Local installs (current project)
 npx pan-wizard --claude --local --uninstall
@@ -199,6 +216,7 @@ npx pan-wizard --opencode --local --uninstall
 npx pan-wizard --gemini --local --uninstall
 npx pan-wizard --codex --local --uninstall
 npx pan-wizard --copilot --local --uninstall
+npx pan-wizard --pi --local --uninstall
 ```
 
 This removes PAN's commands, agents, hooks and settings and keeps your other configuration.

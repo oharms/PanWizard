@@ -49,7 +49,7 @@ This is the PAN Wizard SOURCE REPOSITORY.
 ### Phase 1: Understand
 - Identify the feature scope
 - Find relevant files in `bin/`, `pan-wizard-core/`, `commands/`, `agents/`, `tests/`
-- Assess impact on all 5 runtimes
+- Assess impact on all 6 runtimes
 
 ### Phase 2: Plan
 ```
@@ -77,7 +77,7 @@ This is the PAN Wizard SOURCE REPOSITORY.
 - Write code following existing patterns
 - CommonJS for core modules (.cjs)
 - Pure functions in install-lib.cjs (no filesystem writes; the merge/strip helpers edit the object they are given)
-- Handle all 5 runtimes consistently
+- Handle all 6 runtimes consistently
 
 ### Phase 4: Test
 - Create comprehensive tests
@@ -122,7 +122,7 @@ node d:\PanWizard\bin\install.js --all --local
 
 - [ ] All existing tests pass (0 regressions)
 - [ ] New tests cover the change
-- [ ] All 5 runtimes handled (if applicable)
+- [ ] All 6 runtimes handled (if applicable)
 - [ ] No self-install artifacts created
 - [ ] Code follows existing patterns (CommonJS, pure functions)
 - [ ] Documentation updated if needed

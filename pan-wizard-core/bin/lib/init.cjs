@@ -315,7 +315,7 @@ function cmdInitNewProject(cwd, raw) {
   let hasCode = false;
   let hasPackageFile = false;
   const CODE_EXTS = new Set(['.ts', '.js', '.py', '.go', '.rs', '.swift', '.java']);
-  const SKIP_DIRS = new Set(['node_modules', '.git', '.planning', '.claude', '.opencode', '.gemini', '.codex', '.copilot']);
+  const SKIP_DIRS = new Set(['node_modules', '.git', '.planning', '.claude', '.opencode', '.gemini', '.codex', '.copilot', '.pi']);
   try {
     const scanDir = (dir, depth) => {
       if (depth > 3 || hasCode) return;

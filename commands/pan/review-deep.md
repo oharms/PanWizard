@@ -120,6 +120,7 @@ Verdict is driven by the highest-severity finding across all three sources. Meta
 | Gemini | Same | Same | Full |
 | Codex | Native — `effort:` becomes the agent TOML's `model_reasoning_effort` | Same | Full |
 | Copilot | Prose "think step-by-step" preamble, as on OpenCode | Same | Full |
+| Pi, oppi | The same preamble; the agent also runs at the session's thinking level | Same | Full |
 
 The merger CLI (`pan-tools review-deep merge`) is pure Node.js and works identically across runtimes. Only the *quality* of the hardener and meta-reviewer outputs varies with model capability.
 

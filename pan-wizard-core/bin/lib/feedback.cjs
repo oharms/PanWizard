@@ -36,9 +36,9 @@ const INVENTORY_ROOT = path.resolve(__dirname, '..', '..', '..');
 
 // ─── Vocabularies ────────────────────────────────────────────────────────────
 
-const RUNTIMES = ['claude', 'codex', 'gemini', 'opencode', 'copilot'];
+const RUNTIMES = ['claude', 'codex', 'gemini', 'opencode', 'copilot', 'pi'];
 // A project's local install directory per runtime.
-const RUNTIME_DIRS = { '.claude': 'claude', '.codex': 'codex', '.gemini': 'gemini', '.opencode': 'opencode', '.github': 'copilot' };
+const RUNTIME_DIRS = { '.claude': 'claude', '.codex': 'codex', '.gemini': 'gemini', '.opencode': 'opencode', '.github': 'copilot', '.pi': 'pi' };
 // The directory names an install the engine runs from may have: local, or global
 // (~/.config/opencode, ~/.copilot). Any other name (--config-dir) is told by its layout.
 const INSTALL_DIRS = { ...RUNTIME_DIRS, opencode: 'opencode', '.copilot': 'copilot' };
@@ -140,10 +140,12 @@ function panVersion(root) {
 
 /** The runtime an install directory belongs to: by its name, else by its layout. */
 function installRuntime(root) {
+  if (path.basename(root) === 'agent' && path.basename(path.dirname(root)) === '.pi') return 'pi'; // ~/.pi/agent
   if (INSTALL_DIRS[path.basename(root)]) return INSTALL_DIRS[path.basename(root)];
   const any = (dir, re) => { try { return fs.readdirSync(path.join(root, dir)).some((f) => re.test(f)); } catch { return false; } };
   if (any('agents', /^pan-.*\.agent\.md$/)) return 'copilot';
   if (any(path.join('commands', 'pan'), /\.toml$/)) return 'gemini';
+  if (any('prompts', /^pan-.*\.md$/)) return 'pi';
   if (any('commands', /^pan-.*\.md$/) || fs.existsSync(path.join(root, 'plugins', 'pan-wizard.js'))) return 'opencode';
   if (fs.existsSync(path.join(root, 'config.toml'))) return 'codex';
   if (any(path.join('commands', 'pan'), /\.md$/) || fs.existsSync(path.join(root, 'settings.json'))) return 'claude';

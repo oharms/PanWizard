@@ -103,6 +103,7 @@ const hasClaude = args.includes('--claude');
 const hasGemini = args.includes('--gemini');
 const hasCodex = args.includes('--codex');
 const hasCopilot = args.includes('--copilot');
+const hasPi = args.includes('--pi') || args.includes('--oppi'); // oppi is Pi with one extension: the same install
 const hasBoth = args.includes('--both'); // Legacy flag, keeps working
 const hasAll = args.includes('--all');
 const hasUninstall = args.includes('--uninstall') || args.includes('-u');
@@ -110,7 +111,7 @@ const hasUninstall = args.includes('--uninstall') || args.includes('-u');
 // Runtime selection - can be set by flags or interactive prompt
 let selectedRuntimes = [];
 if (hasAll) {
-  selectedRuntimes = ['claude', 'opencode', 'gemini', 'codex', 'copilot'];
+  selectedRuntimes = ['claude', 'opencode', 'gemini', 'codex', 'copilot', 'pi'];
 } else if (hasBoth) {
   selectedRuntimes = ['claude', 'opencode'];
 } else {
@@ -119,6 +120,7 @@ if (hasAll) {
   if (hasGemini) selectedRuntimes.push('gemini');
   if (hasCodex) selectedRuntimes.push('codex');
   if (hasCopilot) selectedRuntimes.push('copilot');
+  if (hasPi) selectedRuntimes.push('pi');
 }
 
 /**
@@ -205,6 +207,17 @@ function getGlobalDir(runtime, explicitDir = null) {
     return path.join(os.homedir(), '.copilot');
   }
 
+  if (runtime === 'pi') {
+    // Pi: --config-dir > PI_CODING_AGENT_DIR > ~/.pi/agent
+    if (explicitDir) {
+      return expandTilde(explicitDir);
+    }
+    if (process.env.PI_CODING_AGENT_DIR) {
+      return expandTilde(process.env.PI_CODING_AGENT_DIR);
+    }
+    return path.join(os.homedir(), '.pi', 'agent');
+  }
+
   // Claude Code: --config-dir > CLAUDE_CONFIG_DIR > ~/.claude
   if (explicitDir) {
     return expandTilde(explicitDir);
@@ -225,7 +238,7 @@ const banner = '\n' +
   '\n' +
   '  PAN Wizard ' + dim + 'v' + pkg.version + reset + '\n' +
   '  A lightweight workflow automation and context engineering\n' +
-  '  system for Claude Code, OpenCode, Gemini, Codex, and Copilot CLI.\n';
+  '  system for Claude Code, OpenCode, Gemini, Codex, Copilot CLI, and Pi.\n';
 
 // Parse --config-dir argument
 function parseConfigDirArg() {
@@ -280,7 +293,7 @@ if (!(args.includes('--dry-run') && args.includes('--json'))) console.log(banner
 
 // Show help if requested
 if (hasHelp) {
-  console.log(`  ${yellow}Usage:${reset} npx pan-wizard [options]\n\n  ${yellow}Options:${reset}\n    ${cyan}-l, --local${reset}               Install locally to current directory (default)\n    ${cyan}-g, --global${reset}              Install globally to config directory\n    ${cyan}--claude${reset}                  Install for Claude Code only\n    ${cyan}--opencode${reset}                Install for OpenCode only\n    ${cyan}--gemini${reset}                  Install for Gemini only\n    ${cyan}--codex${reset}                   Install for Codex only\n    ${cyan}--copilot${reset}                 Install for GitHub Copilot CLI only\n    ${cyan}--all${reset}                     Install for all runtimes\n    ${cyan}-u, --uninstall${reset}           Uninstall PAN (remove all PAN files)\n    ${cyan}-c, --config-dir <path>${reset}   Specify custom config directory\n    ${cyan}-h, --help${reset}                Show this help message\n    ${cyan}--force-statusline${reset}        Replace existing statusline config\n    ${cyan}--skip-warnings${reset}           Leave out the closing advice about models, Gemini CLI and Codex trust\n    ${cyan}--both${reset}                    Legacy: install for Claude Code and OpenCode\n    ${cyan}--unified-skills${reset}          Install commands as one shared .agents/skills/ tree, mirrored to .claude/skills/ for Claude Code (ADR-0028 alpha)\n    ${cyan}--user-invoked-only <a,b>${reset} Keep these Claude commands user-invoked only (the model cannot start them); remembered for updates, "none" clears. A local install also reads .planning/config.json claude.user_invoked_only\n    ${cyan}--dry-run${reset}                 List the files a local install or uninstall would add, change or delete, and write nothing (add --json for JSON)\n\n  ${yellow}Examples:${reset}\n    ${dim}# Interactive install (prompts for runtime; installs project-level)${reset}\n    npx pan-wizard\n\n    ${dim}# Install for Claude Code in current project (default, --local implied)${reset}\n    npx pan-wizard --claude\n\n    ${dim}# Install for all runtimes in current project${reset}\n    npx pan-wizard --all --local\n\n    ${dim}# Install globally (available in all projects)${reset}\n    npx pan-wizard --claude --global\n\n    ${dim}# Install for Gemini globally${reset}\n    npx pan-wizard --gemini --global\n\n    ${dim}# Install to custom config directory${reset}\n    npx pan-wizard --codex --global --config-dir ~/.codex-work\n\n    ${dim}# Uninstall PAN from Codex globally${reset}\n    npx pan-wizard --codex --global --uninstall\n\n  ${yellow}Notes:${reset}\n    By default, PAN installs into the current project directory only.\n    Use --global to install system-wide (writes to ~/.claude, ~/.gemini, etc.).\n    The --config-dir option takes priority over CLAUDE_CONFIG_DIR / GEMINI_CONFIG_DIR / CODEX_HOME.\n`);
+  console.log(`  ${yellow}Usage:${reset} npx pan-wizard [options]\n\n  ${yellow}Options:${reset}\n    ${cyan}-l, --local${reset}               Install locally to current directory (default)\n    ${cyan}-g, --global${reset}              Install globally to config directory\n    ${cyan}--claude${reset}                  Install for Claude Code only\n    ${cyan}--opencode${reset}                Install for OpenCode only\n    ${cyan}--gemini${reset}                  Install for Gemini only\n    ${cyan}--codex${reset}                   Install for Codex only\n    ${cyan}--copilot${reset}                 Install for GitHub Copilot CLI only\n    ${cyan}--pi${reset}                      Install for Pi only, oppi included (--oppi means the same)\n    ${cyan}--all${reset}                     Install for all runtimes\n    ${cyan}-u, --uninstall${reset}           Uninstall PAN (remove all PAN files)\n    ${cyan}-c, --config-dir <path>${reset}   Specify custom config directory\n    ${cyan}-h, --help${reset}                Show this help message\n    ${cyan}--force-statusline${reset}        Replace existing statusline config\n    ${cyan}--skip-warnings${reset}           Leave out the closing advice about models, Gemini CLI and Codex trust\n    ${cyan}--both${reset}                    Legacy: install for Claude Code and OpenCode\n    ${cyan}--unified-skills${reset}          Install commands as one shared .agents/skills/ tree, mirrored to .claude/skills/ for Claude Code (ADR-0028 alpha)\n    ${cyan}--user-invoked-only <a,b>${reset} Keep these Claude commands user-invoked only (the model cannot start them); remembered for updates, "none" clears. A local install also reads .planning/config.json claude.user_invoked_only\n    ${cyan}--dry-run${reset}                 List the files a local install or uninstall would add, change or delete, and write nothing (add --json for JSON)\n\n  ${yellow}Examples:${reset}\n    ${dim}# Interactive install (prompts for runtime; installs project-level)${reset}\n    npx pan-wizard\n\n    ${dim}# Install for Claude Code in current project (default, --local implied)${reset}\n    npx pan-wizard --claude\n\n    ${dim}# Install for all runtimes in current project${reset}\n    npx pan-wizard --all --local\n\n    ${dim}# Install globally (available in all projects)${reset}\n    npx pan-wizard --claude --global\n\n    ${dim}# Install for Gemini globally${reset}\n    npx pan-wizard --gemini --global\n\n    ${dim}# Install to custom config directory${reset}\n    npx pan-wizard --codex --global --config-dir ~/.codex-work\n\n    ${dim}# Uninstall PAN from Codex globally${reset}\n    npx pan-wizard --codex --global --uninstall\n\n  ${yellow}Notes:${reset}\n    By default, PAN installs into the current project directory only.\n    Use --global to install system-wide (writes to ~/.claude, ~/.gemini, etc.).\n    The --config-dir option takes priority over CLAUDE_CONFIG_DIR / GEMINI_CONFIG_DIR / CODEX_HOME.\n`);
   process.exit(0);
 }
 
@@ -421,7 +434,7 @@ function getCommitAttribution(runtime) {
  * @param {string} destDir - Destination directory (e.g., commands/)
  * @param {string} prefix - Prefix for filenames (e.g., 'pan')
  * @param {string} pathPrefix - Path prefix for file references
- * @param {string} runtime - Target runtime ('claude' or 'opencode')
+ * @param {string} runtime - Target runtime ('opencode', or 'pi' for its prompts/ directory)
  */
 function copyFlattenedCommands(srcDir, destDir, prefix, pathPrefix, runtime) {
   if (!fs.existsSync(srcDir)) {
@@ -464,7 +477,7 @@ function copyFlattenedCommands(srcDir, destDir, prefix, pathPrefix, runtime) {
       // As in copyWithPathReplacement: no `pan-tools` bin is on PATH.
       content = content.replace(/\bpan-tools\b(?=\s+[a-z])/g, `node ${pathPrefix}pan-wizard-core/bin/pan-tools.cjs`);
       content = processAttribution(content, getCommitAttribution(runtime));
-      content = convertClaudeToOpencodeFrontmatter(content);
+      content = runtime === 'pi' ? lib.convertClaudeCommandToPiPrompt(content) : convertClaudeToOpencodeFrontmatter(content);
 
       fs.writeFileSync(destPath, content);
     }
@@ -602,8 +615,8 @@ function copyCommandsAsUnifiedSkills(srcDir, skillsDir, prefix, pathPrefix, core
  * install so commands don't resolve twice (ADR-0028 Phase 1 sweep).
  */
 function sweepProprietaryCommandSurfaces(targetDir, runtime) {
-  if (runtime === 'opencode') {
-    for (const dirName of ['commands', 'command']) {
+  if (runtime === 'opencode' || runtime === 'pi') {
+    for (const dirName of runtime === 'pi' ? ['prompts'] : ['commands', 'command']) {
       const commandDir = path.join(targetDir, dirName);
       try {
         for (const file of fs.readdirSync(commandDir)) {
@@ -878,7 +891,7 @@ function copyCommandsAsCopilotSkills(srcDir, skillsDir, prefix, pathPrefix, runt
 /**
  * The command source every runtime installs from: commands/pan/ plus an alias command
  * for each renamed command (COMMAND_ALIASES, program L7), so an old name keeps working
- * on all five runtimes. The aliases are generated into a staging copy in the OS temp
+ * on all six runtimes. The aliases are generated into a staging copy in the OS temp
  * directory, removed when the installer exits; with no aliases it is commands/pan/.
  */
 let stagedCommandSource = null;
@@ -963,6 +976,8 @@ function copyWithPathReplacement(srcDir, destDir, pathPrefix, runtime, isCommand
         } else if (runtime === 'copilot') {
           content = convertClaudeToCopilotMarkdown(content);
           fs.writeFileSync(destPath, content);
+        } else if (runtime === 'pi') {
+          fs.writeFileSync(destPath, lib.convertClaudeToPiMarkdown(content));
         } else {
           // Claude Code: a command the project named stays user-invoked only (DD-12).
           if (runtime === 'claude' && isCommand && claudeUserInvokedOnly.has(entry.name.replace(/\.md$/, ''))) {
@@ -1085,6 +1100,7 @@ function uninstall(isGlobal, runtime = 'claude') {
   const isOpencode = runtime === 'opencode';
   const isCodex = runtime === 'codex';
   const isCopilot = runtime === 'copilot';
+  const isPi = runtime === 'pi';
   const dirName = getDirName(runtime);
 
   // Get the target directory based on runtime and install type
@@ -1101,6 +1117,7 @@ function uninstall(isGlobal, runtime = 'claude') {
   if (runtime === 'gemini') runtimeLabel = 'Gemini';
   if (runtime === 'codex') runtimeLabel = 'Codex';
   if (runtime === 'copilot') runtimeLabel = 'GitHub Copilot CLI';
+  if (isPi) runtimeLabel = 'Pi';
 
   // Guard: never uninstall from the PAN source repository itself (or any subdir)
   if (isInsideSourceRepo(process.cwd())) {
@@ -1124,7 +1141,7 @@ function uninstall(isGlobal, runtime = 'claude') {
   // .agents tree (manifest keys reaching outside its config dir) keeps the
   // tree alive when this runtime uninstalls.
   function otherRuntimeTrackingShared(currentRuntime) {
-    const others = ['claude', 'codex', 'gemini', 'opencode', 'copilot']
+    const others = ['claude', 'codex', 'gemini', 'opencode', 'copilot', 'pi']
       .filter(r => r !== currentRuntime);
     for (const rt of others) {
       const dir = isGlobal
@@ -1139,10 +1156,10 @@ function uninstall(isGlobal, runtime = 'claude') {
   }
 
   // 1. Remove PAN commands/skills
-  if (isOpencode) {
+  if (isOpencode || isPi) {
     // OpenCode: remove commands/pan-*.md files (plus legacy singular command/
-    // left by pre-plural installs).
-    for (const dirName of ['commands', 'command']) {
+    // left by pre-plural installs). Pi: prompts/pan-*.md.
+    for (const dirName of isPi ? ['prompts'] : ['commands', 'command']) {
       const commandDir = path.join(targetDir, dirName);
       if (fs.existsSync(commandDir)) {
         const files = fs.readdirSync(commandDir);
@@ -1320,6 +1337,14 @@ function uninstall(isGlobal, runtime = 'claude') {
     try { fs.rmdirSync(path.dirname(opencodePlugin)); } catch { /* not empty: the user's own plugins stay */ }
     removedCount++;
     console.log(`  ${green}✓${reset} Removed the PAN plugin`);
+  }
+
+  // 4a''. Remove the Pi extension; the user's own extensions stay.
+  const piExtension = path.join(targetDir, 'extensions', PI_EXTENSION_FILE);
+  if (isPi && fs.existsSync(piExtension)) {
+    try { fs.unlinkSync(piExtension); } catch {}
+    removedCount++;
+    console.log(`  ${green}✓${reset} Removed the PAN extension`);
   }
 
   // 4b. Codex: strip PAN entries from the shared .codex/hooks.json (foreign
@@ -1689,7 +1714,7 @@ function uninstall(isGlobal, runtime = 'claude') {
   // manifest scan runs AFTER this runtime's manifest was removed above, so
   // any hit means another runtime still needs the section). Local only.
   if (!isGlobal) {
-    const anotherRuntimeInstalled = ['.claude', '.codex', '.gemini', '.opencode', '.github']
+    const anotherRuntimeInstalled = ['.claude', '.codex', '.gemini', '.opencode', '.github', '.pi']
       .some(d => fs.existsSync(path.join(process.cwd(), d, MANIFEST_NAME)));
     if (!anotherRuntimeInstalled) {
       for (const fileName of ['AGENTS.md', 'CLAUDE.md']) {
@@ -1753,6 +1778,7 @@ function uninstall(isGlobal, runtime = 'claude') {
     path.join(targetDir, 'commands', 'pan'),
     path.join(targetDir, 'commands'),
     path.join(targetDir, 'command'), // legacy OpenCode singular dir
+    ...(isPi ? [path.join(targetDir, 'prompts'), path.join(targetDir, 'extensions')] : []),
   ];
   for (const dir of dirsToClean) {
     try {
@@ -1913,6 +1939,8 @@ const MANIFEST_NAME = 'pan-file-manifest.json';
 const CONFIG_EDITS_NAME = 'pan-config-edits.json';
 // PAN's OpenCode plugin, installed as <opencode dir>/plugins/pan-wizard.js (O12).
 const OPENCODE_PLUGIN_FILE = 'pan-wizard.js';
+// PAN's Pi extension, installed as <pi dir>/extensions/pan-wizard.js (ADR-0055).
+const PI_EXTENSION_FILE = 'pan-wizard.js';
 
 /**
  * Compute SHA256 hash of file contents
@@ -2038,6 +2066,16 @@ function writeManifest(configDir, runtime = 'claude', isGlobal = false) {
   const opencodePlugin = path.join(configDir, 'plugins', OPENCODE_PLUGIN_FILE);
   if (isOpencode && fs.existsSync(opencodePlugin)) {
     manifest.files[`plugins/${OPENCODE_PLUGIN_FILE}`] = fileHash(opencodePlugin);
+  }
+
+  // Pi: prompt templates, and the extension that runs the agents and hooks (ADR-0055)
+  if (runtime === 'pi') {
+    const promptsDir = path.join(configDir, 'prompts');
+    for (const file of fs.existsSync(promptsDir) ? fs.readdirSync(promptsDir) : []) {
+      if (file.startsWith('pan-') && file.endsWith('.md')) manifest.files['prompts/' + file] = fileHash(path.join(promptsDir, file));
+    }
+    const piExtension = path.join(configDir, 'extensions', PI_EXTENSION_FILE);
+    if (fs.existsSync(piExtension)) manifest.files[`extensions/${PI_EXTENSION_FILE}`] = fileHash(piExtension);
   }
 
   // DD-12: the flag's names outlive this run, so /pan:update (which does not repeat the flag) keeps them.
@@ -2272,7 +2310,7 @@ function reportLocalPatches(configDir, runtime = 'claude', opts = {}) {
   if (meta.files && meta.files.length > 0) {
     // Copilot uses the same flat /pan-<name> form as OpenCode; it previously fell
     // through to Claude's '/pan:patches', a command form that does not exist there.
-    const reapplyCommand = (runtime === 'opencode' || runtime === 'copilot')
+    const reapplyCommand = (runtime === 'opencode' || runtime === 'copilot' || runtime === 'pi')
       ? '/pan-patches'
       : runtime === 'codex'
         ? '$pan-patches'
@@ -2411,6 +2449,7 @@ function install(isGlobal, runtime = 'claude') {
   const isGemini = runtime === 'gemini';
   const isCodex = runtime === 'codex';
   const isCopilot = runtime === 'copilot';
+  const isPi = runtime === 'pi';
   const dirName = getDirName(runtime);
   const src = path.join(__dirname, '..');
 
@@ -2435,6 +2474,7 @@ function install(isGlobal, runtime = 'claude') {
   if (isGemini) runtimeLabel = 'Gemini';
   if (isCodex) runtimeLabel = 'Codex';
   if (isCopilot) runtimeLabel = 'GitHub Copilot CLI';
+  if (isPi) runtimeLabel = 'Pi';
 
   // Guard: never install into the PAN source repository itself (or any subdir)
   if (isInsideSourceRepo(process.cwd())) {
@@ -2573,6 +2613,17 @@ function install(isGlobal, runtime = 'claude') {
       } else {
         failures.push('commands/pan-*');
       }
+    } else if (isPi) {
+      // Pi: each prompts/pan-<name>.md is the command /pan-<name>. Prompt templates and
+      // not skills: oppi's system prompt leaves Pi's skill list out.
+      const promptsDir = path.join(targetDir, 'prompts');
+      copyFlattenedCommands(stageCommandSource(src), promptsDir, 'pan', pathPrefix, runtime);
+      if (verifyInstalled(promptsDir, 'prompts/pan-*')) {
+        const count = fs.readdirSync(promptsDir).filter(f => f.startsWith('pan-')).length;
+        console.log(`  ${green}✓${reset} Installed ${count} commands to prompts/`);
+      } else {
+        failures.push('prompts/pan-*');
+      }
     } else if (isCodex) {
       // Codex reads skills from the shared .agents/skills tree (repo or user
       // scope) — $CODEX_HOME/skills is no longer a read location (2026-06).
@@ -2652,7 +2703,7 @@ function install(isGlobal, runtime = 'claude') {
     copyWithPathReplacement(skillSrc, skillDest, pathPrefix, runtime);
 
     // v3.7.0+ self-improvement loop two-tier delivery:
-    // learnings/universal/ ships to all 5 runtimes (consumed by user-project workflows).
+    // learnings/universal/ ships to all 6 runtimes (consumed by user-project workflows).
     // learnings/internal/ stays source-only — strip it from the installed copy.
     // Spec: docs/specs/self_improvement_loop_featureai.md §3.6
     const internalLearningsDir = path.join(skillDest, 'learnings', 'internal');
@@ -2738,6 +2789,8 @@ function install(isGlobal, runtime = 'claude') {
             content = convertClaudeToGeminiAgent(content);
           } else if (isCopilot) {
             content = convertClaudeToCopilotAgent(content);
+          } else if (isPi) {
+            content = lib.convertClaudeToPiAgent(content);
           }
           // Copilot CLI uses .agent.md extension; others use .md
           const destName = isCopilot
@@ -2806,8 +2859,13 @@ function install(isGlobal, runtime = 'claude') {
     // removes this marker for any runtime, so writing it for Codex is symmetric.
     try {
       const pkgJsonDest = path.join(targetDir, 'package.json');
-      fs.writeFileSync(pkgJsonDest, '{"type":"commonjs"}\n');
-      console.log(`  ${green}✓${reset} Wrote package.json (CommonJS mode)`);
+      if (isPi && fs.existsSync(pkgJsonDest) && fs.readFileSync(pkgJsonDest, 'utf8').replace(/\s+/g, '') !== '{"type":"commonjs"}') {
+        // Pi's agent directory is also where a user keeps extensions with dependencies.
+        console.log(`  ${yellow}!${reset} Kept your package.json in ${displayPath(pkgJsonDest)}: PAN's hooks need it without "type": "module"`);
+      } else {
+        fs.writeFileSync(pkgJsonDest, '{"type":"commonjs"}\n');
+        console.log(`  ${green}✓${reset} Wrote package.json (CommonJS mode)`);
+      }
     } catch (e) {
       console.error(`  ${yellow}✗${reset} package.json write failed: ${e.message}`);
       failures.push('package.json');
@@ -2909,6 +2967,21 @@ function install(isGlobal, runtime = 'claude') {
       console.log(`  ${green}✓${reset} Installed the PAN plugin to plugins/ (keeps PAN's position through compaction)`);
     } catch (e) {
       pushInstallWarning('opencodePlugin', `plugins/${OPENCODE_PLUGIN_FILE}`, e);
+    }
+  }
+
+  // Pi extension (ADR-0055): the Task and AskUserQuestion tools PAN's workflows call,
+  // and Pi's events wired to the hook scripts installed above. A failed copy is a failed
+  // install: without it no PAN command can start an agent.
+  if (isPi) {
+    try {
+      const extensionsDir = path.join(targetDir, 'extensions');
+      fs.mkdirSync(extensionsDir, { recursive: true });
+      fs.copyFileSync(path.join(src, 'pan-wizard-core', 'pi', PI_EXTENSION_FILE), path.join(extensionsDir, PI_EXTENSION_FILE));
+      console.log(`  ${green}✓${reset} Installed the PAN extension to extensions/ (agents, questions, hooks)`);
+    } catch (e) {
+      console.error(`  ${yellow}✗${reset} Extension install failed: ${e.message}`);
+      failures.push(`extensions/${PI_EXTENSION_FILE}`);
     }
   }
 
@@ -3055,6 +3128,9 @@ function install(isGlobal, runtime = 'claude') {
       process.exit(1);
     }
   }
+
+  // Pi: the extension runs the hook scripts; there is no settings file to write.
+  if (isPi) return { settingsPath: null, settings: {}, statuslineCommand: null, runtime };
 
   if (isCodex) {
     // Codex hooks (2026-06): Claude-compatible PascalCase events in the shared
@@ -3354,22 +3430,28 @@ function finishInstall(settingsPath, settings, statuslineCommand, shouldInstallS
     console.log(`\n  ${yellow}ℹ${reset} ${codexTrustNotice().split('\n').join('\n     ')}`);
   }
 
+  if (runtime === 'pi' && !isGlobal && !args.includes('--skip-warnings')) {
+    console.log(`\n  ${yellow}ℹ${reset} Pi loads a project's .pi/ only once you trust the project: answer yes when it asks, or type ${cyan}/trust${reset}.\n     A run without a terminal (pi --print) needs ${cyan}--approve${reset}.`);
+  }
+
   let program = 'Claude Code';
   if (runtime === 'opencode') program = 'OpenCode';
   if (runtime === 'gemini') program = 'Gemini';
   if (runtime === 'codex') program = 'Codex';
   if (runtime === 'copilot') program = 'GitHub Copilot CLI';
+  if (runtime === 'pi') program = 'Pi (or oppi)';
 
   let command = '/pan:new-project';
   if (runtime === 'opencode') command = '/pan-new-project';
   if (runtime === 'codex') command = '$pan-new-project';
-  if (runtime === 'copilot') command = '/pan-new-project';
+  if (runtime === 'copilot' || runtime === 'pi') command = '/pan-new-project';
   // Under --unified-skills the nested /pan:<name> tree is swept: Claude Code gets
   // the hyphenated skill names from its skills/ copy (R32), and Gemini CLI has no
   // per-skill slash command at all — the model activates a skill when a request
   // matches its description (geminicli.com/docs/cli/skills, read 2026-09-23).
   if (unifiedSkills && runtime === 'claude') command = '/pan-new-project';
   let nextStep = `run ${cyan}${command}${reset}`;
+  if (unifiedSkills && runtime === 'pi') nextStep = `run ${cyan}/skill:pan-new-project${reset}`;
   if (unifiedSkills && runtime === 'gemini') {
     nextStep = `ask it to start a new PAN project (skills activate on request; ${cyan}/skills list${reset} shows them)`;
   }
@@ -3462,15 +3544,18 @@ function promptRuntime(callback) {
   ${cyan}3${reset}) Gemini       ${dim}(~/.gemini)${reset}
   ${cyan}4${reset}) Codex        ${dim}(~/.codex)${reset}
   ${cyan}5${reset}) Copilot CLI  ${dim}(~/.copilot)${reset} - GitHub's terminal agent
-  ${cyan}6${reset}) All
+  ${cyan}6${reset}) Pi / oppi    ${dim}(~/.pi/agent)${reset}
+  ${cyan}7${reset}) All
 `);
 
   rl.question(`  Choice ${dim}[1]${reset}: `, (answer) => {
     answered = true;
     rl.close();
     const choice = answer.trim() || '1';
-    if (choice === '6') {
-      callback(['claude', 'opencode', 'gemini', 'codex', 'copilot']);
+    if (choice === '7') {
+      callback(['claude', 'opencode', 'gemini', 'codex', 'copilot', 'pi']);
+    } else if (choice === '6') {
+      callback(['pi']);
     } else if (choice === '5') {
       callback(['copilot']);
     } else if (choice === '4') {

@@ -57,13 +57,13 @@ Then run `npm run test:all 2>&1 | grep -E '^ℹ (tests|suites)'` to refresh the 
 | Workflows (`pan-wizard-core/workflows/*.md`) | 41 |
 | Templates (`pan-wizard-core/templates/**/*.md`) | 37 |
 | References (`pan-wizard-core/references/*.md`) | 17 |
-| Unit test files (`tests/*.test.cjs`) | 285 |
+| Unit test files (`tests/*.test.cjs`) | 287 |
 | Scenario test files (`tests/scenarios/*.test.cjs`) | 37 |
-| Total tests (npm run test:all) | 7228 |
-| Total test suites | 1581 |
+| Total tests (npm run test:all) | 7274 |
+| Total test suites | 1589 |
 | Hooks (`hooks/*.js`) | 8 |
 | Specs (`docs/specs/*.md`) | 69 |
-| ADRs (`docs/decisions/ADR-*.md`) | 54 |
+| ADRs (`docs/decisions/ADR-*.md`) | 55 |
 
 These are a snapshot of the **current working tree**, not of any released tag — a branch mid-audit carries files `main` does not (test files especially). They drift; refresh via the snippet above when needed. **Never propagate them to another doc.**
 
@@ -75,7 +75,7 @@ These are a snapshot of the **current working tree**, not of any released tag �
 
 - NEVER run `node bin/install.js` from this repository's checkout (wherever it is cloned)
 - NEVER create `.claude/pan-wizard-core/`, `.claude/pan-file-manifest.json`, or `.claude/package.json` in this repo
-- NEVER copy source files into `.codex/`, `.gemini/`, `.opencode/`, or `.github/` (Copilot's project dir) within this repo
+- NEVER copy source files into `.codex/`, `.gemini/`, `.opencode/`, `.pi/`, or `.github/` (Copilot's project dir) within this repo
 - The installer has a hard guard (`PAN_SOURCE_ROOT` check in `bin/install.js` — search for the constant) that refuses to run from the source directory
 - `.gitignore` blocks most self-install artifacts, not all: depending on the runtime, a local install would also write `AGENTS.md`, `.mcp.json`, `.agents/skills/` (and `.agents/pan-wizard-core/` under `--unified-skills`), `.claude/workflows/pan-*.js`, `.github/mcp.json` and `.github/copilot/settings.json` (Copilot's statusline), none of them ignored, and edit the tracked `CLAUDE.md` and `.claude/settings.json` — the installer guard is what keeps them out
 
@@ -87,8 +87,8 @@ Use a **separate directory** for testing PAN installations:
 # Correct — install into a test directory (single runtime)
 cd /c/Project/pantesting && node /c/Project/panwizard/bin/install.js --claude --local
 
-# Correct — full deployment (all 5 runtimes)
-cd /c/Project/pantesting && node /c/Project/panwizard/bin/install.js --claude --codex --gemini --opencode --copilot --local
+# Correct — full deployment (all 6 runtimes)
+cd /c/Project/pantesting && node /c/Project/panwizard/bin/install.js --claude --codex --gemini --opencode --copilot --pi --local
 
 # Wrong — this will be rejected by the installer
 cd /c/Project/panwizard && node bin/install.js --claude --local
@@ -107,9 +107,9 @@ npm run test:all        # All tests
 npm run build:hooks     # Copy hook scripts to hooks/dist/ (copy-only; PAN hooks are pure Node.js)
 ```
 
-## 5 target runtimes
+## 6 target runtimes
 
-PAN Wizard installs into 5 AI coding tool runtimes:
+PAN Wizard installs into 6 AI coding tool runtimes:
 
 | Runtime | Directory | CLI Flag | Tool |
 |---------|-----------|----------|------|
@@ -118,6 +118,7 @@ PAN Wizard installs into 5 AI coding tool runtimes:
 | Gemini  | `.gemini/` | `--gemini` | Google Gemini CLI |
 | OpenCode | `.opencode/` | `--opencode` | OpenCode |
 | Copilot | `.github/` | `--copilot` | GitHub Copilot CLI |
+| Pi      | `.pi/` | `--pi` (`--oppi`) | Pi, and oppi (Hugging Face's Pi extension) |
 
 ## Project structure
 
@@ -131,6 +132,7 @@ PAN Wizard installs into 5 AI coding tool runtimes:
 - `pan-wizard-core/templates/` — Scaffolding templates (`*.md`, the `codebase/` subdirectory, and `config.json`)
 - `pan-wizard-core/references/*.md` — Agent-loaded reference docs
 - `pan-wizard-core/opencode/pan-wizard.js` — OpenCode plugin. An OpenCode install copies it to `plugins/pan-wizard.js` in its config dir, where it keeps PAN's position through a compaction
+- `pan-wizard-core/pi/pan-wizard.js` — Pi extension (ADR-0055), copied to `extensions/pan-wizard.js` in the Pi config dir. Pi has no subagents, question tool or command hooks: it registers `Task` and `AskUserQuestion` and runs the hook scripts
 - `pan-wizard-core/mcp/*.cjs` — **MCP bridge (canonical home).** Zero-dep dual-era JSON-RPC stdio server exposing `pan-tools` verbs as MCP tools/resources, plus the registry, the `next-action` state machine, and the human merge gate. Lives under the core so it ships to every install and every runtime. `pan-zcode/` is a **consumer**, not the owner — never fork a copy back under it.
 - `commands/pan/*.md` — Command definitions (copied by installer)
 - `agents/*.md` — Agent definitions (copied by installer)
@@ -186,4 +188,4 @@ PAN Wizard installs into 5 AI coding tool runtimes:
 - **Runtime-agnostic** commands and agents — no PAN-specific hardcoding in shipped content
 - **Path normalization** via `toPosix()` — cross-platform path handling
 - **Line endings** — planning files are parsed on LF (`toLf()`) and written back in their own ending (`dominantEol()`, `withEol()`), all in `core.cjs`; `tests/crlf-parity.test.cjs` runs the parsers on LF and CRLF copies
-- **Manifest-based tracking** — `pan-file-manifest.json` hashes the PAN files the installer copies in (the runtime's own core — not the shared `.agents/pan-wizard-core/` of a `--unified-skills` install — commands or skills, agents, hook scripts, native workflows, OpenCode's plugin), not the config files it writes or merges into
+- **Manifest-based tracking** — `pan-file-manifest.json` hashes the PAN files the installer copies in (the runtime's own core — not the shared `.agents/pan-wizard-core/` of a `--unified-skills` install — commands or skills, agents, hook scripts, native workflows, OpenCode's plugin, Pi's extension), not the config files it writes or merges into

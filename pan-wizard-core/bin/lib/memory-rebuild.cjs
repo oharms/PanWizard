@@ -66,6 +66,7 @@ const RUNTIME_DIRS = {
   gemini: '.gemini',
   opencode: '.opencode',
   copilot: '.github',
+  pi: '.pi',
 };
 
 function normPath(p) {

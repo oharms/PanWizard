@@ -419,6 +419,8 @@
     "--json",
     "--local",
     "--opencode",
+    "--oppi",
+    "--pi",
     "--skip-warnings",
     "--unified-skills",
     "--uninstall",

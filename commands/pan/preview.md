@@ -107,6 +107,7 @@ The command returns the path to the generated preview document. Never paste the 
 | Gemini CLI | Full | Data-layer + simple report | Full |
 | Codex CLI | Full | Data-layer + simple report | Full |
 | Copilot CLI | Full | Data-layer + simple report | Full |
+| Pi, oppi | Full | Data-layer + simple report | Full |
 
 The data layer (`pan-tools preview …`) works identically on all runtimes. What varies is the quality of the agent's synthesis — a thinking-capable Opus-class model catches subtler risks than smaller ones.
 

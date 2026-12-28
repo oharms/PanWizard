@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Pi and oppi are a runtime** (`--pi`; `--oppi` is the same). [oppi](https://github.com/huggingface/oppi) is Hugging Face's extension for the Pi coding agent, so one install into `.pi/` or `~/.pi/agent/` serves both. Commands become `/pan-<name>` prompts. Pi has no subagents, question tool or command hooks, so PAN installs an extension that adds them: every PAN agent runs in a fresh `pi` process, and the guard, the stop guard, the return of PAN's position after a compaction and the cost and trace records work as elsewhere. Agents use the session's model. `--all` and the installer's menu include it, and `/pan:autodev --host pi`, `experiment run --runtime pi` and `workflow.cross_family_review: pi` can run it. Checked against a scripted model on Pi 1.2.0 and 1.12.0, with and without oppi; no real model run yet. (ADR-0055)
+
+### Changed
+
+- **The installer's menu has a new number for "All":** 7, because Pi is 6.
+
 ## [3.52.0] - 2026-12-26
 
 A full audit of the docs against the code, and fixes for the defects it found. Update before using `/pan:autodev --worktrees` again: it could delete work that had not been merged.

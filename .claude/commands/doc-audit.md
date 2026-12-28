@@ -43,7 +43,7 @@ CHANGELOG.md     ← historical record (frozen-in-time, never update past entrie
 - [ ] **No other doc embeds a count.** If you find a numeric count in README.md, docs/*.md, or comments, **delete the number** (replace with qualitative phrasing like "specialized agents", "extensive command set", "the shipped commands"). Do NOT chase the drift across files.
 
 **Stable identities are still allowed** in any doc:
-- "5 target runtimes" (claude/codex/gemini/opencode/copilot — fundamental design, doesn't drift)
+- "6 target runtimes" (claude/codex/gemini/opencode/copilot/pi — fundamental design, doesn't drift)
 - The hooks named individually (check-update / context-monitor / statusline / cost-logger / trace-logger / stop-guard / state-reinject) — names only; the hook count lives in CLAUDE.md's counts table
 - Specific file paths (e.g., `bin/install.js`, `agents/pan-planner.md`)
 - Architecture layer numbers ("Layer 1", "Layer 2") — these are labels, not counts
@@ -67,7 +67,7 @@ CHANGELOG.md     ← historical record (frozen-in-time, never update past entrie
 ### 4. Cross-Document Consistency
 - [ ] Version number: package.json and CHANGELOG.md's latest release heading agree (CLAUDE.md and README.md carry none)
 - [ ] Counts appear ONLY in CLAUDE.md — any drift-prone count in another doc is a violation (delete it, don't sync it)
-- [ ] Runtime list (5 runtimes) consistent across: CLAUDE.md, README.md, USER-GUIDE.md, install.js
+- [ ] Runtime list (6 runtimes) consistent across: CLAUDE.md, README.md, USER-GUIDE.md, install.js
 - [ ] Installer flag names consistent between install.js's arg parser and README.md's install section; `pan-tools` flag names between pan-tools.cjs and CLI-REFERENCE.md
 
 ### 5. Structural Validity
@@ -84,7 +84,7 @@ When auditing docs that claim features are "implemented", "supported", "availabl
 - [ ] Verify exported functions are actually called somewhere
 - [ ] Verify workflow steps reference real tools/commands
 - [ ] If a non-CLAUDE.md doc has a count claim ("42 commands"), **delete the number** — counts only live in CLAUDE.md (see section 1).
-- [ ] If claim says "supports 5 runtimes" — verify all 5 install paths exist in install.js (5 runtimes is a stable identity, not a drift-prone count)
+- [ ] If claim says "supports 6 runtimes" — verify all 6 install paths exist in install.js (6 runtimes is a stable identity, not a drift-prone count)
 
 **Key documents with substance claims:**
 - `README.md` — Feature list, install instructions, runtime support
@@ -97,7 +97,7 @@ The most important check: does the document's **prose actually describe what the
 
 **What to verify:**
 - [ ] **Architecture descriptions match code** — if doc says "16 core CJS modules", count them
-- [ ] **Installer behavior claims** — if doc says "--all installs 5 runtimes", read the install code
+- [ ] **Installer behavior claims** — if doc says "--all installs 6 runtimes", read the install code
 - [ ] **Hook behavior descriptions** — if doc says hooks fire on SessionStart, verify in `HOOK_EVENT_MAP` (bin/install-lib.cjs), which sets each runtime's hook events
 - [ ] **Command descriptions** — spot-check 5 command docs against their actual implementations
 - [ ] **Agent tool access claims** — if AGENTS.md says pan-reviewer has "Read, Grep, Glob, Bash", verify the agent markdown
@@ -175,7 +175,7 @@ For each target document, verify prose descriptions match the code:
 
 1. **Extract verifiable claims** — scan for:
    - Architecture statements ("16 core modules", "3-layer architecture")
-   - Runtime support claims ("5 AI coding tool runtimes")
+   - Runtime support claims ("6 AI coding tool runtimes")
    - Feature descriptions ("manifest-based tracking", "pure functions in install-lib.cjs")
    - Configuration references (config keys, defaults, flags)
    - Command/subcommand listings

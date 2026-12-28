@@ -301,7 +301,7 @@ function definingFiles(cwd, names) {
     let entries = [];
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
     for (const e of entries) {
-      if (['node_modules', '.git', '.planning', '.claude', '.codex', '.gemini', '.opencode', '.github', '.agents', 'dist', 'coverage'].includes(e.name)) continue;
+      if (['node_modules', '.git', '.planning', '.claude', '.codex', '.gemini', '.opencode', '.pi', '.github', '.agents', 'dist', 'coverage'].includes(e.name)) continue;
       const abs = path.join(dir, e.name);
       if (e.isDirectory()) { walk(abs, depth + 1); continue; }
       const rel = path.relative(cwd, abs).split(path.sep).join('/');
@@ -326,7 +326,7 @@ function testsCovering(cwd, files) {
     let entries = [];
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
     for (const e of entries) {
-      if (['node_modules', '.git', '.planning', '.claude', '.codex', '.gemini', '.opencode', '.github', '.agents', 'dist', 'coverage'].includes(e.name)) continue;
+      if (['node_modules', '.git', '.planning', '.claude', '.codex', '.gemini', '.opencode', '.pi', '.github', '.agents', 'dist', 'coverage'].includes(e.name)) continue;
       const abs = path.join(dir, e.name);
       if (e.isDirectory()) { walk(abs, depth + 1); continue; }
       const rel = path.relative(cwd, abs).split(path.sep).join('/');

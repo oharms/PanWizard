@@ -79,14 +79,16 @@ const OPENCODE_MODELS = {
  * The runtime whose copy of PAN is running, read from where this module is
  * installed: each runtime gets its own `pan-wizard-core`, so the copy under
  * `.opencode/` (project) or `~/.config/opencode/` (global) is only ever invoked by
- * OpenCode's commands. Only OpenCode is distinguished — it is the one runtime
- * whose model ids differ in form. A relocated `--config-dir` install is not
+ * OpenCode's commands. OpenCode is distinguished — it is the one runtime
+ * whose model ids differ in form — and Pi, which has no ids PAN can name: it runs
+ * whatever provider the user logged in to (`.pi/`, or `~/.pi/agent/`). A relocated `--config-dir` install is not
  * recognised and keeps the plain ids.
  * @param {string} [dir] - this module's directory (injectable for tests)
- * @returns {'opencode'|null}
+ * @returns {'opencode'|'pi'|null}
  */
 function hostRuntime(dir = __dirname) {
   const p = String(dir || '').replace(/\\/g, '/');
+  if (/(^|\/)\.pi\/(agent\/)?pan-wizard-core\/bin\/lib\/?$/.test(p)) return 'pi';
   return /(^|\/)\.?opencode\/pan-wizard-core\/bin\/lib\/?$/.test(p) ? 'opencode' : null;
 }
 
@@ -1102,10 +1104,11 @@ function detectProvider(cwd, config, host = hostRuntime()) {
  * Resolve a tier alias (or legacy model name) to a provider-specific model name.
  * @param {string} tier - Tier alias ("reasoning", "mid", "fast") or legacy name ("opus", "sonnet", "haiku")
  * @param {string} provider - Provider key from detectProvider()
- * @param {string|null} [host] - hostRuntime(); OpenCode gets `provider/model` ids
+ * @param {string|null} [host] - hostRuntime(); OpenCode gets `provider/model` ids, Pi `inherit`
  * @returns {string} Provider-specific model name
  */
 function resolveTierToModel(tier, provider, host = hostRuntime()) {
+  if (host === 'pi') return 'inherit'; // the session's own model; a project names others in model_overrides
   const normalizedTier = LEGACY_ALIASES[tier] || tier;
   const table = host === 'opencode' ? OPENCODE_MODELS : PROVIDER_MODELS;
   const providerMap = table[provider] || table['default'];

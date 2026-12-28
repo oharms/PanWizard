@@ -374,5 +374,9 @@
   {
     "id": "agents/pan-design-checker:af43acac",
     "reason": "Field reports 2026-12-23 (F11): the existing re-check rule gained \"copy each id\" (a baseline rule before the edit). Behavioural; the engine side (attempt_over_cap) is unit-tested in tests/findings-gate-visibility.test.cjs."
+  },
+  {
+    "id": "agents/pan-conductor:27915bbf",
+    "reason": "Baseline rule c8c150ee with Pi added to its list of runtimes (ADR-0055, 2026-12-28); the rule itself did not change."
   }
 ]

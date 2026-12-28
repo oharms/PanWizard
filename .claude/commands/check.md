@@ -59,11 +59,11 @@ Installation verification goes to `C:\Project\pantesting`.
 
 ## --install: Installer Verification
 
-Verify all 5 runtimes install correctly:
+Verify all 6 runtimes install correctly:
 
 ```powershell
 # Clean slate
-Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item C:\Project\pantesting\.claude, C:\Project\pantesting\.codex, C:\Project\pantesting\.gemini, C:\Project\pantesting\.opencode, C:\Project\pantesting\.pi, C:\Project\pantesting\.github, C:\Project\pantesting\.agents, C:\Project\pantesting\AGENTS.md, C:\Project\pantesting\.mcp.json -Recurse -Force -ErrorAction SilentlyContinue
 
 # Install each runtime
 cd C:\Project\pantesting
@@ -75,7 +75,7 @@ node d:\PanWizard\bin\install.js --copilot --local
 ```
 
 Verify each installed correctly:
-- Commands present: `commands/pan/` for Claude (`.md`) and Gemini (`.toml`), flat `commands/pan-*.md` for OpenCode, `skills/pan-*/` for Copilot, and `.agents/skills/pan-*/` at the project root for Codex
+- Commands present: `commands/pan/` for Claude (`.md`) and Gemini (`.toml`), flat `commands/pan-*.md` for OpenCode, `prompts/pan-*.md` for Pi, `skills/pan-*/` for Copilot, and `.agents/skills/pan-*/` at the project root for Codex
 - Agents present in `agents/` (Codex writes `.toml`, Copilot `.agent.md`)
 - Core modules present (`pan-wizard-core/bin/`)
 - Hooks present in `hooks/` for every runtime except OpenCode, which gets `plugins/pan-wizard.js` instead
@@ -92,6 +92,6 @@ Runs `--verify` (tests) then `--install` (end-to-end).
 ## Never Do
 
 - Report "VERIFIED" without running tests or checking actual behavior
-- Skip installer verification (all 5 runtimes must be checked)
+- Skip installer verification (all 6 runtimes must be checked)
 - Change test expectations to match broken behavior
 - Trust documentation claims without execution evidence

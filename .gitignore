@@ -60,6 +60,7 @@ __pycache__/
 .codex/
 .gemini/
 .opencode/
+.pi/
 
 # .github/ — Copilot CLI install dir conflicts with GitHub Actions/Dependabot.
 # We narrow-ignore just the installer artifacts so workflows + dependabot can
@@ -135,6 +136,7 @@ experiments/**/.vscode-test/
 experiments/**/.codex/
 experiments/**/.gemini/
 experiments/**/.opencode/
+experiments/**/.pi/
 experiments/**/.claude/pan-wizard-core/
 experiments/**/.claude/pan-file-manifest.json
 

@@ -15,6 +15,7 @@
 | Gemini CLI | `/pan:*` | `~/.gemini/` or `./.gemini/` | Commands; no context monitor, cost or trace capture |
 | Codex | `$pan-*` | `~/.codex/` or `./.codex/` | Skills-based |
 | Copilot CLI | `/pan-*` | `~/.copilot/` or `./.github/` | Skills-based |
+| Pi, oppi | `/pan-*` | `~/.pi/agent/` or `./.pi/` | Commands, with agents, questions and hooks through PAN's extension; no context monitor. New: run against a scripted model only |
 
 ### How much does PAN cost?
 
@@ -82,6 +83,7 @@ npx pan-wizard --opencode --global --uninstall
 npx pan-wizard --gemini --global --uninstall
 npx pan-wizard --codex --global --uninstall
 npx pan-wizard --copilot --global --uninstall
+npx pan-wizard --pi --global --uninstall
 
 # Local installs
 npx pan-wizard --claude --local --uninstall
@@ -89,6 +91,7 @@ npx pan-wizard --opencode --local --uninstall
 npx pan-wizard --gemini --local --uninstall
 npx pan-wizard --codex --local --uninstall
 npx pan-wizard --copilot --local --uninstall
+npx pan-wizard --pi --local --uninstall
 ```
 
 This removes all PAN commands, agents, hooks, and settings while preserving your other configurations.
@@ -107,7 +110,7 @@ Yes. Each task gets its own atomic commit immediately after completion; consecut
 
 ### What happens when context runs out?
 
-The host compacts the session on its own before the window fills, and PAN restores the planning position afterwards (on Claude Code, Codex, Gemini CLI, Copilot CLI and OpenCode). Before that, on Claude Code, PAN's context monitor tells the agent compaction is coming: it reads PAN's status line, or the session transcript where no status line runs (headless `claude -p`). PAN registers the monitor on Claude Code only. Gemini CLI and OpenCode do not run it, and on Codex and Copilot CLI it could not measure, so PAN registers none there: Codex gets no PAN status line and its transcript has another shape than the Claude Code records the monitor reads, and Copilot's hook payload names the session `sessionId` where the monitor reads only `session_id`. In a project that also has the Claude Code install, Copilot can load that install's hooks from `.claude/settings.json`, and what Copilot passes them has not been observed. The monitor measures the room left before the host compacts, not before the window is full:
+The host compacts the session on its own before the window fills, and PAN restores the planning position afterwards (on Claude Code, Codex, Gemini CLI, Copilot CLI, OpenCode and Pi). Before that, on Claude Code, PAN's context monitor tells the agent compaction is coming: it reads PAN's status line, or the session transcript where no status line runs (headless `claude -p`). PAN registers the monitor on Claude Code only. Gemini CLI and OpenCode do not run it, and on Codex and Copilot CLI it could not measure, so PAN registers none there: Codex gets no PAN status line and its transcript has another shape than the Claude Code records the monitor reads, and Copilot's hook payload names the session `sessionId` where the monitor reads only `session_id`. In a project that also has the Claude Code install, Copilot can load that install's hooks from `.claude/settings.json`, and what Copilot passes them has not been observed. The monitor measures the room left before the host compacts, not before the window is full:
 - At **35% of that room left**: a note asking for a checkpoint in `.planning/state.md` at the next natural stopping point
 - At **25% left**: the same, before the next step
 
@@ -155,7 +158,7 @@ Note: you'll be prompted to approve agent spawning and other operations, which c
 
 ### How do I see what PAN is costing me?
 
-Run `/pan:cost report`. Since v3.4, on Claude Code, Codex and Copilot CLI (Gemini CLI has no subagent-completion event, and PAN registers no hooks on OpenCode), a SubagentStop hook auto-captures every sub-agent completion into `.planning/metrics/tokens.jsonl` — so `/pan:cost` works without any manual instrumentation. Use `--format table` for human-readable output, `--format chart` for a daily bar chart, or `--since YYYY-MM-DD --until YYYY-MM-DD` to scope to a billing window.
+Run `/pan:cost report`. Since v3.4, on Claude Code, Codex and Copilot CLI (Gemini CLI has no subagent-completion event, and PAN registers no hooks on OpenCode; on Pi, PAN's extension does it), a SubagentStop hook auto-captures every sub-agent completion into `.planning/metrics/tokens.jsonl` — so `/pan:cost` works without any manual instrumentation. Use `--format table` for human-readable output, `--format chart` for a daily bar chart, or `--since YYYY-MM-DD --until YYYY-MM-DD` to scope to a billing window.
 
 Each phase also has a spend budget, `cost.phase_budget_usd` (in API-equivalent dollars; by default `auto`: no budget until five other phases have recorded spend, then the p90 of those phases' totals): `/pan:exec-phase` notes in its wave report when a phase reaches 80% of it and again when it reaches the whole of it, and `/pan:plan-phase` ends with the spend so far and, once the ledger holds enough runs, a p10/p50/p90 forecast. It only warns and never stops a run. Change it with `/pan:settings` (`0` turns it off); `pan-tools cost budget --phase N` shows the figures.
 
@@ -199,7 +202,7 @@ Yes. Every install registers PAN's **MCP bridge** where the runtime's config can
 
 ### How does the circular optimization loop work?
 
-`/pan:learn` and `/pan:learn --optimize` form a self-improvement cycle. The `pan-trace-logger.js` SubagentStop hook (Claude Code, Codex and Copilot CLI — not Gemini CLI or OpenCode) auto-captures every sub-agent completion into `.planning/optimization/traces/<session>/trace.jsonl` with zero setup — it creates day-scoped sessions automatically. After a phase or campaign, run `/pan:learn` to invoke the `pan-optimizer` agent which clusters error/gap/redundancy patterns and produces a structured report at `.planning/optimization/reports/`. Run `/pan:learn --optimize apply` to record its suggestions in `.planning/optimization/suggestions.md`. Each names where it belongs: the project's instructions (`CLAUDE.md` or `AGENTS.md`, outside PAN's section), a test, or the code. Once a person puts it there, the next session's agents read it. PAN's workflows do not load agent memory into agents (ADR-0036, amended `2026-10-04`). `/pan:plan-phase`, `/pan:design-phase`, `/pan:exec-phase` and `/pan:verify-phase` also record each judge's verdict with `pan-tools findings record`, which logs `verdict_passed`, `verdict_failed` or `verdict_needs_human` (and `verdict_retry` after a failed attempt) to the trace, so the optimizer can track real quality signal — not just "tasks completed."
+`/pan:learn` and `/pan:learn --optimize` form a self-improvement cycle. The `pan-trace-logger.js` SubagentStop hook (Claude Code, Codex, Copilot CLI and, through PAN's extension, Pi — not Gemini CLI or OpenCode) auto-captures every sub-agent completion into `.planning/optimization/traces/<session>/trace.jsonl` with zero setup — it creates day-scoped sessions automatically. After a phase or campaign, run `/pan:learn` to invoke the `pan-optimizer` agent which clusters error/gap/redundancy patterns and produces a structured report at `.planning/optimization/reports/`. Run `/pan:learn --optimize apply` to record its suggestions in `.planning/optimization/suggestions.md`. Each names where it belongs: the project's instructions (`CLAUDE.md` or `AGENTS.md`, outside PAN's section), a test, or the code. Once a person puts it there, the next session's agents read it. PAN's workflows do not load agent memory into agents (ADR-0036, amended `2026-10-04`). `/pan:plan-phase`, `/pan:design-phase`, `/pan:exec-phase` and `/pan:verify-phase` also record each judge's verdict with `pan-tools findings record`, which logs `verdict_passed`, `verdict_failed` or `verdict_needs_human` (and `verdict_retry` after a failed attempt) to the trace, so the optimizer can track real quality signal — not just "tasks completed."
 
 ### What does `/pan:focus-auto --category distill` do?
 
@@ -245,7 +248,7 @@ Or override specific agents in `.planning/config.json`. The values are tiers, no
 
 1. Restart your runtime to reload commands
 2. Verify files exist in `~/.claude/commands/pan/` (global) or `.claude/commands/pan/` (local) — after a `--unified-skills` install, in `~/.claude/skills/pan-*/SKILL.md` (global) or `.claude/skills/pan-*/SKILL.md` (local) (commands are then `/pan-<name>`)
-3. For Codex, check `~/.agents/skills/pan-*/SKILL.md` (global) or `./.agents/skills/pan-*/SKILL.md` (local); for Copilot CLI, `~/.copilot/skills/pan-*/SKILL.md` (global) or `.github/skills/pan-*/SKILL.md` (local); for OpenCode, `pan-*.md` in its `commands/` directory
+3. For Codex, check `~/.agents/skills/pan-*/SKILL.md` (global) or `./.agents/skills/pan-*/SKILL.md` (local); for Copilot CLI, `~/.copilot/skills/pan-*/SKILL.md` (global) or `.github/skills/pan-*/SKILL.md` (local); for OpenCode, `pan-*.md` in its `commands/` directory; for Pi, `pan-*.md` in its `prompts/` directory (a project's `.pi/` loads only once the project is trusted)
 4. Re-run `npx pan-wizard` with the flags you installed with (the runtime, `--global`/`--local`, and any `--config-dir` or `--unified-skills`) to reinstall
 
 ### Context degradation during long sessions
