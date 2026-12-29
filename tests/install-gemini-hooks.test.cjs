@@ -33,6 +33,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { buildLocalHookCommand } = require('../bin/install-lib.cjs');
 const lib = require('../bin/install-lib.cjs');
 const { installInto, cleanup, RUNTIME_DIR } = require('./helpers.cjs');
 
@@ -56,7 +57,7 @@ function commandsFor(settings, event) {
 
 /** The hook file a registered command names, resolved against the project root. */
 function resolveHookFile(projectDir, command) {
-  const m = /^node\s+(\S+)(?:\s+--[a-z]+(?:\s+[a-z]+)?)?$/.exec(command);
+  const m = /^node\s+(?:-e "[^"]+"\s+)?(\S+)(?:\s+--[a-z]+(?:\s+[a-z]+)?)?$/.exec(command);
   assert.ok(m, `a registered command should be "node <path> [--mode [host]]", got: ${command}`);
   return path.resolve(projectDir, m[1]);
 }
@@ -94,7 +95,7 @@ describe('Gemini hook registration after a local --gemini install', () => {
 
   test('SessionStart carries only the update check, resolving to an installed hook file', () => {
     const commands = commandsFor(settings, EVENTS.sessionStart);
-    assert.deepEqual(commands, [`node ${GEMINI_DIR}/hooks/pan-check-update.js`]);
+    assert.deepEqual(commands, [buildLocalHookCommand(GEMINI_DIR, 'pan-check-update.js')]);
     assert.equal(fs.existsSync(resolveHookFile(projectDir, commands[0])), true, 'the registered update check must exist');
   });
 
@@ -102,7 +103,7 @@ describe('Gemini hook registration after a local --gemini install', () => {
     // Gemini's end-of-turn event: a {decision: "block"} re-prompts the agent with
     // the reason, which is the contract P-1809's guard was written against.
     const commands = commandsFor(settings, EVENTS.stop);
-    assert.deepEqual(commands, [`node ${GEMINI_DIR}/hooks/pan-stop-guard.js`]);
+    assert.deepEqual(commands, [buildLocalHookCommand(GEMINI_DIR, 'pan-stop-guard.js')]);
     assert.equal(fs.existsSync(resolveHookFile(projectDir, commands[0])), true, 'the registered stop guard must exist');
   });
 
@@ -116,8 +117,8 @@ describe('Gemini hook registration after a local --gemini install', () => {
   test('state re-injection: PreCompress leaves the marker, AfterTool on every tool returns the block (M33)', () => {
     assert.equal(EVENTS.compactMark, 'PreCompress');
     assert.equal(EVENTS.compactInject, 'AfterTool');
-    assert.deepEqual(commandsFor(settings, 'PreCompress'), [`node ${GEMINI_DIR}/hooks/pan-state-reinject.js --mark`]);
-    assert.deepEqual(commandsFor(settings, 'AfterTool'), [`node ${GEMINI_DIR}/hooks/pan-state-reinject.js --inject gemini`]);
+    assert.deepEqual(commandsFor(settings, 'PreCompress'), [buildLocalHookCommand(GEMINI_DIR, 'pan-state-reinject.js', '--mark')]);
+    assert.deepEqual(commandsFor(settings, 'AfterTool'), [buildLocalHookCommand(GEMINI_DIR, 'pan-state-reinject.js', '--inject gemini')]);
     assert.equal(settings.hooks.AfterTool[0].matcher, undefined, 'no matcher: the first tool result after a compaction, whatever the tool');
     assert.match(output, /Configured state re-injection marker \(before compaction\)/);
   });
@@ -189,14 +190,14 @@ describe('Gemini: reinstalling over an install that wrote Claude-named hooks and
     for (const dead of ['PostToolUse', 'SubagentStop', 'Stop']) {
       assert.equal(settings.hooks[dead], undefined, `${dead} must be removed on upgrade`);
     }
-    assert.deepEqual(commandsFor(settings, 'AfterAgent'), [`node ${GEMINI_DIR}/hooks/pan-stop-guard.js`]);
-    assert.deepEqual(commandsFor(settings, 'SessionStart'), [`node ${GEMINI_DIR}/hooks/pan-check-update.js`],
+    assert.deepEqual(commandsFor(settings, 'AfterAgent'), [buildLocalHookCommand(GEMINI_DIR, 'pan-stop-guard.js')]);
+    assert.deepEqual(commandsFor(settings, 'SessionStart'), [buildLocalHookCommand(GEMINI_DIR, 'pan-check-update.js')],
       'the update check is kept once, not duplicated');
   });
 
   test('the user\'s own hook and settings survive, and PAN\'s statusline block is removed', () => {
     // PAN's guard (A7) joins BeforeTool beside the user's own hook, which keeps its matcher.
-    assert.deepEqual(commandsFor(settings, 'BeforeTool'), ['node my-own-guard.js', `node ${GEMINI_DIR}/hooks/pan-guard.js --host gemini`]);
+    assert.deepEqual(commandsFor(settings, 'BeforeTool'), ['node my-own-guard.js', buildLocalHookCommand(GEMINI_DIR, 'pan-guard.js', '--host gemini')]);
     assert.equal(settings.hooks.BeforeTool[0].matcher, 'run_shell_command');
     assert.deepEqual(settings.ui, { theme: 'mine' });
     assert.equal(settings.statusLine, undefined);

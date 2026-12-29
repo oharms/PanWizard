@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.53.1] - 2026-12-29
+
+PAN's hooks work after a build changes folder.
+
+### Fixed
+
+- **PAN's hooks run from any folder of the project.** A project install registered them as `node .claude/hooks/…`, and Claude Code runs a hook in the folder the session is in at that moment. After a `cd`, or in a git worktree, every PAN hook ended in `Cannot find module …pan-stop-guard.js`: no guard, no stop guard, no cost records. The registered command now finds the script itself: up to the repository root, then in the main checkout of a worktree. It ends quietly where PAN is not installed. Claude Code, Codex, Gemini CLI and Copilot CLI installs all get it. **Run `/pan:update` in each project to replace the old commands**; a hook command you edited yourself is kept. Codex asks you to trust the changed hooks once.
+
 ## [3.53.0] - 2026-12-28
 
 PAN runs on a sixth tool: Pi, and with it Hugging Face's oppi.

@@ -24,6 +24,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { buildLocalHookCommand } = require('../bin/install-lib.cjs');
 const lib = require('../bin/install-lib.cjs');
 const { hookMatrix } = require('../scripts/test-surface.cjs');
 const { installInto, cleanup, RUNTIME_DIR } = require('./helpers.cjs');
@@ -82,7 +83,7 @@ function allHandlers(config, runtime) {
 
 /** The file a `node <path>` command names, resolved against the project root. */
 function hookFileOf(projectDir, command) {
-  const m = /^node\s+(\S+)(?:\s+--[a-z]+(?:\s+[a-z]+)?)?$/.exec(String(command));
+  const m = /^node\s+(?:-e "[^"]+"\s+)?(\S+)(?:\s+--[a-z]+(?:\s+[a-z]+)?)?$/.exec(String(command));
   assert.ok(m, `a registered command should be "node <path> [--mode [host]]", got: ${command}`);
   return path.resolve(projectDir, m[1]);
 }
@@ -168,7 +169,7 @@ describe('hook registration across every runtime in HOOK_EVENT_MAP', () => {
       assert.equal(mine.length, 1,
         `${row.runtime}: ${marker} should be registered exactly once on ${row.event}, found ${mine.length} among [${handlers.map((h) => h.command).join(' | ')}]`);
       assert.equal(mine[0].type, 'command', `${row.runtime}: ${row.hook} must be a command hook`);
-      assert.equal(mine[0].command, `node ${RUNTIME_DIR[row.runtime]}/hooks/${row.hook}${argsFor(row)}`,
+      assert.equal(mine[0].command, `${buildLocalHookCommand(RUNTIME_DIR[row.runtime], row.hook)}${argsFor(row)}`,
         `${row.runtime}: a local install registers the hook by project-relative path into its own dir`);
       const file = hookFileOf(projectDir, mine[0].command);
       assert.equal(fs.existsSync(file), true,
@@ -263,7 +264,7 @@ describe('hook registration across every runtime in HOOK_EVENT_MAP', () => {
     assert.equal(fs.existsSync(settingsPath), true, `copilot settings.json missing at ${settingsPath}`);
     const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     assert.equal(settings.statusLine.type, 'command', 'the statusline is a command hook');
-    assert.equal(settings.statusLine.command, `node ${RUNTIME_DIR.copilot}/hooks/pan-statusline.js`, 'copilot statusline command');
+    assert.equal(settings.statusLine.command, buildLocalHookCommand(RUNTIME_DIR.copilot, 'pan-statusline.js'), 'copilot statusline command');
     assert.equal(fs.existsSync(hookFileOf(projectDir, settings.statusLine.command)), true,
       'the registered copilot statusline file must exist');
   });

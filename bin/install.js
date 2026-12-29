@@ -3090,29 +3090,29 @@ function install(isGlobal, runtime = 'claude') {
 
   const updateCheckCommand = isGlobal
     ? buildHookCommand(targetDir, 'pan-check-update.js')
-    : 'node ' + dirName + '/hooks/pan-check-update.js';
+    : lib.buildLocalHookCommand(dirName, 'pan-check-update.js');
   const contextMonitorCommand = isGlobal
     ? buildHookCommand(targetDir, 'pan-context-monitor.js')
-    : 'node ' + dirName + '/hooks/pan-context-monitor.js';
+    : lib.buildLocalHookCommand(dirName, 'pan-context-monitor.js');
   const statuslineCommand = isGlobal
     ? buildHookCommand(targetDir, 'pan-statusline.js')
-    : 'node ' + dirName + '/hooks/pan-statusline.js';
+    : lib.buildLocalHookCommand(dirName, 'pan-statusline.js');
   const costLoggerCommand = isGlobal
     ? buildHookCommand(targetDir, 'pan-cost-logger.js')
-    : 'node ' + dirName + '/hooks/pan-cost-logger.js';
+    : lib.buildLocalHookCommand(dirName, 'pan-cost-logger.js');
   const traceLoggerCommand = isGlobal
     ? buildHookCommand(targetDir, 'pan-trace-logger.js')
-    : 'node ' + dirName + '/hooks/pan-trace-logger.js';
+    : lib.buildLocalHookCommand(dirName, 'pan-trace-logger.js');
   const stopGuardCommand = isGlobal
     ? buildHookCommand(targetDir, 'pan-stop-guard.js')
-    : 'node ' + dirName + '/hooks/pan-stop-guard.js';
+    : lib.buildLocalHookCommand(dirName, 'pan-stop-guard.js');
   const stateReinjectCommand = isGlobal
     ? buildHookCommand(targetDir, 'pan-state-reinject.js')
-    : 'node ' + dirName + '/hooks/pan-state-reinject.js';
+    : lib.buildLocalHookCommand(dirName, 'pan-state-reinject.js');
   // The guard names its host: payloads and the way to deny differ per runtime (A7).
   const guardCommand = (isGlobal
     ? buildHookCommand(targetDir, 'pan-guard.js')
-    : 'node ' + dirName + '/hooks/pan-guard.js') + ` --host ${runtime}`;
+    : lib.buildLocalHookCommand(dirName, 'pan-guard.js')) + ` --host ${runtime}`;
   // Gemini and Copilot (M33): a marker before the compaction, the block on the next
   // tool result. The inject mode names the host, whose output shapes differ.
   const stateReinjectMarkCommand = `${stateReinjectCommand} --mark`;
@@ -3306,9 +3306,12 @@ function install(isGlobal, runtime = 'claude') {
       if (!Array.isArray(settings.hooks[event])) {
         settings.hooks[event] = [];
       }
-      const registered = settings.hooks[event].some(entry =>
-        entry.hooks && entry.hooks.some(h => h.command && h.command.includes(r.hook))
-      );
+      const handlers = settings.hooks[event].flatMap(entry => (entry && Array.isArray(entry.hooks) ? entry.hooks : []))
+        .filter(h => h && h.command && h.command.includes(r.hook));
+      const registered = handlers.length > 0;
+      if (handlers.filter(h => lib.refreshLocalHookCommand(h, r.command)).length > 0) {
+        console.log(`  ${green}✓${reset} Updated the ${r.label}: it now runs from any folder of the project`);
+      }
       if (!registered) {
         const matcher = lib.HOOK_SLOT_MATCHERS[r.slot];
         settings.hooks[event].push({ ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command: r.command }] });

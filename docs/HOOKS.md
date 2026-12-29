@@ -444,7 +444,7 @@ The hooks communicate through files rather than being directly coupled:
 
 ## Installation
 
-Hooks are automatically installed and registered during `npx pan-wizard`. The block below is Claude Code's `settings.json` with the command paths shortened: a local install (the default) writes project-relative commands such as `node .claude/hooks/pan-check-update.js`, and a `--global` install writes the config directory's absolute path, quoted:
+Hooks are automatically installed and registered during `npx pan-wizard`. The block below is Claude Code's `settings.json` with the command paths shortened: a local install (the default) writes `node -e "<launcher>" .claude/hooks/pan-check-update.js`, where the launcher finds that script from whatever folder the session is in (up to the repository root, then the main checkout of a git worktree, then `CLAUDE_PROJECT_DIR`) and ends quietly when there is none, and a `--global` install writes the config directory's absolute path, quoted:
 
 ```json
 {

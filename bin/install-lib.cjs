@@ -1268,6 +1268,51 @@ function buildHookCommand(configDir, hookName) {
   return `node "${hooksPath}"`;
 }
 
+// A project install's hook is found, not addressed: Claude Code runs a hook in the
+// session's current directory, which a `cd` or a worktree moves away from the project
+// root, and a plain relative path then fails in Node before the hook starts (owner
+// report 2026-12-29). ${CLAUDE_PROJECT_DIR} is Claude's alone and names the worktree
+// when a session starts in one, where gitignored hook scripts are absent.
+// The launcher looks for the script given as its first argument from the current
+// directory up to the repository root, then in the main checkout of a linked worktree,
+// then from CLAUDE_PROJECT_DIR. Nothing found: it ends quietly, since PAN is not there.
+// The home directory is skipped: that is the global install, which registers itself.
+// No $, backtick, backslash, % or double quote inside: bash, PowerShell and cmd all read it.
+const LOCAL_HOOK_LAUNCHER = [
+  "const p=require('path'),f=require('fs'),r=process.argv[1],o=require('os').homedir();let h='';",
+  "const t=(d)=>{const c=p.join(d,r);if(!h&&d!==o&&f.existsSync(c))h=c};",
+  "for(const s of [process.cwd(),process.env.CLAUDE_PROJECT_DIR||'.'])",
+  "for(let d=p.resolve(s),u='';d!==u&&!h;u=d,d=p.dirname(d)){t(d);const g=p.join(d,'.git');if(f.existsSync(g)){",
+  "try{const w=f.readFileSync(g,'utf8').split('/.git/worktrees/');if(w[1])t(p.resolve(d,w[0].replace('gitdir: ','')))}catch(e){}",
+  "break}}",
+  "if(h){process.argv[1]=h;require('module').runMain()}",
+].join('');
+
+/**
+ * The command a project install registers for a hook or the status line.
+ * @param {string} dirName - the runtime's directory in the project (`.claude`)
+ * @param {string} hookName - `pan-stop-guard.js`
+ * @param {string} [hookArgs] - plain arguments for the script
+ */
+function buildLocalHookCommand(dirName, hookName, hookArgs = '') {
+  return `node -e "${LOCAL_HOOK_LAUNCHER}" ${dirName}/hooks/${hookName}${hookArgs ? ` ${hookArgs}` : ''}`;
+}
+
+/**
+ * Upgrade: give a handler PAN registered as `node <dir>/hooks/<hook>.js [args]` the
+ * command this install writes. A command the user edited is not that shape and stays.
+ * @returns {boolean} whether the handler changed
+ */
+function refreshLocalHookCommand(handler, command) {
+  if (!handler || typeof handler.command !== 'string' || !command.startsWith('node -e ') || handler.command === command) return false;
+  const tail = command.slice(command.lastIndexOf('" ') + 2);
+  const old = handler.command.trim();
+  const launched = old.startsWith('node -e "const p=require(') && old.endsWith(`" ${tail}`);
+  if (old !== `node ${tail}` && old !== `node ${tail.split(' ')[0]}` && !launched) return false;
+  handler.command = command;
+  return true;
+}
+
 // ─── Opus 4.7 Skills & Thinking ────────────────────────────────────────────
 
 /**
@@ -1953,6 +1998,7 @@ function mergeCodexHooksConfig(existing, commands) {
       if (existingHandler) break;
     }
     if (existingHandler) {
+      refreshLocalHookCommand(existingHandler, command);
       // Upgrade path: a hooks.json written before the async column keeps its
       // handler (and any command edits) but must pick up the flag — and lose it
       // if the column ever says synchronous. Otherwise an install upgraded from
@@ -2339,13 +2385,14 @@ function verifyInstall(configDir, manifest) {
 /**
  * The script a PAN hook command runs, as written in the command: `node "<path>"`
  * (global installs, buildHookCommand) or `node <dir>/hooks/<hook>.js` (local
- * installs, relative to the project root). Null for any other command shape.
+ * installs, relative to the project root; buildLocalHookCommand puts its launcher
+ * between the two). Null for any other command shape.
  * @param {string} command
  * @returns {string|null}
  */
 function hookCommandScript(command) {
   // Plain arguments may follow the script (`--mark`, `--inject gemini`, M33).
-  const m = /^node\s+(?:"([^"]+)"|([^\s"]+))(?:\s+[^\s"]+)*$/.exec(String(command || '').trim());
+  const m = /^node\s+(?:-e "[^"]+"\s+)?(?:"([^"]+)"|([^\s"]+))(?:\s+[^\s"]+)*$/.exec(String(command || '').trim());
   return m ? (m[1] || m[2]) : null;
 }
 
@@ -3068,6 +3115,8 @@ module.exports = {
   toSingleLine,
   yamlQuote,
   buildHookCommand,
+  buildLocalHookCommand,
+  refreshLocalHookCommand,
   // Frontmatter
   extractFrontmatterAndBody,
   extractFrontmatterField,

@@ -15,6 +15,7 @@ const assert = require('node:assert/strict');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { buildLocalHookCommand } = require('../bin/install-lib.cjs');
 const os = require('os');
 
 const PROJECT_ROOT = path.join(__dirname, '..');
@@ -98,7 +99,7 @@ describe('statusline guard: multi-runtime non-interactive install preserves seco
     // false for everyone and claude never gets PAN's statusline.
     const settings = readSettings(tempDir, '.claude');
     assert.equal(settings.statusLine.type, 'command');
-    assert.equal(settings.statusLine.command, 'node .claude/hooks/pan-statusline.js');
+    assert.equal(settings.statusLine.command, buildLocalHookCommand('.claude', 'pan-statusline.js'));
   });
 });
 

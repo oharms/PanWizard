@@ -63,7 +63,7 @@ function extractCopilotHookCommands(config) {
 function extractHookFilename(command) {
   // The script is the token after `node`; plain arguments may follow it
   // (pan-state-reinject's `--mark` and `--inject <host>`, market-ideas M33).
-  const m = /^node\s+(?:"([^"]+)"|(\S+))/.exec(command);
+  const m = /^node\s+(?:-e "[^"]+"\s+)?(?:"([^"]+)"|(\S+))/.exec(command);
   const script = m ? (m[1] || m[2]) : command;
   const parts = script.split(/[\\/]/);
   return parts[parts.length - 1];

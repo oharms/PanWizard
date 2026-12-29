@@ -1212,6 +1212,14 @@ git worktree prune
 
 Since Codex CLI `0.154.0` (released `2026-09-09`), a live session picks up newly installed plugin tools and refreshes skills and hooks after an external plugin upgrade — no restart. If a PAN skill still reads stale after upgrading PAN, the cause is the install, not Codex caching (on Codex `pan-check-update` only records the newest version in `~/.codex/cache/pan-update-check.json`, since Codex runs no PAN statusline to show it): re-run the installer and compare the `version` in `pan-file-manifest.json` with the `VERSION` file the installer writes inside the installed core directory (beside its `bin/` folder).
 
+### `Stop hook failed … Cannot find module '….claude\hooks\pan-stop-guard.js'`
+
+**Symptom:** hook errors naming a PAN script in a subfolder or a git worktree of the project, often during builds.
+
+**Root cause:** up to 3.53.0 a project install registered its hooks by a path relative to the current folder, and the host runs hooks in the folder the session is in. After a `cd`, or in a worktree without the hook files, the script is not there. The error does not stop the work, but no PAN hook runs there: no guard, stop guard or cost records.
+
+**Fix:** run `/pan:update` in the project, then start a new session. If the settings file is committed, commit the change and merge it into the branches your worktrees use. A hook command you edited yourself is not replaced.
+
 ### PAN's hooks do not run under `copilot -p`
 
 **Symptom:** Copilot CLI works in a PAN project, but no cost rows appear and the stop guard never fires when you run it headless with `copilot -p` — while an interactive session in the same folder behaves.
