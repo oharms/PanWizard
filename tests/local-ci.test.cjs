@@ -15,6 +15,12 @@ const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'local-ci.cjs');
 const { NODE_VERSIONS, parseArgs, planGates, runHeavy, which, findCodeql, judgeSarif, lastSignal, verdictFile, scrubGitEnv, GIT_REPO_ENV } = require(SCRIPT);
 
+// A gate that fails keeps its temp directory for its logs; the stand-in gates here fail on
+// purpose, so theirs go into one directory that is removed with this process.
+const SUITE_TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-lcitest-'));
+for (const k of ['TEMP', 'TMP', 'TMPDIR']) process.env[k] = SUITE_TMP;
+process.on('exit', () => { try { fs.rmSync(SUITE_TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* best effort */ } });
+
 function git(cwd, ...args) {
   const r = spawnSync('git', ['-c', 'user.email=t@local', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' });
   assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);

@@ -28,7 +28,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { findPhaseInternal, execGit, output, error, toPosix, safeReadFile } = require('./core.cjs');
+const { spawnTree, findPhaseInternal, execGit, output, error, toPosix, safeReadFile } = require('./core.cjs');
 const { planningPath, planningRel } = require('./utils.cjs');
 
 const RECORD_VERSION = 1;
@@ -136,8 +136,8 @@ function fileCommand(cwd, file, config = rawConfig(cwd)) {
 function runCommand(cwd, command, timeoutMs = DEFAULT_TIMEOUT_MS) {
   const env = { ...process.env, CI: process.env.CI || '1', FORCE_COLOR: '0', NO_COLOR: '1' };
   delete env.NODE_TEST_CONTEXT;
-  const r = spawnSync(command, { cwd, shell: true, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, env });
-  const timedOut = !!(r.error && r.error.code === 'ETIMEDOUT');
+  const r = spawnTree(command, { cwd, env, timeoutMs });
+  const timedOut = r.timed_out;
   return { exit: typeof r.status === 'number' ? r.status : (timedOut ? null : 1), timed_out: timedOut, output: `${r.stdout || ''}\n${r.stderr || ''}` };
 }
 

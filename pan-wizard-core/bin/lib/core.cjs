@@ -1618,7 +1618,56 @@ function scanSourceTodos(cwd) {
   return { count: items.length, items };
 }
 
+// A project command (tests, a build) runs under a small Node supervisor that owns the timeout. spawnSync's
+// own `timeout` kills only the shell it started: the command's children (a `node` under
+// cmd.exe on Windows, the test runner under `npm test` everywhere) keep running, holding
+// files, ports and the project directory. The supervisor kills the whole tree instead —
+// `taskkill /T /F` on Windows, the process group on macOS and Linux — and reports the
+// timeout on fd 3, so an exit code the command itself returns is never mistaken for one.
+const TREE_SUPERVISOR = `
+const { spawn, spawnSync } = require('child_process');
+const fs = require('fs');
+const [command, ms, hide] = process.argv.slice(1);
+const win = process.platform === 'win32';
+const child = spawn(command, { shell: true, stdio: ['inherit', 'inherit', 'inherit'], detached: !win, windowsHide: hide === 'hide' });
+const stop = () => {
+  try {
+    if (win) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+    else process.kill(-child.pid, 'SIGKILL');
+  } catch {}
+  process.exit(1);
+};
+const timer = setTimeout(() => {
+  try { fs.writeSync(3, 'timeout'); } catch {}
+  stop();
+}, Number(ms));
+// The command has its own process group on macOS and Linux, so Ctrl-C is passed on here.
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, stop);
+child.on('error', (e) => { clearTimeout(timer); process.stderr.write(String(e && e.message || e) + '\\n'); process.exit(127); });
+child.on('exit', (code, signal) => { clearTimeout(timer); process.exit(code === null ? 1 : code); });
+`;
+
+/**
+ * Run a shell command to its end, or stop it and everything it started at `timeoutMs`.
+ * The result is spawnSync's, plus `timed_out`; a timed-out run has status null and an
+ * ETIMEDOUT error, as with spawnSync. `hide` gives it no console window on Windows, and
+ * with that no Ctrl-C and no terminal: for background work only.
+ */
+function spawnTree(command, { cwd, env, timeoutMs, maxBuffer = 64 * 1024 * 1024, stdin = 'ignore', input, hide = false }) {
+  const r = require('child_process').spawnSync(process.execPath, ['-e', TREE_SUPERVISOR, command, String(timeoutMs), hide ? 'hide' : ''], {
+    cwd, env, input, encoding: 'utf8', maxBuffer, windowsHide: hide,
+    // Backstop only: the supervisor stops the command itself at `timeoutMs`.
+    timeout: timeoutMs + 30000,
+    stdio: [input === undefined ? stdin : 'pipe', 'pipe', 'pipe', 'pipe'],
+  });
+  const timedOut = String((r.output && r.output[3]) || '').includes('timeout') || !!(r.error && r.error.code === 'ETIMEDOUT');
+  if (!timedOut) return { ...r, timed_out: false };
+  const error = r.error || Object.assign(new Error(`timed out after ${timeoutMs} ms: ${command}`), { code: 'ETIMEDOUT' });
+  return { ...r, status: null, error, timed_out: true };
+}
+
 module.exports = {
+  spawnTree,
   isLegacySensitivePatterns,
   MODEL_PROFILES,
   AGENT_BASE_EFFORT,

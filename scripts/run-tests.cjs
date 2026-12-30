@@ -17,6 +17,7 @@
 
 const { spawnSync } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const argv = process.argv.slice(2);
@@ -60,6 +61,16 @@ const nodeArgs = watch ? ['--test', '--watch', ...concurrency, ...files] : ['--t
 const GIT_REPO_ENV = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_QUARANTINE_PATH', 'GIT_NAMESPACE'];
 const env = { ...process.env };
 for (const k of GIT_REPO_ENV) delete env[k];
+// One temp directory for the whole run, removed at its end: what a test leaves behind goes
+// with it. A local-ci gate has given the run one already.
+if (!/^pan-lci-/.test(path.basename(os.tmpdir()))) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-suite-'));
+  for (const k of ['TEMP', 'TMP', 'TMPDIR']) env[k] = process.env[k] = tmp;
+  process.on('exit', () => {
+    try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+    catch (e) { console.error(`run-tests: could not remove ${tmp}: ${e.message}`); }
+  });
+}
 if (cap > 0 && !concurrency.length && !watch) {
   // No flag on this Node (18, early 20), but the runner's own API takes the cap.
   for (const k of GIT_REPO_ENV) delete process.env[k];

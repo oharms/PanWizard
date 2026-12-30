@@ -4,8 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
-const { safeReadFile, normalizePhaseName, comparePhaseNum, execGit, findPhaseInternal, getMilestoneInfo, toPosix, output, EXIT_OK, error, escapeRegex, loadConfig, isGitIgnored, isGitRepo } = require('./core.cjs');
+const { spawnTree, safeReadFile, normalizePhaseName, comparePhaseNum, execGit, findPhaseInternal, getMilestoneInfo, toPosix, output, EXIT_OK, error, escapeRegex, loadConfig, isGitIgnored, isGitRepo } = require('./core.cjs');
 const { extractFrontmatter, parseMustHavesBlock } = require('./frontmatter.cjs');
 const { writeStateMd, readStateSafe } = require('./state.cjs');
 const {
@@ -1902,17 +1901,8 @@ function runFullBuildCheck(cwd) {
     return { pass: null, exitCode: null, skipped: true };
   }
 
-  try {
-    execFileSync('npm', ['run', script], {
-      cwd,
-      timeout: 300000,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      shell: true,
-    });
-    return { pass: true, exitCode: 0, skipped: false };
-  } catch (err) {
-    return { pass: false, exitCode: err.status || 1, skipped: false };
-  }
+  const r = spawnTree(`npm run ${script}`, { cwd, timeoutMs: 300000 });
+  return { pass: r.status === 0, exitCode: r.status === 0 ? 0 : (r.status || 1), skipped: false };
 }
 
 // ─── Preflight + deps validation — extracted to verify-preflight.cjs (re-exported below)

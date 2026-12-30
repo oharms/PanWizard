@@ -297,10 +297,16 @@ describe('item 4: workflow.test_timeout_minutes', () => {
     const tmp = createTempProject();
     try {
       write(tmp, '.planning/config.json', JSON.stringify({ workflow: { test_timeout_minutes: 60 } }));
-      write(tmp, 'slow.js', 'setTimeout(() => {}, 20000);\n');
-      const out = json(runPanTools('test run --timeout 500 --command "node slow.js"', tmp));
-      assert.equal(out.timeout_ms, 500);
+      write(tmp, 'slow.js', "setInterval(() => require('fs').appendFileSync('beat', '.'), 50); setTimeout(() => process.exit(), 20000);\n");
+      const out = json(runPanTools('test run --timeout 3000 --command "node slow.js"', tmp));
+      assert.equal(out.timeout_ms, 3000);
       assert.equal(out.timed_out, true);
+      // The command's own process is stopped too, not just the shell that started it.
+      // Its pid is no evidence: a killed process nobody has reaped still has one.
+      const beats = () => fs.statSync(path.join(tmp, 'beat')).size;
+      const stopped = beats();
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+      assert.equal(beats(), stopped);
     } finally { cleanup(tmp); }
   });
 

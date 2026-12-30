@@ -11,7 +11,7 @@
 'use strict';
 
 const path = require('path');
-const { execGit, isGitRepo, toPosix, generateSlugInternal, output, error } = require('./core.cjs');
+const { spawnTree, execGit, isGitRepo, toPosix, generateSlugInternal, output, error } = require('./core.cjs');
 
 const ARMY_BRANCH_PREFIX = 'army/';
 
@@ -217,9 +217,7 @@ function cmdWorktreeCleanup(cwd, raw, opts) {
 const GIT_IDENTITY = ['-c', 'user.name=PAN preflight', '-c', 'user.email=preflight@pan.local', '-c', 'commit.gpgsign=false'];
 
 function runOracle(dir, test) {
-  const { spawnSync } = require('child_process');
-  const r = spawnSync(test, { cwd: dir, shell: true, encoding: 'utf8', timeout: 20 * 60 * 1000 });
-  return r.status === 0;
+  return spawnTree(test, { cwd: dir, timeoutMs: 20 * 60 * 1000 }).status === 0;
 }
 
 /**

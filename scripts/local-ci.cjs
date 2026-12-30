@@ -352,7 +352,7 @@ async function runGate(g, o, env, logDir) {
   }
   await new Promise(res => stream.end(res));
   // Kept on failure: a gate's own logs (the coverage gate's spec log) may live there.
-  if (r.code === 0) try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* best effort: a child may still hold a file */ }
+  if (r.code === 0) try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* best effort: a child may still hold a file */ }
   let output = r.tail || '';
   try { output = fs.readFileSync(log, 'utf8'); } catch { /* the tail is enough for a verdict */ }
   let status = r.code === 0 ? 'pass' : 'fail';

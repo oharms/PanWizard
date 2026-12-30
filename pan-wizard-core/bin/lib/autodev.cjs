@@ -30,7 +30,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
-const { output } = require('./core.cjs');
+const { spawnTree, output } = require('./core.cjs');
 const { planningPath } = require('./utils.cjs');
 const store = require('./store.cjs');
 const { HOSTS } = require('./hosts.cjs');
@@ -303,9 +303,10 @@ function executeUnit(cwd, unit, host, opts = {}) {
   const argv = sessionArgv(host, prompt, { remainingUsd: opts.remainingUsd, model });
   const useShell = h.runner.shell === 'win32' && process.platform === 'win32';
   const quoted = useShell ? argv.map((a) => (/\s/.test(a) ? `"${String(a).replace(/"/g, '""')}"` : a)) : argv;
-  const r = spawnSync(h.runner.bin, quoted, {
-    cwd, encoding: 'utf8', shell: useShell, stdio: ['inherit', 'pipe', 'pipe'],
-    timeout: opts.timeoutMs || UNIT_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024,
+  const timeoutMs = opts.timeoutMs || UNIT_TIMEOUT_MS;
+  // Under a shell, spawnSync's timeout stops the shell and leaves the paid session running.
+  const r = useShell ? spawnTree([h.runner.bin, ...quoted].join(' '), { cwd, timeoutMs, stdin: 'inherit' }) : spawnSync(h.runner.bin, quoted, {
+    cwd, encoding: 'utf8', stdio: ['inherit', 'pipe', 'pipe'], timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024,
   });
   const timedOut = !!(r.error && r.error.code === 'ETIMEDOUT') || r.signal === 'SIGTERM';
   if (r.error && !timedOut) return { exit: 127, cost_usd: 0, argv, error: `spawn_failed: ${r.error.message}`, stderr_tail: r.error.message, duration_ms: Date.now() - t0 };

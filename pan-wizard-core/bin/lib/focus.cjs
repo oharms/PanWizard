@@ -8,7 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { output, EXIT_OK, error, safeReadFile, loadConfig, scanPendingTodos, scanSourceTodos, toPosix, isGitRepo, execGit, escapeRegex, normalizePhaseName, verifyCommit } = require('./core.cjs');
+const { spawnTree, output, EXIT_OK, error, safeReadFile, loadConfig, scanPendingTodos, scanSourceTodos, toPosix, isGitRepo, execGit, escapeRegex, normalizePhaseName, verifyCommit } = require('./core.cjs');
 const {
   PHASES_DIR, ROADMAP_FILE, PATTERNS_FILE, EFFORT_POINTS, PRIORITY_LEVELS, EFFORT_SIZES,
   FOCUS_MODES, FOCUS_TIERS, FOCUS_DIR, QUICK_DIR,
@@ -1723,7 +1723,6 @@ function focusAutoStop(cwd, raw) {
 function verifyTestCount(cwd, config, fallback) {
   const focusCfg = (config && config.focus) || {};
   if (!focusCfg.verify_tests) return { tests_after: fallback, verified: false };
-  const { execFileSync } = require('child_process');
   const num = (out, re) => { const m = String(out || '').match(re); return m ? Number(m[1]) : null; };
   const interpret = (out, exitCode) => {
     // node --test summary lines use either the TAP marker ("# tests N") or the
@@ -1740,12 +1739,8 @@ function verifyTestCount(cwd, config, fallback) {
   // context and emits a serialized format we can't parse.
   const env = { ...process.env };
   for (const k of Object.keys(env)) { if (k.startsWith('NODE_TEST')) delete env[k]; }
-  try {
-    const out = execFileSync('node', ['--test'], { cwd, timeout: 120000, stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf-8', env });
-    return interpret(out, 0);
-  } catch (err) {
-    return interpret(err && err.stdout, (err && err.status) || 1);
-  }
+  const r = spawnTree('node --test', { cwd, env, timeoutMs: 120000 });
+  return interpret(r.stdout, r.status === 0 ? 0 : (r.status || 1));
 }
 
 function focusAutoUpdate(cwd, raw, getVal) {

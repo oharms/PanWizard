@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.53.4] - 2026-12-30
+
+A command that runs out of time is really stopped.
+
+### Fixed
+
+- **A command that runs into its time limit is stopped with everything it started.** `test run`, the build and merge checks, the local CI oracle, and on Windows the sessions `/pan:autodev`, experiments and cross-family reviews start, stopped only the shell: the tests, or a paid session, went on in the background.
+- **The test suite and the harness clean up after themselves.** Test runs left folders in the temp directory, and the harness's Copilot check installed the plugin into the real `~/.copilot` on every run.
+
 ## [3.53.3] - 2026-12-30
 
 The smaller defects the document audit found.

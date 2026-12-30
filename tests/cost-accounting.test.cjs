@@ -16,7 +16,7 @@
  * Both errors ran in the direction of looking cheaper and more efficient than reality.
  */
 
-const { test, describe, beforeEach, after } = require('node:test');
+const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -52,7 +52,7 @@ beforeEach(() => {
   fs.mkdirSync(path.join(proj, '.planning'), { recursive: true });
 });
 
-after(() => {
+afterEach(() => {
   try { fs.rmSync(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* best effort */ }
 });
 

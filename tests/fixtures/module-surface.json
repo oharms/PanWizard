@@ -372,6 +372,7 @@
     "scanSourceTodos:function",
     "searchPhaseInDir:function",
     "selectCurrentMilestone:function",
+    "spawnTree:function",
     "toLf:function",
     "toPosix:function",
     "verbose:function",

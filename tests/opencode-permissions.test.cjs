@@ -20,7 +20,7 @@
  * These run the real installer against a fake HOME and assert on the file it writes.
  */
 
-const { test, describe, beforeEach, after } = require('node:test');
+const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -86,7 +86,7 @@ beforeEach(() => {
   fs.writeFileSync(path.join(proj, 'package.json'), '{"name":"host","version":"1.0.0"}\n');
 });
 
-after(() => {
+afterEach(() => {
   try { fs.rmSync(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* best effort */ }
 });
 

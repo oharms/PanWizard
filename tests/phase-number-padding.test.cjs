@@ -22,7 +22,7 @@
  * with padded headings would pass against the bug, which is how this survived.
  */
 
-const { test, describe, beforeEach, after } = require('node:test');
+const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -64,7 +64,7 @@ beforeEach(() => {
   tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-pad-'));
 });
 
-after(() => {
+afterEach(() => {
   try { fs.rmSync(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* best effort */ }
 });
 

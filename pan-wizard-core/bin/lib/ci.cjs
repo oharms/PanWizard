@@ -14,6 +14,7 @@
  */
 
 const { spawnSync } = require('child_process');
+const { spawnTree } = require('./core.cjs');
 
 const DEFAULT_CI_ROUNDS = 3;
 
@@ -120,7 +121,7 @@ function localOracle(cwd, opts = {}) {
   const res = { status: 'unavailable', failed: [], ignored: [], tail: '' };
   const gate = localGate(cwd);
   if (!gate) return { ...res, reason: 'package.json has neither a ci:local nor a test script' };
-  const exec = opts.exec || ((args) => spawnSync('npm', args, { cwd, encoding: 'utf8', shell: process.platform === 'win32', timeout: opts.timeoutMs || 60 * 60 * 1000, maxBuffer: 256 * 1024 * 1024 }));
+  const exec = opts.exec || ((args) => spawnTree(`npm ${args.join(' ')}`, { cwd, timeoutMs: opts.timeoutMs || 60 * 60 * 1000, maxBuffer: 256 * 1024 * 1024 }));
   const r = exec(gate.args);
   if (!r || r.error || r.status == null) return { ...res, reason: `npm ${gate.args.join(' ')} did not run${r && r.error ? `: ${r.error.message}` : ''}` };
   const tail = `${r.stdout || ''}${r.stderr || ''}`.trim().split(/\r?\n/).slice(-40).join('\n');

@@ -26,6 +26,7 @@
     {
       "kind": "cli",
       "bin": "copilot",
+      "env": { "COPILOT_HOME": "<other>/copilot-home" },
       "args": [
         "plugin",
         "install",
@@ -39,6 +40,7 @@
     {
       "kind": "cli",
       "bin": "copilot",
+      "env": { "COPILOT_HOME": "<other>/copilot-home" },
       "args": [
         "plugin",
         "list"

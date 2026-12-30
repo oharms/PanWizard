@@ -20,6 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { spawnTree } = require('./core.cjs');
 const { getExperimentManifest, PAN_EXPERIMENTS_ROOT_DEFAULT } = require('./experiment.cjs');
 
 // ── Runtime adapter map ─────────────────────────────────────────────────────
@@ -254,10 +255,9 @@ function runExperiment(slug, opts = {}) {
   // typically isn't typing while a run is in flight.
   let result;
   try {
-    result = spawnSync(adapter.bin, quotedArgs, {
+    result = useShell ? spawnTree([adapter.bin, ...quotedArgs].join(' '), { cwd: expPath, timeoutMs, stdin: 'inherit' }) : spawnSync(adapter.bin, quotedArgs, {
       cwd: expPath,
       stdio: ['inherit', 'pipe', 'pipe'],
-      shell: useShell,
       timeout: timeoutMs,
       encoding: 'utf-8',
     });

@@ -16,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { output, execGit, safeReadFile, toPosix } = require('./core.cjs');
+const { spawnTree, output, execGit, safeReadFile, toPosix } = require('./core.cjs');
 const { planningPath } = require('./utils.cjs');
 const { HOSTS } = require('./hosts.cjs');
 const { findVerdictBlocks, validateVerdict } = require('./verdict.cjs');
@@ -137,10 +137,10 @@ function crossFamilyReview(cwd, phase, opts = {}) {
   const refused = require('./autodev.cjs').standinMissing(h.bin);
   if (refused) return { ...base, error: 'standin_missing', reason: refused };
   for (let i = 0; i < reps; i++) {
-    const r = spawnSync(launch.file, launch.shell ? argv.map(quoteForCmd) : argv, {
-      cwd, encoding: 'utf8', input: h.review.promptVia === 'stdin' ? built.prompt : undefined,
-      shell: launch.shell, timeout: Number(opts.timeoutMs) || 15 * 60 * 1000, maxBuffer: 32 * 1024 * 1024,
-    });
+    const run = { cwd, input: h.review.promptVia === 'stdin' ? built.prompt : undefined, maxBuffer: 32 * 1024 * 1024 };
+    const timeoutMs = Number(opts.timeoutMs) || 15 * 60 * 1000;
+    const r = launch.shell ? spawnTree([launch.file, ...argv.map(quoteForCmd)].join(' '), { ...run, timeoutMs })
+      : spawnSync(launch.file, argv, { ...run, encoding: 'utf8', timeout: timeoutMs });
     if (r.error) return { ...base, error: 'spawn_failed', reason: r.error.message };
     const v = parseVerdict(r.stdout);
     outputs.push(r.stdout || '');
