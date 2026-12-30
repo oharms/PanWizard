@@ -35,7 +35,7 @@ Parse JSON for: `phases_planned`, `phases_completed`, `phases_decimal`, `estimat
 ```
 Planned phases: {phases_planned}
 Completed: {phases_completed}
-Gap closure phases: {phases_decimal}
+Inserted (decimal) phases: {phases_decimal}
 Estimation accuracy: {estimation_accuracy_pct}%
 ```
 
@@ -90,7 +90,7 @@ For each top pattern, suggest a preventive action:
 ## Milestone Retrospective
 
 ### Estimation
-- Phases: {completed}/{planned} ({decimal} gap closures)
+- Phases: {completed}/{planned} ({decimal} inserted)
 - Accuracy: {accuracy}% — {assessment}
 - Recommendation: {recommendation}
 

@@ -297,7 +297,7 @@ describe('template fill plan command', () => {
     const filePath = path.join(tmpDir, output.path);
     const content = fs.readFileSync(filePath, 'utf-8');
     assert.ok(content.startsWith('---\n'), 'should begin with frontmatter delimiter');
-    assert.ok(content.includes('<task type="code">'), 'should contain XML task element');
+    assert.ok(content.includes('<task type="auto">'), 'should contain XML task element');
     assert.ok(content.includes('<name>'), 'should contain task name element');
     assert.ok(content.includes('<verify>'), 'should contain verify element');
     assert.ok(content.includes('<done>'), 'should contain done element');
@@ -435,7 +435,7 @@ describe('generatePlanTemplate', () => {
     assert.strictEqual(result.frontmatter.type, 'execute');
     assert.strictEqual(result.fileName, '01-01-plan.md');
     assert.ok(result.body.includes('## Objective'));
-    assert.ok(result.body.includes('<task type="code">'));
+    assert.ok(result.body.includes('<task type="auto">'));
   });
 
   test('defaults to wave 1 and type execute', () => {

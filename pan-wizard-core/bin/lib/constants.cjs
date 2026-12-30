@@ -820,7 +820,11 @@ const FOREIGN_PLANNING_MARKERS = Object.freeze({
   }),
 });
 
+/** The values `model_profile` takes. */
+const MODEL_PROFILE_NAMES = Object.freeze(['quality', 'balanced', 'budget']);
+
 module.exports = {
+  MODEL_PROFILE_NAMES,
   // Directories
   PLANNING_DIR,
   PHASES_DIR,

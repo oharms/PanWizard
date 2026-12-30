@@ -316,6 +316,11 @@ function cmdConfigSet(cwd, keyPath, value, raw) {
   else if (value === 'false') parsedValue = false;
   else if (!isNaN(value) && value !== '') parsedValue = Number(value);
 
+  const { MODEL_PROFILE_NAMES } = require('./constants.cjs');
+  if (keyPath === 'model_profile' && !MODEL_PROFILE_NAMES.includes(value)) {
+    error(`model_profile is one of ${MODEL_PROFILE_NAMES.join(', ')} (got "${value}")`);
+  }
+
   // Load existing config or start with empty object
   let config = {};
   try {

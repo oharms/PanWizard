@@ -25,7 +25,9 @@ function cmdMergeRequest(cwd, branch, opts, raw) {
   } catch (e) { output({ error: 'invalid_branch', reason: e.message }, raw, 'error', 1); return; }
   if (rec.error) { output(rec, raw, 'error', 1); return; }
   const { approval_token: _token, ...shown } = rec;
-  output({ ...shown, next: `A person runs, in their own terminal: pan-tools merge confirm ${rec.branch}` }, raw, rec.status);
+  // Said now, not first at the person's terminal.
+  const refused = [...(rec.ci_green ? [] : ['ci_not_green']), ...(rec.verify_pass ? [] : ['verify_not_passed'])];
+  output({ ...shown, ...(refused.length ? { will_be_refused: refused } : {}), next: `A person runs, in their own terminal: pan-tools merge confirm ${rec.branch}` }, raw, rec.status);
 }
 
 function cmdMergeConfirm(cwd, branch, raw) {

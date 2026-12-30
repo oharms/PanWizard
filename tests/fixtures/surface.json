@@ -424,7 +424,8 @@
     "--skip-warnings",
     "--unified-skills",
     "--uninstall",
-    "--user-invoked-only"
+    "--user-invoked-only",
+    "--version"
   ],
   "hooks": [
     {

@@ -52,7 +52,7 @@ npx pan-wizard --pi --local        # Install to ./.pi/
 npx pan-wizard --all --global      # Install to all directories
 ```
 
-Use `--global` (`-g`) to install into your home config directory; `--local` (`-l`) is the default and may be omitted, except with `--uninstall`, which needs `--global` or `--local`. Use `--claude`, `--opencode`, `--gemini`, `--codex`, `--copilot`, `--pi` (`--oppi` is the same), or `--all` to skip the runtime prompt. `-u` is short for `--uninstall`, `-c` for `--config-dir` and `-h` for `--help`.
+Use `--global` (`-g`) to install into your home config directory; `--local` (`-l`) is the default and may be omitted, except with `--uninstall`, which needs `--global` or `--local`. Use `--claude`, `--opencode`, `--gemini`, `--codex`, `--copilot`, `--pi` (`--oppi` is the same), or `--all` to skip the runtime prompt. `-u` is short for `--uninstall`, `-c` for `--config-dir`, `-h` for `--help` and `-v` for `--version`. An option the installer does not know is refused, and nothing is installed.
 
 Two more flags: `--force-statusline` replaces a status line you already have (without it, a non-interactive install keeps yours), and `--skip-warnings` leaves out the closing advice about your default model, Gemini CLI, and Codex and Pi project trust.
 

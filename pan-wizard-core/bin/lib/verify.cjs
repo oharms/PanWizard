@@ -444,6 +444,7 @@ function cmdVerifyReferences(cwd, filePath, raw) {
   for (const ref of backtickRefs) {
     const cleanRef = ref.slice(1, -1); // remove backticks
     if (cleanRef.startsWith('http') || cleanRef.includes('${') || cleanRef.includes('{{')) continue;
+    if (/\s/.test(cleanRef)) continue; // a command (`node scripts/x.cjs`), not a path
     if (found.includes(cleanRef) || missing.includes(cleanRef)) continue; // dedup
     const resolved = path.join(cwd, cleanRef);
     if (fileAccessible(resolved)) found.push(cleanRef); else missing.push(cleanRef);
@@ -722,7 +723,8 @@ function reconcilePhase(cwd, phaseNum) {
   if (claimsPass && mutFile) {
     let mut = null;
     try { mut = JSON.parse(safeReadFile(path.join(dir, mutFile)) || 'null'); } catch {}
-    if (mut && mut.mode === 'gate' && mut.gate && mut.gate.failed) {
+    // The setting now, not only when the report was made: turning the gate off lifts the refusal.
+    if (mut && mut.mode === 'gate' && require('./mutate.cjs').mutationMode(cwd) === 'gate' && mut.gate && mut.gate.failed) {
       contradictions.push(`verification status "${status}" but the mutation score ${mut.score} is below the floor ${mut.gate.floor} (workflow.mutation_gate: gate): ${mut.survived} of ${mut.sampled} mutants survived`);
     }
   }
@@ -1094,7 +1096,7 @@ function checkConfigFile(cwd, addIssue, repairs) {
   try {
     const parsed = JSON.parse(rawContent);
     // Validate known fields against allowed values
-    const validProfiles = ['quality', 'balanced', 'budget'];
+    const validProfiles = require('./constants.cjs').MODEL_PROFILE_NAMES;
     if (parsed.model_profile && !validProfiles.includes(parsed.model_profile)) {
       addIssue('warning', 'W004', `${CONFIG_FILE}: invalid model_profile "${parsed.model_profile}"`, `Valid values: ${validProfiles.join(', ')}`);
     }

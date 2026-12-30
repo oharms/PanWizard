@@ -62,12 +62,12 @@ function renumberDecimalPhases(phasesDir, baseInt, removedDecimal) {
     const dirs = entries.filter(entry => entry.isDirectory()).map(entry => entry.name).sort((left, right) => comparePhaseNum(left, right));
 
     // Find sibling decimals with higher numbers than the removed one
-    const decPattern = new RegExp(`^${escapeRegex(String(baseInt))}\\.(\\d+)-(.+)$`);
+    const decPattern = new RegExp(`^${escapeRegex(String(baseInt))}\\.(\\d+)((?:\\.\\d+)*)-(.+)$`);
     const toRename = [];
     for (const dir of dirs) {
       const decMatch = dir.match(decPattern);
       if (decMatch && parseInt(decMatch[1], 10) > removedDecimal) {
-        toRename.push({ dir, oldDecimal: parseInt(decMatch[1], 10), slug: decMatch[2] });
+        toRename.push({ dir, oldDecimal: parseInt(decMatch[1], 10), nested: decMatch[2], slug: decMatch[3] });
       }
     }
 
@@ -79,7 +79,7 @@ function renumberDecimalPhases(phasesDir, baseInt, removedDecimal) {
       const newDecimal = item.oldDecimal - 1;
       const oldPhaseId = `${baseInt}.${item.oldDecimal}`;
       const newPhaseId = `${baseInt}.${newDecimal}`;
-      const newDirName = `${baseInt}.${newDecimal}-${item.slug}`;
+      const newDirName = `${newPhaseId}${item.nested}-${item.slug}`;
 
       // Rename the directory itself (e.g. 06.3-foo -> 06.2-foo)
       fs.renameSync(path.join(phasesDir, item.dir), path.join(phasesDir, newDirName));
@@ -337,18 +337,34 @@ function updateRoadmapAfterRemoval(cwd, phaseNum, isDecimal, normalized) {
   } else {
     // Decimal removal: the siblings above it move down one (06.3 -> 06.2), as their
     // directories already did. Upward, so a renamed reference is never renamed twice.
-    const [baseStr, removedStr] = normalized.split('.');
-    const base = escapeRegex(String(parseInt(baseStr, 10)));
-    for (let dec = parseInt(removedStr, 10) + 1; dec <= 99; dec++) {
+    const cut = normalized.lastIndexOf('.');
+    const base = escapeRegex(normalized.slice(0, cut).replace(/^0+(?=\d)/, ''));
+    for (let dec = parseInt(normalized.slice(cut + 1), 10) + 1; dec <= 99; dec++) {
       const was = `(0*${base})\\.${dec}`;
       roadmapContent = roadmapContent
-        .replace(new RegExp(`(Phase\\s+)${was}([:\\s])`, 'gi'), (_, head, int, tail) => `${head}${int}.${dec - 1}${tail}`)
-        .replace(new RegExp(`(\\|\\s*)${was}\\.\\s`, 'g'), (_, head, int) => `${head}${int}.${dec - 1}. `)
-        .replace(new RegExp(`(?<![\\d.-])${was}-(\\d{2})(?!\\d)`, 'g'), (_, int, plan) => `${int}.${dec - 1}-${plan}`);
+        .replace(new RegExp(`(Phase\\s+)${was}((?:\\.\\d+)*[:\\s])`, 'gi'), (_, head, int, tail) => `${head}${int}.${dec - 1}${tail}`)
+        .replace(new RegExp(`(\\|\\s*)${was}((?:\\.\\d+)*)\\.\\s`, 'g'), (_, head, int, nested) => `${head}${int}.${dec - 1}${nested}. `)
+        .replace(new RegExp(`(?<![\\d.-])${was}((?:\\.\\d+)*)-(\\d{2})(?!\\d)`, 'g'), (_, int, nested, plan) => `${int}.${dec - 1}${nested}-${plan}`);
     }
   }
 
   try { fs.writeFileSync(roadmapPath, roadmapContent, 'utf-8'); } catch { /* best-effort */ }
+}
+
+/** The phases nested under a decimal one (5.1.1 under 5.1), from directories and roadmap headings. */
+function findNestedPhases(phasesDir, roadmapPath, num) {
+  const esc = escapeRegex(num);
+  const found = new Set();
+  try {
+    for (const name of fs.readdirSync(phasesDir)) {
+      const m = name.match(new RegExp(`^0*(${esc}(?:\\.\\d+)+)(?:-|$)`));
+      if (m) found.add(m[1]);
+    }
+  } catch { /* no phases directory */ }
+  let text = '';
+  try { text = fs.readFileSync(roadmapPath, 'utf8'); } catch { /* unreadable: directories alone */ }
+  for (const m of text.matchAll(new RegExp(`^#{2,4}\\s*Phase\\s+0*(${esc}(?:\\.\\d+)+)\\s*:`, 'gim'))) found.add(m[1]);
+  return [...found].sort(comparePhaseNum);
 }
 
 /**
@@ -451,6 +467,10 @@ function cmdPhaseRemove(cwd, targetPhase, options, raw) {
   // integer alone orphaned them: they stayed on disk and in the roadmap and, once the
   // phases above were renumbered, read as decimals of a different phase, listed before
   // their new base. So they go with it only when asked; otherwise refuse, naming them.
+  if (isDecimal) {
+    const child = findNestedPhases(phasesDir, roadmapPath, normalized.replace(/^0+(?=\d)/, ''));
+    if (child.length) error(`Phase ${targetPhase} has phases ${child.join(', ')} inserted after it. Remove them first.`);
+  }
   const decimals = isDecimal ? [] : findDecimalPhases(phasesDir, roadmapPath, parseInt(normalized, 10));
   if (decimals.length && !options.withDecimals) {
     error(`Phase ${targetPhase} has decimal phases ${decimals.map((d) => d.num).join(', ')} inserted after it. Remove them first, or pass --with-decimals to remove them with it.`);
@@ -498,10 +518,9 @@ function cmdPhaseRemove(cwd, targetPhase, options, raw) {
   let renameError = null;
   if (isDecimal) {
     // Decimal removal: renumber sibling decimals (e.g., removing 06.2 -> 06.3 becomes 06.2)
-    const baseParts = normalized.split('.');
-    const baseInt = baseParts[0];
-    const removedDecimal = parseInt(baseParts[1], 10);
-    const result = renumberDecimalPhases(phasesDir, baseInt, removedDecimal);
+    // The last part is the one that moves: removing 5.1.1 renumbers 5.1.2, never 5.2.
+    const cut = normalized.lastIndexOf('.');
+    const result = renumberDecimalPhases(phasesDir, normalized.slice(0, cut), parseInt(normalized.slice(cut + 1), 10));
     renamedDirs = result.renamedDirs;
     renamedFiles = result.renamedFiles;
     renameError = result.error || null;
@@ -541,23 +560,33 @@ function cmdPhaseRemove(cwd, targetPhase, options, raw) {
  * @returns {boolean} true if state.md was updated
  */
 function updateStateAfterPhaseRemoval(cwd) {
+  return adjustStatePhaseCount(cwd, -1);
+}
+
+/**
+ * Move state.md's phase count (`Total Phases`, and the Y of `Phase: X of Y`) by `delta`,
+ * never below zero. `phase add` and `phase insert` pass 1: only removal used to count, so
+ * adding a phase and removing it again ended one short.
+ */
+function adjustStatePhaseCount(cwd, delta) {
   const statePath = path.join(planningPath(cwd), STATE_FILE);
   const content = readStateSafe(statePath);
   if (content === null) return false;
 
   let updated = content;
-  // Decrement "Total Phases" field
-  const totalPattern = /(\*\*Total Phases:\*\*\s*)(\d+)/;
+  const moved = (n) => Math.max(0, parseInt(n, 10) + delta);
+  const totalPattern = /(\*\*Total Phases:\*\*[ \t]*)(\d+)/;
   const totalMatch = updated.match(totalPattern);
   if (totalMatch) {
-    updated = updated.replace(totalPattern, `$1${parseInt(totalMatch[2], 10) - 1}`);
+    updated = updated.replace(totalPattern, `$1${moved(totalMatch[2])}`);
   }
-  // Decrement "Phase: X of Y" pattern
+  // The "Phase: X of Y" line
   const ofPattern = /(\bof\s+)(\d+)(\s*(?:\(|phases?))/i;
   const ofMatch = updated.match(ofPattern);
   if (ofMatch) {
-    updated = updated.replace(ofPattern, `$1${parseInt(ofMatch[2], 10) - 1}$3`);
+    updated = updated.replace(ofPattern, `$1${moved(ofMatch[2])}$3`);
   }
+  if (delta > 0 && updated === content) return false;
   writeStateMd(statePath, updated, cwd);
   return true;
 }
@@ -572,4 +601,5 @@ module.exports = {
   updateRoadmapAfterRemoval,
   cmdPhaseRemove,
   updateStateAfterPhaseRemoval,
+  adjustStatePhaseCount,
 };

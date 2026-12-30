@@ -198,6 +198,25 @@ function readUserInvokedOnly(projectRoot) {
  * @param {string} [flag]
  * @returns {{names: string[], invalid: string[], missing: boolean, given: boolean}}
  */
+/** Installer options that take a value: `--opt value` or `--opt=value`. */
+const INSTALLER_VALUE_OPTIONS = Object.freeze(['--config-dir', '-c', '--user-invoked-only']);
+
+/**
+ * The arguments the installer does not know. A mistyped option used to be ignored, so
+ * `--version` or `--cluade` installed Claude Code's files into the current folder.
+ * @param {string[]} argv
+ * @param {string[]} known - options without a value
+ */
+function unknownInstallerArgs(argv, known) {
+  const unknown = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (INSTALLER_VALUE_OPTIONS.includes(argv[i])) { i++; continue; }
+    if (INSTALLER_VALUE_OPTIONS.some((o) => argv[i].startsWith(`${o}=`))) continue;
+    if (!known.includes(argv[i])) unknown.push(argv[i]);
+  }
+  return unknown;
+}
+
 function parseUserInvokedOnlyFlag(argv, flag = '--user-invoked-only') {
   const out = { names: [], invalid: [], missing: false, given: false };
   for (let i = 0; i < argv.length; i++) {
@@ -3109,6 +3128,7 @@ module.exports = {
   withClaudeUserInvokedOnly,
   readUserInvokedOnly,
   parseUserInvokedOnlyFlag,
+  unknownInstallerArgs,
   GITIGNORE_MARKER,
   addGitignoreEntry,
   removeGitignoreEntry,

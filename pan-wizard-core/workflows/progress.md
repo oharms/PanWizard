@@ -171,7 +171,7 @@ Track:
 
 | Router `action` | What Step 1 shows | Route |
 |-----------|---------|--------|
-| `plan_gaps` | a UAT file with status `diagnosed` | **Route E** |
+| `plan_gaps` | a UAT file with status `diagnosed`, or a verification with status `gaps_found` | **Route E** |
 | `execute` | `incomplete_plans` not empty | **Route A** |
 | `verify` | `incomplete_plans` empty, no verification yet | offer `/pan:verify-phase {phase}` |
 | `complete_phase` | `incomplete_plans` empty and verified | run `command`, then Step 3 |
@@ -247,7 +247,7 @@ Check if `{phase_num}-context.md` exists in phase directory.
 
 **Route E: UAT gaps need fix plans**
 
-uat.md exists with gaps (diagnosed issues). User needs to plan fixes.
+uat.md (diagnosed issues) or verification.md (`gaps_found`) has gaps; name the file that has them. User needs to plan fixes.
 
 ```
 ---

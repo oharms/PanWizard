@@ -7,7 +7,6 @@ const path = require('path');
 const { PHASES_DIR, MILESTONES_DIR, ROADMAP_FILE, REQUIREMENTS_FILE, STATE_FILE, isPlanFile } = require('./constants.cjs');
 const { planningPath, phasesPath, filterPlanFiles, filterSummaryFiles, fileAccessible, planningRel, readMarkdownTables, tableCellText, replaceTableCell, localDay } = require('./utils.cjs');
 const { output, error, isGitRepo, isGitIgnored, execGit, escapeRegex, loadConfig } = require('./core.cjs');
-const { extractFrontmatter } = require('./frontmatter.cjs');
 const { writeStateMd } = require('./state.cjs');
 
 /**
@@ -368,9 +367,11 @@ function gatherMilestoneStats(cwd) {
       for (const sf of filterSummaryFiles(phaseFiles)) {
         try {
           const content = fs.readFileSync(path.join(phasesDirPath, dirName, sf), 'utf-8');
-          const fm = extractFrontmatter(content);
-          if (fm['one-liner']) accomplishments.push(fm['one-liner']);
-          totalTasks += (content.match(/##\s*Task\s*\d+/gi) || []).length;
+          const oneLiner = require('./commands.cjs').summaryOneLiner(content);
+          if (oneLiner) accomplishments.push(oneLiner);
+          // The templates' `- **Tasks:** N`; older summaries have a `## Task N` heading each.
+          const tasks = content.match(/^-\s*\*\*Tasks:\*\*\s*(\d+)/m);
+          totalTasks += tasks ? Number(tasks[1]) : (content.match(/##\s*Task\s*\d+/gi) || []).length;
         } catch { /* skip unreadable */ }
       }
     }
@@ -448,13 +449,15 @@ function cmdMilestoneComplete(cwd, version, options, raw) {
   const stats = gatherMilestoneStats(cwd);
   const archiveResult = archiveMilestoneFiles(planningDir, version, archiveDir, today, milestoneName);
 
-  // Create or append the milestone entry in milestones.md
+  // Create or extend the milestone entry in milestones.md
   const milestoneEntry = createMilestoneEntry(version, milestoneName, today, stats);
   try {
     let existing;
     try { existing = fs.readFileSync(milestonesPath, 'utf-8'); } catch { existing = null; }
     if (existing !== null) {
-      fs.writeFileSync(milestonesPath, existing + '\n' + milestoneEntry, 'utf-8');
+      // Newest first, as templates/milestone.md has it: before the first entry.
+      const at = existing.search(/^## /m);
+      fs.writeFileSync(milestonesPath, at === -1 ? existing + '\n' + milestoneEntry : `${existing.slice(0, at)}${milestoneEntry.trimEnd()}\n\n${existing.slice(at)}`, 'utf-8');
     } else {
       fs.writeFileSync(milestonesPath, `# Milestones\n\n${milestoneEntry}`, 'utf-8');
     }

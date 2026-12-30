@@ -12,7 +12,7 @@ const { PHASES_DIR, ROADMAP_FILE, REQUIREMENTS_FILE, STATE_FILE, isPlanFile, isS
 const { planningPath, phasesPath, filterPlanFiles, filterSummaryFiles, parsePhaseDir, fileAccessible, planningRel } = require('./utils.cjs');
 // Phase removal lives in phase-remove.cjs; re-exported below so consumers of
 // phase.cjs are unaffected by the decomposition.
-const { removePhaseFromDisk, renumberDecimalPhases, renumberIntegerPhases, updateRoadmapAfterRemoval, cmdPhaseRemove } = require('./phase-remove.cjs');
+const { removePhaseFromDisk, renumberDecimalPhases, renumberIntegerPhases, updateRoadmapAfterRemoval, cmdPhaseRemove, adjustStatePhaseCount } = require('./phase-remove.cjs');
 
 /**
  * List phase directories or files within phases, with optional type and archive filtering.
@@ -29,7 +29,9 @@ function cmdPhasesList(cwd, options, raw) {
   try {
     entries = fs.readdirSync(phasesDir, { withFileTypes: true });
   } catch {
-    if (type) {
+    if (phase) {
+      output({ files: [], count: 0, phase_dir: null, error: 'Phase not found' }, raw, '');
+    } else if (type) {
       output({ files: [], count: 0 }, raw, '');
     } else {
       output({ directories: [], count: 0 }, raw, '');
@@ -626,6 +628,7 @@ function phaseAdd(cwd, description, opts = {}) {
   } catch (e) {
     return { error: 'write_failed', reason: `Failed to write roadmap.md: ${e.message}` };
   }
+  adjustStatePhaseCount(cwd, 1);
 
   return {
     phase_number: newPhaseNum,
@@ -740,6 +743,7 @@ function cmdPhaseInsert(cwd, afterPhase, description, raw) {
   } catch (e) {
     error(`Failed to write roadmap.md: ${e.message}`);
   }
+  adjustStatePhaseCount(cwd, 1);
 
   const result = {
     phase_number: decimalPhase,

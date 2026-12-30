@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.53.3] - 2026-12-30
+
+The smaller defects the document audit found.
+
+### Fixed
+
+- **The installer refuses an option it does not know.** `--version` or a mistyped `--cluade` was ignored, and Claude Code's files went into the current folder. `--version` (`-v`) now prints the version.
+- **Uninstalling for Gemini keeps an `experimental.enableAgents` you had set yourself.**
+- **The installer's menu and closing line describe a project install:** the menu showed the user-level folders, and the last line said to open a blank directory after installing into yours. `--help` names every tool's config-directory variable, and a `--config-dir=` path may contain `=`.
+- **A phase whose verifier found gaps is routed to its gaps.** `next-action` (and with it `/pan:progress`) said to complete the phase, which `phase complete` then refused. It now plans the gaps, or verifies again when the code changed since. `/pan:autodev` still stops there.
+- **`milestone complete` records what shipped.** It looked for a front-matter key no PAN summary has, so every milestone read "none recorded" and 0 tasks. The newest milestone now comes first, as the template says.
+- **`phase add` and `phase insert` raise `Total Phases` in `state.md`.** Only `phase remove` counted, down to -1.
+- **`config-set model_profile` refuses a profile that does not exist**, and `size phase` a phase that does not.
+- **Setting `workflow.mutation_gate` back to `report` or `off` lifts the refusal** a `gate` run had recorded.
+- **`verify references` no longer takes a command in backticks for a missing file**, which made valid plans invalid.
+- **A UAT file made by `scaffold uat` becomes `complete`** when its last test has a result, and `state record-session` updates `stopped_at` in the front matter too.
+- **`phase remove 5.1.1` no longer renumbers 5.2 over 5.1.** Removing a phase inserted under an inserted one renumbered the wrong siblings, and removing 5.1 left its 5.1.1 behind; that is now refused until 5.1.1 is gone.
+- **`verify test-integrity` sees an assertion removed through another name** (`const a = require("assert")`).
+- `worktree preflight` without `--branches` is a usage error, not "clean"; `merge request` says at once what the confirmation would refuse; `phases list --phase` reports a missing phase without a phases directory too; a focus cycle without a batch file completes its todos.
+- `template fill plan` writes the fields and task type a plan needs, and `context-budget --raw` no longer reports a cache of more than 100% "of total".
+
 ## [3.53.2] - 2026-12-30
 
 PAN's hooks do their work in a subfolder too. 3.53.1 only stopped the error.

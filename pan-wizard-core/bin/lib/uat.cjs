@@ -123,7 +123,7 @@ function recordUatResult(cwd, phase, input) {
   text = /^## Gaps\s*$/m.test(text) ? text.replace(/^## Gaps\s*$[\s\S]*?(?=^## |(?![\s\S]))/m, gapsBlock) : text + `\n${gapsBlock}`;
   const now = new Date().toISOString();
   text = text.replace(/^updated:.*$/m, `updated: ${now}`);
-  if (s.pending === 0) text = text.replace(/^status:\s*testing\s*$/m, 'status: complete');
+  if (s.pending === 0) text = text.replace(/^status:[ \t]*(?:testing|pending)[ \t]*$/m, 'status: complete');
   fs.writeFileSync(file, withEol(text, eol));
   return { recorded: true, test: t.number, result: t.result, ...s, complete: s.pending === 0, gaps: gaps.length };
 }

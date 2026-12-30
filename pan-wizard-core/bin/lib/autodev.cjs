@@ -119,6 +119,7 @@ function decideStop({ unit, rows = [], limits = {}, snapshot, daySpent = 0 }) {
   if (unit.action === 'audit_milestone' || unit.action === 'new_milestone') return stop('done', `every phase is finished; next: ${unit.command}`);
   if (unit.action === 'stop') return unit.reason === 'all_complete' ? stop('done', 'all phases complete') : stop('human_needed', `the state machine stopped: ${unit.reason}`);
   if (unit.action === 'new_project') return stop('human_needed', 'no roadmap: start the project with /pan:new-project');
+  if (unit.reason === 'verification_gaps_found') return stop('gate_failed', `phase ${unit.phase}: the verifier found gaps; next: ${unit.command}`);
   if (unit.human_needed) return stop('human_needed', `phase ${unit.phase}: the verifier asked for a human check`);
   const last = done[done.length - 1];
   if (last && last.unit && last.unit.action === 'complete_phase' && last.exit !== 0) {

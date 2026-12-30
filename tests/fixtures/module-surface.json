@@ -253,6 +253,7 @@
     "MEMORY_SOFT_CAP_MULT:number",
     "MILESTONES_DIR:string",
     "MILESTONE_VERSION_RE:object",
+    "MODEL_PROFILE_NAMES:object",
     "PATTERNS_FILE:string",
     "PAUSE_FILE:string",
     "PHASES_DIR:string",
@@ -980,6 +981,7 @@
     "tickedPhases:function"
   ],
   "phase-remove.cjs": [
+    "adjustStatePhaseCount:function",
     "cmdPhaseRemove:function",
     "collectDirsToRenumber:function",
     "removePhaseFromDisk:function",

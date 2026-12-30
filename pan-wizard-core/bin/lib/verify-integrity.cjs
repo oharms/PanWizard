@@ -57,6 +57,7 @@ const ASSERT_RE = [
   /\bt\.(?:Error|Errorf|Fatal|Fatalf|Fail|FailNow)\s*\(/,
   /\b(?:require|assert)\.\w+\s*\(\s*t\b/, // testify
   /\bAssert\.\w+\s*\(/,
+  /\b[\w$]+\.(?:equal|notEqual|deepEqual|notDeepEqual|strictEqual|notStrictEqual|deepStrictEqual|notDeepStrictEqual|throws|doesNotThrow|rejects)\s*\(/, // `const a = require('assert')`, tap's t
 ];
 
 /** Assertions that cannot fail. */

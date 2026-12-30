@@ -187,7 +187,7 @@ describe('a --unified-skills install gives Claude Code its own copy of every ski
 
   test('the closing message names the hyphenated skill Claude now has, not the swept command', () => {
     assert.match(output, /Mirrored \d+ unified skills to skills\/ \(Claude Code does not read \.agents\/skills\/\)/);
-    assert.match(output, /Open a blank directory in Claude Code and run \/pan-new-project\./);
+    assert.match(output, /Open this folder in Claude Code and run \/pan-new-project\./);
     assert.doesNotMatch(output, /\/pan:new-project/, 'the colon form was swept and must not be advertised');
   });
 });

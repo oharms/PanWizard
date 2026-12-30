@@ -189,7 +189,7 @@ function buildPhaseDependencyGraph(cwd) {
     dirs = fs.readdirSync(phasesRoot).filter(d => PHASE_DIR_RE.test(d));
   } catch { /* no phases dir */ }
   for (const d of dirs) {
-    const m = d.match(/^(\d+(?:\.\d+)?)-/);
+    const m = d.match(/^(\d+(?:\.\d+)*)-/);
     if (m) {
       // Index both the zero-padded and the stripped form so lookups from the
       // roadmap (which may be "1" or "01") both resolve.
@@ -243,11 +243,11 @@ function buildPhaseDependencyGraph(cwd) {
       if (!fmMatch) continue;
       const depsBlock = fmMatch[1].match(/^depends_on:[^\n]*(?:\n[ \t]*-[^\n]*)*/m);
       if (!depsBlock) continue;
-      for (const m of depsBlock[0].matchAll(/\bphase[:\s]*(\d+(?:\.\d+)?)/gi)) addExplicit(m[1]);
+      for (const m of depsBlock[0].matchAll(/\bphase[:\s]*(\d+(?:\.\d+)*)/gi)) addExplicit(m[1]);
     }
 
     // Hidden via mentions: "phase N", "from phase N", "as in phase N".
-    const mentionRe = /\bphase\s+(\d+(?:\.\d+)?)/gi;
+    const mentionRe = /\bphase\s+(\d+(?:\.\d+)*)/gi;
     let mm;
     const mentions = new Set();
     while ((mm = mentionRe.exec(phaseText)) !== null) {
@@ -290,8 +290,8 @@ function buildPhaseDependencyGraph(cwd) {
 // Matching bold-first is what resolves it: `[^*\n]+` cannot cross `*`, so it runs
 // to the closing `**` regardless of hyphens inside the name, and anything after it
 // is description we discard.
-const CHECKLIST_BOLD_RE = /^\s*- \[([ x])\]\s*\*\*Phase\s+(\d+(?:\.\d+)?)\s*[:\-—]?\s*([^*\n]+?)\s*\*\*/i;
-const CHECKLIST_PLAIN_RE = /^\s*- \[([ x])\]\s*Phase\s+(\d+(?:\.\d+)?)\s*[:\-—]?\s*([^\n]+?)\s*$/i;
+const CHECKLIST_BOLD_RE = /^\s*- \[([ x])\]\s*\*\*Phase\s+(\d+(?:\.\d+)*)\s*[:\-—]?\s*([^*\n]+?)\s*\*\*/i;
+const CHECKLIST_PLAIN_RE = /^\s*- \[([ x])\]\s*Phase\s+(\d+(?:\.\d+)*)\s*[:\-—]?\s*([^\n]+?)\s*$/i;
 
 function extractPhaseListFromRoadmap(content) {
   const phases = [];

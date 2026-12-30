@@ -368,7 +368,7 @@ function cmdContextBudget(cwd, raw) {
       ``,
       `Utilization: ${(utilization * 100).toFixed(1)}%`,
       cache && cache.block_count > 0
-        ? `Cache: ${cache.block_count} blocks, ${cache.total_tokens.toLocaleString()} tokens (${cache.eligible_pct}% of total)`
+        ? `Cache: ${cache.block_count} blocks, ${cache.total_tokens.toLocaleString()} tokens (all stable planning files; the total above counts one phase's)`
         : `Cache: 0 blocks (no cacheable .planning files)`,
       `${recommendation}`,
     ];

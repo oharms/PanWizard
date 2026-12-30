@@ -1375,8 +1375,8 @@ function focusClose(cwd, opts = {}) {
 
   // Todos the cycle finished leave the pending list.
   const todos = [];
-  if (done.length && plan.batch_file) {
-    const batch = readBatchFile(path.resolve(cwd, plan.batch_file));
+  if (done.length) {
+    const batch = plan.batch_file ? readBatchFile(path.resolve(cwd, plan.batch_file)) : { batch: [] };
     const byId = new Map((batch.batch || []).map((it, i) => [focusItemId(it, i), it]));
     const { completeTodo } = require('./commands.cjs');
     for (const id of done) {

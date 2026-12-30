@@ -534,7 +534,7 @@ function cmdStateRecordSession(cwd, options, raw) {
   if (result) { content = result; updated.push('Resume File'); }
 
   if (updated.length > 0) {
-    writeStateMd(statePath, content, cwd, { owns: FM_KEYS.touch });
+    writeStateMd(statePath, content, cwd, { owns: FM_KEYS.touch, ...(updated.includes('Stopped At') ? { set: { stopped_at: options.stopped_at } } : {}) });
     // Normal-flow checkpoint: reconcile the always-loaded project memory once
     // the session is recorded (no-op when already lean; never throws).
     try { require('./memory-optimize.cjs').maybeAutoOptimizeMemory(cwd); } catch { /* best-effort */ }

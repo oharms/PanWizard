@@ -278,6 +278,7 @@ function shadowMergePreflight(cwd, opts = {}) {
 }
 
 function cmdWorktreePreflight(cwd, opts, raw) {
+  if (!(opts.branches || []).length) error('Usage: worktree preflight --branches <a,b,...> [--base <ref>] [--test <command>]');
   const r = shadowMergePreflight(cwd, opts);
   output(r, raw, r.verdict || r.error);
 }

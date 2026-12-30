@@ -108,6 +108,21 @@ const hasBoth = args.includes('--both'); // Legacy flag, keeps working
 const hasAll = args.includes('--all');
 const hasUninstall = args.includes('--uninstall') || args.includes('-u');
 
+// A reader that closes early (`--json | head`) ends the output, not in a stack trace.
+process.stdout.on('error', (e) => { if (e.code === 'EPIPE') process.exit(0); throw e; });
+
+if (args.includes('--version') || args.includes('-v')) {
+  console.log(pkg.version);
+  process.exit(0);
+}
+const unknownArgs = lib.unknownInstallerArgs(args, ['--global', '-g', '--local', '-l', '--opencode', '--claude', '--gemini',
+  '--codex', '--copilot', '--pi', '--oppi', '--both', '--all', '--uninstall', '-u', '--help', '-h', '--force-statusline',
+  '--unified-skills', '--dry-run', '--json', '--skip-warnings']);
+if (unknownArgs.length > 0) {
+  console.error(`  ${yellow}Unknown option: ${unknownArgs.join(', ')}. Nothing was installed or removed; --help lists the options.${reset}`);
+  process.exit(1);
+}
+
 // Runtime selection - can be set by flags or interactive prompt
 let selectedRuntimes = [];
 if (hasAll) {
@@ -255,7 +270,7 @@ function parseConfigDirArg() {
   // Also handle --config-dir=value format
   const configDirArg = args.find(arg => arg.startsWith('--config-dir=') || arg.startsWith('-c='));
   if (configDirArg) {
-    const value = configDirArg.split('=')[1];
+    const value = configDirArg.slice(configDirArg.indexOf('=') + 1);
     if (!value) {
       console.error(`  ${yellow}--config-dir requires a non-empty path${reset}`);
       process.exit(1);
@@ -293,7 +308,7 @@ if (!(args.includes('--dry-run') && args.includes('--json'))) console.log(banner
 
 // Show help if requested
 if (hasHelp) {
-  console.log(`  ${yellow}Usage:${reset} npx pan-wizard [options]\n\n  ${yellow}Options:${reset}\n    ${cyan}-l, --local${reset}               Install locally to current directory (default)\n    ${cyan}-g, --global${reset}              Install globally to config directory\n    ${cyan}--claude${reset}                  Install for Claude Code only\n    ${cyan}--opencode${reset}                Install for OpenCode only\n    ${cyan}--gemini${reset}                  Install for Gemini only\n    ${cyan}--codex${reset}                   Install for Codex only\n    ${cyan}--copilot${reset}                 Install for GitHub Copilot CLI only\n    ${cyan}--pi${reset}                      Install for Pi only, oppi included (--oppi means the same)\n    ${cyan}--all${reset}                     Install for all runtimes\n    ${cyan}-u, --uninstall${reset}           Uninstall PAN (remove all PAN files)\n    ${cyan}-c, --config-dir <path>${reset}   Specify custom config directory\n    ${cyan}-h, --help${reset}                Show this help message\n    ${cyan}--force-statusline${reset}        Replace existing statusline config\n    ${cyan}--skip-warnings${reset}           Leave out the closing advice about models, Gemini CLI, and Codex and Pi trust\n    ${cyan}--both${reset}                    Legacy: install for Claude Code and OpenCode\n    ${cyan}--unified-skills${reset}          Install commands as one shared .agents/skills/ tree, mirrored to .claude/skills/ for Claude Code (ADR-0028 alpha)\n    ${cyan}--user-invoked-only <a,b>${reset} Keep these Claude commands user-invoked only (the model cannot start them); remembered for updates, "none" clears. A local install also reads .planning/config.json claude.user_invoked_only\n    ${cyan}--dry-run${reset}                 List the files a local install or uninstall would add, change or delete, and write nothing (add --json for JSON)\n\n  ${yellow}Examples:${reset}\n    ${dim}# Interactive install (prompts for runtime; installs project-level)${reset}\n    npx pan-wizard\n\n    ${dim}# Install for Claude Code in current project (default, --local implied)${reset}\n    npx pan-wizard --claude\n\n    ${dim}# Install for all runtimes in current project${reset}\n    npx pan-wizard --all --local\n\n    ${dim}# Install globally (available in all projects)${reset}\n    npx pan-wizard --claude --global\n\n    ${dim}# Install for Gemini globally${reset}\n    npx pan-wizard --gemini --global\n\n    ${dim}# Install to custom config directory${reset}\n    npx pan-wizard --codex --global --config-dir ~/.codex-work\n\n    ${dim}# Uninstall PAN from Codex globally${reset}\n    npx pan-wizard --codex --global --uninstall\n\n  ${yellow}Notes:${reset}\n    By default, PAN installs into the current project directory only.\n    Use --global to install system-wide (writes to ~/.claude, ~/.gemini, etc.).\n    The --config-dir option takes priority over CLAUDE_CONFIG_DIR / GEMINI_CONFIG_DIR / CODEX_HOME.\n`);
+  console.log(`  ${yellow}Usage:${reset} npx pan-wizard [options]\n\n  ${yellow}Options:${reset}\n    ${cyan}-l, --local${reset}               Install locally to current directory (default)\n    ${cyan}-g, --global${reset}              Install globally to config directory\n    ${cyan}--claude${reset}                  Install for Claude Code only\n    ${cyan}--opencode${reset}                Install for OpenCode only\n    ${cyan}--gemini${reset}                  Install for Gemini only\n    ${cyan}--codex${reset}                   Install for Codex only\n    ${cyan}--copilot${reset}                 Install for GitHub Copilot CLI only\n    ${cyan}--pi${reset}                      Install for Pi only, oppi included (--oppi means the same)\n    ${cyan}--all${reset}                     Install for all runtimes\n    ${cyan}-u, --uninstall${reset}           Uninstall PAN (remove all PAN files)\n    ${cyan}-c, --config-dir <path>${reset}   Specify custom config directory\n    ${cyan}-h, --help${reset}                Show this help message\n    ${cyan}-v, --version${reset}             Print the version\n    ${cyan}--force-statusline${reset}        Replace existing statusline config\n    ${cyan}--skip-warnings${reset}           Leave out the closing advice about models, Gemini CLI, and Codex and Pi trust\n    ${cyan}--both${reset}                    Legacy: install for Claude Code and OpenCode\n    ${cyan}--unified-skills${reset}          Install commands as one shared .agents/skills/ tree, mirrored to .claude/skills/ for Claude Code (ADR-0028 alpha)\n    ${cyan}--user-invoked-only <a,b>${reset} Keep these Claude commands user-invoked only (the model cannot start them); remembered for updates, "none" clears. A local install also reads .planning/config.json claude.user_invoked_only\n    ${cyan}--dry-run${reset}                 List the files a local install or uninstall would add, change or delete, and write nothing (add --json for JSON)\n\n  ${yellow}Examples:${reset}\n    ${dim}# Interactive install (prompts for runtime; installs project-level)${reset}\n    npx pan-wizard\n\n    ${dim}# Install for Claude Code in current project (default, --local implied)${reset}\n    npx pan-wizard --claude\n\n    ${dim}# Install for all runtimes in current project${reset}\n    npx pan-wizard --all --local\n\n    ${dim}# Install globally (available in all projects)${reset}\n    npx pan-wizard --claude --global\n\n    ${dim}# Install for Gemini globally${reset}\n    npx pan-wizard --gemini --global\n\n    ${dim}# Install to custom config directory${reset}\n    npx pan-wizard --codex --global --config-dir ~/.codex-work\n\n    ${dim}# Uninstall PAN from Codex globally${reset}\n    npx pan-wizard --codex --global --uninstall\n\n  ${yellow}Notes:${reset}\n    By default, PAN installs into the current project directory only.\n    Use --global to install system-wide (writes to ~/.claude, ~/.gemini, etc.).\n    The --config-dir option takes priority over the tool's own variable: CLAUDE_CONFIG_DIR, OPENCODE_CONFIG_DIR,\n    GEMINI_CONFIG_DIR, CODEX_HOME, COPILOT_CONFIG_DIR or PI_CODING_AGENT_DIR.\n`);
   process.exit(0);
 }
 
@@ -1613,9 +1628,11 @@ function uninstall(isGlobal, runtime = 'claude') {
       console.log(`  ${green}✓${reset} Removed AGENTS.md from Gemini's context.fileName`);
     }
 
-    // Remove Gemini experimental.enableAgents if PAN set it
-    if (settings.experimental && settings.experimental.enableAgents === true) {
-      delete settings.experimental.enableAgents;
+    // Remove Gemini experimental.enableAgents if PAN set it (a value found at the first install is put back)
+    const agentsBefore = edits && edits['experimental.enableAgents'] ? edits['experimental.enableAgents'].before : undefined;
+    if (settings.experimental && settings.experimental.enableAgents === true && agentsBefore !== true) {
+      if (agentsBefore === undefined) delete settings.experimental.enableAgents;
+      else settings.experimental.enableAgents = agentsBefore;
       if (Object.keys(settings.experimental).length === 0) {
         delete settings.experimental;
       }
@@ -2457,6 +2474,8 @@ function install(isGlobal, runtime = 'claude') {
   const targetDir = isGlobal
     ? getGlobalDir(runtime, explicitConfigDir)
     : path.join(process.cwd(), dirName);
+  // Read before this install writes its own: on an update the settings hold PAN's edits.
+  const isUpdate = fs.existsSync(path.join(targetDir, MANIFEST_NAME));
 
   const locationLabel = isGlobal
     ? targetDir.replace(os.homedir(), '~')
@@ -3239,6 +3258,19 @@ function install(isGlobal, runtime = 'claude') {
     if (!settings.experimental) {
       settings.experimental = {};
     }
+    const recordEdit = (key, before) => {
+      const file = path.join(targetDir, CONFIG_EDITS_NAME);
+      try {
+        let edits = {};
+        try { edits = JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch { /* none recorded */ }
+        fs.writeFileSync(file, JSON.stringify({ ...edits, [key]: { before } }, null, 2) + '\n');
+        return true;
+      } catch (e) {
+        pushInstallWarning('geminiContext', CONFIG_EDITS_NAME, e);
+        return false;
+      }
+    };
+    if (!isUpdate && settings.experimental.enableAgents !== undefined) recordEdit('experimental.enableAgents', settings.experimental.enableAgents);
     if (!settings.experimental.enableAgents) {
       settings.experimental.enableAgents = true;
       console.log(`  ${green}✓${reset} Enabled experimental agents`);
@@ -3249,12 +3281,7 @@ function install(isGlobal, runtime = 'claude') {
     // first record.
     const merged = lib.mergeGeminiContextFileName(settings);
     if (merged.changed) {
-      try {
-        fs.writeFileSync(path.join(targetDir, CONFIG_EDITS_NAME), JSON.stringify({ 'context.fileName': { before: merged.before } }, null, 2) + '\n');
-        console.log(`  ${green}✓${reset} Gemini CLI now loads AGENTS.md (context.fileName)`);
-      } catch (e) {
-        pushInstallWarning('geminiContext', CONFIG_EDITS_NAME, e);
-      }
+      if (recordEdit('context.fileName', merged.before)) console.log(`  ${green}✓${reset} Gemini CLI now loads AGENTS.md (context.fileName)`);
     }
   }
 
@@ -3473,7 +3500,7 @@ function finishInstall(settingsPath, settings, statuslineCommand, shouldInstallS
     nextStep = `ask it to start a new PAN project (skills activate on request; ${cyan}/skills list${reset} shows them)`;
   }
   console.log(`
-  ${green}Done!${reset} Open a blank directory in ${program} and ${nextStep}.
+  ${green}Done!${reset} Open ${isGlobal ? 'your project folder' : 'this folder'} in ${program} and ${nextStep}.
 
   ${cyan}Join the community:${reset} https://discord.gg/pan-wizard
 `);
@@ -3562,12 +3589,12 @@ function promptRuntime(callback) {
     }
   });
 
-  console.log(`  ${yellow}Which runtime(s) would you like to install for?${reset}\n\n  ${cyan}1${reset}) Claude Code  ${dim}(~/.claude)${reset}
-  ${cyan}2${reset}) OpenCode     ${dim}(~/.config/opencode)${reset} - open source, free models
-  ${cyan}3${reset}) Gemini       ${dim}(~/.gemini)${reset}
-  ${cyan}4${reset}) Codex        ${dim}(~/.codex)${reset}
-  ${cyan}5${reset}) Copilot CLI  ${dim}(~/.copilot)${reset} - GitHub's terminal agent
-  ${cyan}6${reset}) Pi / oppi    ${dim}(~/.pi/agent)${reset}
+  console.log(`  ${yellow}Which runtime(s) would you like to install for?${reset}\n\n  ${cyan}1${reset}) Claude Code  ${dim}(.claude/)${reset}
+  ${cyan}2${reset}) OpenCode     ${dim}(.opencode/)${reset} - open source, free models
+  ${cyan}3${reset}) Gemini       ${dim}(.gemini/)${reset}
+  ${cyan}4${reset}) Codex        ${dim}(.codex/)${reset}
+  ${cyan}5${reset}) Copilot CLI  ${dim}(.github/)${reset} - GitHub's terminal agent
+  ${cyan}6${reset}) Pi / oppi    ${dim}(.pi/)${reset}
   ${cyan}7${reset}) All
 `);
 

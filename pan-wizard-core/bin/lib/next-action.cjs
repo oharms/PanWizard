@@ -43,7 +43,7 @@ function listDir(dir) {
 
 /**
  * The state machine's snapshot, read from disk.
- * @returns {{phases: Array<{number, status, verified, merged, uat_gaps}>, roadmap: boolean, requirements: boolean}}
+ * @returns {{phases: Array<{number, status, verified, merged, uat_gaps, gaps_found?}>, roadmap: boolean, requirements: boolean}}
  */
 function diskSnapshot(cwd) {
   const planning = planningPath(cwd);
@@ -59,10 +59,14 @@ function diskSnapshot(cwd) {
     const uatGaps = files.filter((f) => /uat\.md$/i.test(f)).some((f) => {
       try { return /^status:\s*diagnosed\s*$/m.test(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { return false; }
     });
+    const verification = files.filter((f) => f === 'verification.md' || f.endsWith('-verification.md')).sort().pop();
+    let gapsFound = false;
+    try { gapsFound = !!verification && /^status:\s*["']?gaps_found\b/m.test(fs.readFileSync(path.join(dir, verification), 'utf8')); } catch { /* unreadable: the gate reports it */ }
     return {
       number: p.number,
       status: p.disk_status === 'no_directory' ? 'empty' : p.disk_status,
-      verified: files.some((f) => f === 'verification.md' || f.endsWith('-verification.md')),
+      verified: !!verification,
+      ...(gapsFound ? { gaps_found: true } : {}),
       merged: ticked,
       uat_gaps: uatGaps,
     };
@@ -98,7 +102,15 @@ function routeNextAction(cwd) {
   if (open && open.uat_gaps) return result('plan_gaps', open.number, 'uat_gaps_diagnosed');
 
   const d = nextAction({ phases: snap.phases });
-  if (d.action === 'request_merge') return result('complete_phase', d.args.phase, d.reason);
+  if (d.action === 'request_merge') {
+    // `phase complete` refuses a phase whose verifier found gaps, so that is no next step:
+    // plan the gaps, or verify again when the code changed since that verdict.
+    if (open && String(open.number) === String(d.args.phase) && open.gaps_found) {
+      const stale = require('./verify-scope.cjs').verificationFreshness(cwd, open.number).state === 'stale';
+      return stale ? result('verify', d.args.phase, 'verification_stale') : result('plan_gaps', d.args.phase, 'verification_gaps_found');
+    }
+    return result('complete_phase', d.args.phase, d.reason);
+  }
   if (d.action === 'stop' && d.reason === 'all_complete') return result('audit_milestone', null, 'all_phases_complete');
   if (d.action === 'stop') return result('stop', null, d.reason, d.done);
   return result(d.action, d.args && d.args.phase, d.reason);

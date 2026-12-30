@@ -1025,6 +1025,12 @@ async function main() {
       const opts = { quality: args.includes('--quality'), full: args.includes('--full') };
       if (subcommand === 'phase') {
         if (!args[2] || args[2].startsWith('--')) error('Usage: size phase <N> [--quality] [--full]');
+        const C = require('./lib/core.cjs');
+        const rp = C.getRoadmapPhaseInternal(cwd, args[2]);
+        if (!(rp && rp.found) && !C.findPhaseInternal(cwd, args[2])) {
+          output({ phase: args[2], error: 'phase_not_found', reason: `phase ${args[2]} is not in roadmap.md and has no directory` }, raw, 'phase_not_found', 1);
+          break;
+        }
         const r = S.sizePhase(cwd, args[2], opts);
         output(r, raw, r.path);
       } else if (subcommand === 'task') {

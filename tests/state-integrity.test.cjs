@@ -162,7 +162,7 @@ describe('DD-1: every state writer patches only the keys it owns', () => {
     ['add-decision', ['add-decision', '--phase', '29.4', '--summary', 'Use pairs'], ['last_updated']],
     ['add-blocker', ['add-blocker', '--text', 'CI is red'], ['last_updated']],
     ['resolve-blocker', ['resolve-blocker', '--text', 'Nonetheless'], ['last_updated']],
-    ['record-session', ['record-session', '--stopped-at', 'Plan 2'], ['last_updated']],
+    ['record-session', ['record-session', '--stopped-at', 'Plan 2'], ['last_updated', 'stopped_at']],
     ['section', ['section', 'Pending Todos', '--append', '- a todo'], ['last_updated']],
     ['quick-task', ['quick-task', '--description', 'fix', '--commit', 'abc1234', '--directory', '.planning/quick/1-fix'], ['last_updated']],
     ['apply', ['apply', '--json', '{"fields":{"Status":"Executing"}}'], POSITION],

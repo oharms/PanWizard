@@ -2260,7 +2260,7 @@ The one router `/pan:progress`, `/pan:resume` and the phase transition ask for t
 pan-tools next-action
 ```
 
-`action` is one of `answer_pause`, `focus`, `plan`, `execute`, `verify`, `complete_phase`, `plan_gaps`, `audit_milestone`, `new_milestone`, `new_project` (no roadmap) or `stop`; `command` is the command that carries it out (for example `/pan:plan-phase 3`).
+`action` is one of `answer_pause`, `focus`, `plan`, `execute`, `verify`, `complete_phase`, `plan_gaps`, `audit_milestone`, `new_milestone`, `new_project` (no roadmap) or `stop`; `command` is the command that carries it out (for example `/pan:plan-phase 3`). A phase whose verification says `gaps_found` gets `plan_gaps` (`verification_gaps_found`), or `verify` (`verification_stale`) when its code changed since.
 
 An open pause comes before everything else: `action: "answer_pause"`, `reason: "pause_open"`, a `pause` object (`id`, `kind`, `run`, `step`, `question`, `expects`), `open_pauses`, and a `command` (`pan-tools pause answer <id> --value <...>`) for the oldest one.
 
@@ -3543,7 +3543,7 @@ pan-tools focus close --dir <dir|name|number> [--status verified|partial|failed]
 - Derives the status: `failed` when no item is done, a test regressed or fewer tests pass; at most `partial` with no measured count, a run that did not pass, or an item not done; else `verified`. `--status` can only lower it (`derived_status` and `derived_from` show the measured value and why). An exec cycle may leave `--status` out; a docs cycle, which measures nothing, needs it
 - `--files`: commits those paths (deletions included) with `fix(focus-<n>): <done ids>` (`docs(focus-<n>): …` for a docs cycle), through the source commit path, so `commit_docs` does not apply. Nothing is committed when a test regressed or the paths hold no change (`commit_skipped` says which). `--commit <sha>` instead records a commit you made, which must be reachable from HEAD
 - Records `results` (`{id: "done"|"failed"}`) and `result_reasons` in the batch file, keeping its modification time; each item's scan-time `status` is left alone
-- Moves each done todo item to `todos/completed/` when the cycle has a batch file (a bare file name only: an id that names a path completes nothing)
+- Moves each done todo item to `todos/completed/` (a bare file name only: an id that names a path completes nothing)
 - Adds a row to state.md's Quick Tasks Completed table (`focus: <category> — X of Y items`, the commit, the status, the directory) and sets Last Activity. A project with no state.md closes anyway (`state: "state_missing"`); a missing Last Activity field is listed in `state_warnings`
 - Writes `<n>-summary.md` last: status, the claim, commit, items done, failed (with reasons) and not reported, tests before and after, regressions and pre-existing failures. The summary is what closes the cycle, so a close that stops before it can be run again
 - Commits that record under the planning rules (`record_commit`: the hash, or why not, such as `skipped_commit_docs_false`): the cycle directory, state.md, the batch file and both sides of each todo move, so no deletion is left behind
@@ -4892,11 +4892,11 @@ Shadow-merge check before a group of branches is merged back (`/pan:autodev --wo
 - `base_failing` — the tests already fail on the base, so no merge can be judged
 - `no_test` — no test command was given or detected
 
-A verdict exits 0, whatever it is. Outside a git repository it prints `{error: "not_git"}`, `{error: "branch_not_found", reason, missing}` when a named branch does not exist, and `{error: "worktree_failed", reason}` when the worktree cannot be added; all exit 1. `--raw` prints the verdict.
+A verdict exits 0, whatever it is. Outside a git repository it prints `{error: "not_git"}`, `{error: "branch_not_found", reason, missing}` when a named branch does not exist, and `{error: "worktree_failed", reason}` when the worktree cannot be added; all exit 1. `--raw` prints the verdict. Without `--branches` it prints its usage and exits 1.
 
 ### `merge request <branch> [--phase N] [--ci-green]` · `merge confirm <branch>` (program L6a)
 
-The human merge gate on the CLI, the same gate the MCP bridge uses. `request` stages the merge and prints the record without its approval token (`status: awaiting_approval`, `verify_pass`, `verify_source`, `requested_at` and `expires_at`, plus `gate` when `--phase` is given, in which case `verify_pass` is the phase gate's verdict, not the caller's word). A request can be approved for `orchestration.approval_ttl_hours` (default 72; `0` never expires); after that a confirm is refused `approval_expired` and the merge must be requested again. A confirmed merge records `approved_at`. `confirm` squash-merges only in an interactive terminal after the person types the branch name, and only when the request was made with `--ci-green` and a `--phase` whose gate passed (else `ci_not_green` or `verify_not_passed`); without a TTY it exits 1 with `human_terminal_required`. There is no flag or environment variable that skips this.
+The human merge gate on the CLI, the same gate the MCP bridge uses. `request` stages the merge and prints the record without its approval token (`status: awaiting_approval`, `verify_pass`, `verify_source`, `requested_at` and `expires_at`, plus `gate` when `--phase` is given, in which case `verify_pass` is the phase gate's verdict, not the caller's word). `will_be_refused` lists what `confirm` would refuse it for now (`ci_not_green`, `verify_not_passed`). A request can be approved for `orchestration.approval_ttl_hours` (default 72; `0` never expires); after that a confirm is refused `approval_expired` and the merge must be requested again. A confirmed merge records `approved_at`. `confirm` squash-merges only in an interactive terminal after the person types the branch name, and only when the request was made with `--ci-green` and a `--phase` whose gate passed (else `ci_not_green` or `verify_not_passed`); without a TTY it exits 1 with `human_terminal_required`. There is no flag or environment variable that skips this.
 
 **Module:** `merge.cjs`
 

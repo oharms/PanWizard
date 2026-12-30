@@ -188,10 +188,10 @@ const FILE_RE = /\b[\w./-]+\.(?:c?js|mjs|tsx?|jsx|py|json|md|go|rs|java|rb|cs|ph
 function writeLeanPhasePlan(cwd, phase, opts = {}) {
   const path = require('path');
   const C = require('./core.cjs');
-  const size = sizePhase(cwd, phase, opts);
-  if (size.path !== 'lean') return { error: 'not_lean', reason: size.reasons.join('; ') };
   const rp = C.getRoadmapPhaseInternal(cwd, String(phase));
   if (!rp || !rp.found) return { error: 'phase_not_found', reason: `phase ${phase} is not in roadmap.md` };
+  const size = sizePhase(cwd, phase, opts);
+  if (size.path !== 'lean') return { error: 'not_lean', reason: size.reasons.join('; ') };
   const padded = C.normalizePhaseName(String(phase));
   let info = C.findPhaseInternal(cwd, String(phase));
   let dir;
