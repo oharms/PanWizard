@@ -1,6 +1,6 @@
 # Gitleaks configuration for PAN Wizard.
 #
-# We extend the default ruleset and add narrow allowlists for two confirmed
+# We extend the default ruleset and add narrow allowlists for the confirmed
 # false-positive patterns documented below. The allowlists are SCOPED — they
 # never blanket-disable the underlying rule.
 #

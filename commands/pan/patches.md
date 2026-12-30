@@ -78,14 +78,9 @@ For each file in `backup-meta.json`:
    - `Skipped` — modification already in upstream
    - `Conflict` — user chose resolution
 
-## Step 4: Update manifest
+## Step 4: Leave the manifest alone
 
-After reapplying, regenerate the file manifest so future updates correctly detect these as user modifications:
-
-```bash
-# The manifest will be regenerated on next /pan:update
-# For now, just note which files were modified
-```
+Do not edit `pan-file-manifest.json`: it holds the shipped files' hashes, which is how the next update sees the merged files as user modifications. Just note which files were modified.
 
 ## Step 5: Cleanup option
 

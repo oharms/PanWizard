@@ -25,10 +25,10 @@
    "baseline": true
   },
   {
-   "id": "agents/pan-conductor:93e6e401",
+   "id": "agents/pan-conductor:12048e7e",
    "file": "agents/pan-conductor.md",
-   "text": "**Executor sub-agents (up to 6):** one per `-plan.md` file that's marked `autonomous: true` in frontmatter. Non-autonomous plans need user checkpoints, which you cannot pause for: do not run them, and list them under \"Skipped\" in your summary with the instruction to run them with `/pan:exec-phase <N>` (no `--hierarchical`) — nothing runs them after you return.",
-   "baseline": true
+   "text": "**Executor sub-agents (up to 6 per wave):** one per `-plan.md` file that's marked `autonomous: true` in frontmatter. Non-autonomous plans need user checkpoints, which you cannot pause for: do not run them, and list them under \"Skipped\" in your summary with the instruction to run them with `/pan:exec-phase <N>` (no `--hierarchical`) — nothing runs them after you return.",
+   "baseline": false
   },
   {
    "id": "agents/pan-conductor:7561384c",
@@ -307,10 +307,10 @@
    "baseline": true
   },
   {
-   "id": "agents/pan-document_code:0304d1fb",
+   "id": "agents/pan-document_code:7b3dfc12",
    "file": "agents/pan-document_code.md",
-   "text": "**Do not change modes mid-execution.** A context note is not a reason to stop: keep the documents you have written on disk and carry on. Only if the repo plainly cannot fit your window, say so in `overview.md` and exit cleanly. The orchestrator can re-spawn in sharded mode if needed.",
-   "baseline": true
+   "text": "**Do not change modes mid-execution.** A context note is not a reason to stop: keep the documents you have written on disk and carry on. Only if the repo plainly cannot fit your window, say so in your reply and exit cleanly. The orchestrator can re-spawn in sharded mode if needed.",
+   "baseline": false
   },
   {
    "id": "agents/pan-document_code:0292d3f8",
@@ -847,10 +847,10 @@
    "baseline": true
   },
   {
-   "id": "agents/pan-planner:c4c1d2fc",
+   "id": "agents/pan-planner:25dd7c06",
    "file": "agents/pan-planner.md",
-   "text": "Docker Compose should be proposed in research.md — reference it, don't recreate it",
-   "baseline": true
+   "text": "When research.md proposes a Docker Compose setup, reference it, don't recreate it",
+   "baseline": false
   },
   {
    "id": "agents/pan-planner:3dcbb693",
@@ -1531,10 +1531,10 @@
    "baseline": true
   },
   {
-   "id": "commands/pan/focus-auto:170bc2d2",
+   "id": "commands/pan/focus-auto:8d617823",
    "file": "commands/pan/focus-auto.md",
-   "text": "If `$ARGUMENTS` does NOT contain `--category`, you MUST ask the user before doing anything else.",
-   "baseline": true
+   "text": "If `$ARGUMENTS` contains neither `--category` nor `--status`, `--stop`, `--continue` or `--source backlog`, you MUST ask the user before doing anything else.",
+   "baseline": false
   },
   {
    "id": "commands/pan/focus-auto:dd53f845",
@@ -1711,10 +1711,10 @@
    "baseline": true
   },
   {
-   "id": "commands/pan/focus-design:855d4f3d",
+   "id": "commands/pan/focus-design:95667246",
    "file": "commands/pan/focus-design.md",
-   "text": "When `/pan:focus-design` is invoked, execute all phases for the selected mode automatically. Do not stop to ask questions between phases or skip phases beyond what the mode specifies. Complete the full investigation and produce all output artifacts. The only permitted pause is the Strategy Gate in Phase 3 (if the user passed `--gate`).",
-   "baseline": true
+   "text": "When `/pan:focus-design` is invoked, execute all phases for the selected mode automatically. Do not stop to ask questions between phases or skip phases beyond what the mode specifies. Complete the full investigation and produce all output artifacts. The only permitted pauses are the Phase 1.5 questions (`--full`), the Strategy Gate in Phase 3 (if the user passed `--gate`) and the hand-off question in 10.4.",
+   "baseline": false
   },
   {
    "id": "commands/pan/focus-design:ae987a6a",
@@ -1855,10 +1855,10 @@
    "baseline": true
   },
   {
-   "id": "commands/pan/links:6bce919f",
+   "id": "commands/pan/links:f7b417d5",
    "file": "commands/pan/links.md",
-   "text": "`--strict` — fail (exit 1) on warnings, not only errors. Default is advisory: warnings do not flip status.",
-   "baseline": true
+   "text": "`--strict` — fail (exit 1) on warnings (all but the informational B-002), not only errors. Default is advisory: warnings do not flip status.",
+   "baseline": false
   },
   {
    "id": "commands/pan/local:ba1793b0",
@@ -1909,9 +1909,9 @@
    "baseline": true
   },
   {
-   "id": "commands/pan/new-project:f6478262",
+   "id": "commands/pan/new-project:0404cec2",
    "file": "commands/pan/new-project.md",
-   "text": "`--research` — Research is off by default. With this flag the workflow lists at most 5 open questions that block building and one researcher answers them, each with a source or a recorded assumption; findings settle decisions and never add v1 scope. A precise brief skips research anyway.",
+   "text": "`--research` — Research is off by default. With this flag the workflow lists at most 5 open questions that block building and one researcher answers them, each with a source or a recorded assumption; findings settle decisions and never add v1 scope. It runs for a precise brief too, when a question blocks building.",
    "baseline": false
   },
   {
@@ -1924,6 +1924,12 @@
    "id": "commands/pan/patches:067e0979",
    "file": "commands/pan/patches.md",
    "text": "**If `backup-meta.json` has `stale: true`:** the backup was made by an earlier update, not the last one, and its copies are of v{from_version}. Say so above the table. Do not merge any file wholesale: for each one, show the user the diff between the backup and the installed file and ask whether to apply their change, since the rest of the backup's difference is PAN's own code from that old version.",
+   "baseline": false
+  },
+  {
+   "id": "commands/pan/patches:1e35644c",
+   "file": "commands/pan/patches.md",
+   "text": "Do not edit `pan-file-manifest.json`: it holds the shipped files' hashes, which is how the next update sees the merged files as user modifications. Just note which files were modified.",
    "baseline": false
   },
   {
@@ -2437,9 +2443,9 @@
    "baseline": true
   },
   {
-   "id": "pan-wizard-core/workflows/focus-exec:e1bfed0a",
+   "id": "pan-wizard-core/workflows/focus-exec:e464be17",
    "file": "pan-wizard-core/workflows/focus-exec.md",
-   "text": "When the batch-end suite fails, find the item that broke it before Rule 6 reverts anything: run the failing tests against each item's change in turn (the items' commits make this a `git stash`/checkout away), then fix or revert that item alone. Do not run the suite again when no file has changed since its last run, and keep its output short (the summary reporter, or the last lines).",
+   "text": "When the batch-end suite fails, find the item that broke it before Rule 6 reverts anything: run the failing tests against each item's change in turn (nothing is committed before Stage 6, so take the other items' edits out while you test one), then fix or revert that item alone. Do not run the suite again when no file has changed since its last run, and keep its output short (the summary reporter, or the last lines).",
    "baseline": false
   },
   {
@@ -3301,10 +3307,10 @@
    "baseline": false
   },
   {
-   "id": "pan-wizard-core/references/model-profiles:c74d7ea5",
+   "id": "pan-wizard-core/references/model-profiles:600464ef",
    "file": "pan-wizard-core/references/model-profiles.md",
-   "text": "**Opus pin (the durable fix).** PAN's security-review agents carry `model: opus` in their frontmatter — `grep -l '^model: opus' agents/*.md` lists the current set — so on **Claude Code** they run on the default Opus model regardless of your session model and never reach Fable's classifier. The `focus-auto` security category routes its vulnerability *assessment* through the Opus-pinned `pan-hardener` for the same reason. This pin is **Claude-Code-only** — it is stripped from the Gemini/OpenCode/Codex/Copilot outputs by the installer, so on the other runtimes run security campaigns on a non-Fable model.",
-   "baseline": true
+   "text": "**Opus pin (the durable fix).** PAN's security-review agents carry `model: opus` in their frontmatter — `grep -l '^model: opus' agents/*.md` lists the current set — so on **Claude Code** they run on the default Opus model regardless of your session model and never reach Fable's classifier. The `focus-auto` security category routes its vulnerability *assessment* through the Opus-pinned `pan-hardener` for the same reason. This pin is **Claude-Code-only** — it is stripped from the Gemini/OpenCode/Codex/Copilot/Pi outputs by the installer, so on the other runtimes run security campaigns on a non-Fable model.",
+   "baseline": false
   },
   {
    "id": "pan-wizard-core/references/model-profiles:ea404d17",

@@ -3146,8 +3146,10 @@ function install(isGlobal, runtime = 'claude') {
     // project is trusted; codexTrustNotice() already covers that.
     try {
       const hooksJsonPath = path.join(targetDir, 'hooks.json');
-      let existing = null;
-      try { existing = JSON.parse(fs.readFileSync(hooksJsonPath, 'utf8')); } catch { /* absent or invalid — start fresh */ }
+      const existing = readSettings(hooksJsonPath);
+      if (settingsUnusable(existing, hooksJsonPath, 'hook registration')) {
+        return { settingsPath: null, settings: {}, statuslineCommand: null, runtime };
+      }
       const merged = lib.mergeCodexHooksConfig(existing, {
         updateCheckCommand, contextMonitorCommand, costLoggerCommand, traceLoggerCommand, stopGuardCommand, stateReinjectCommand, guardCommand,
       });
@@ -3354,6 +3356,12 @@ function finishInstall(settingsPath, settings, statuslineCommand, shouldInstallS
     console.log(`  ${green}✓${reset} Removed the statusline block from Gemini settings (Gemini CLI has no statusline command)`);
   }
 
+  // PAN's own statusline from an older install gets the command that runs from any
+  // folder; a reinstall without a prompt keeps the block and would keep the old path.
+  if (settings.statusLine && statuslineCommand && lib.refreshLocalHookCommand(settings.statusLine, statuslineCommand)) {
+    console.log(`  ${green}✓${reset} Updated the statusline: it now runs from any folder of the project`);
+  }
+
   if (shouldInstallStatusline && !isOpencode && !isCodex && runtime !== 'gemini') {
     // Preserve a user's EXISTING custom statusline in THIS runtime's settings.
     // finishInstall runs per runtime, so this is the per-runtime check the old
@@ -3491,6 +3499,12 @@ function handleStatusline(settings, isInteractive, callback) {
 
   if (forceStatusline) {
     callback(true);
+    return;
+  }
+
+  // PAN's own statusline is nothing to ask or warn about: finishInstall() updates it.
+  if (/\bhooks[\\/]pan-statusline\.js/.test(settings.statusLine.command || '')) {
+    callback(false);
     return;
   }
 

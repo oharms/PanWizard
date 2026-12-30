@@ -1296,6 +1296,7 @@ async function main() {
         commands.cmdLearningsList(cwd, raw);
       } else if (subcommand === 'prune') {
         const daysRaw = getArgValue(args, '--days');
+        if (daysRaw !== null && !/^\d+$/.test(daysRaw)) error('learnings prune --days needs a whole number of days');
         commands.cmdLearningsPrune(cwd, {
           days: daysRaw !== null ? parseInt(daysRaw, 10) : null,
           id: getArgValue(args, '--id'),

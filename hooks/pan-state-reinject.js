@@ -81,6 +81,24 @@ function planningDirName() {
   return '.planning';
 }
 
+/**
+ * The project folder a session is in: the nearest folder up from `cwd` that holds the planning
+ * tree, no further than the repository root, and never the home folder or one that every user
+ * of the computer can write to (`/tmp`): what is in there may not be this project's.
+ * A host sends the folder the session is in at that moment, so after a `cd` the tree is above
+ * it. `cwd` when there is none.
+ */
+function projectRoot(cwd) {
+  const home = require('os').homedir();
+  for (let d = path.resolve(cwd), below = ''; d !== below; below = d, d = path.dirname(d)) {
+    if (!path.relative(home, d)) break;
+    if (below && process.platform !== 'win32' && (fs.statSync(d, { throwIfNoEntry: false })?.mode & 0o002)) break;
+    if (fs.existsSync(path.join(d, planningDirName()))) return d;
+    if (fs.existsSync(path.join(d, '.git'))) break;
+  }
+  return cwd;
+}
+
 /** Absolute path inside the active planning tree. */
 function planningPath(cwd, ...segments) {
   return path.join(cwd, ...planningDirName().split('/'), ...segments);
@@ -383,7 +401,7 @@ function main() {
       // SessionStart for subagents too and names them with `agent_id` (2.1.323), while
       // `transcript_path` is still the main session's.
       if (isSubagent(payload)) { process.exit(0); return; }
-      const projectDir = typeof payload.cwd === 'string' && payload.cwd ? payload.cwd : process.cwd();
+      const projectDir = projectRoot(typeof payload.cwd === 'string' && payload.cwd ? payload.cwd : process.cwd());
 
       if (mode === 'session-start') {
         if (payload.source !== 'compact') { process.exit(0); return; }

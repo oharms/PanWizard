@@ -178,7 +178,7 @@ Based on project state, determine the most logical next action:
 → Option: Close it as failed (`pan-tools focus close --dir <dir> --status failed`), so the next `focus open` is not refused
 
 **If phase in progress, all plans complete:**
-→ Primary: Transition to next phase
+→ Primary: the router's `command` (verify the phase, or complete it once verified), then transition to the next phase
 → Option: Review completed work
 
 **If phase ready to plan:**

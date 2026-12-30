@@ -110,8 +110,12 @@ files:
 <step name="update_state">
 If `.planning/state.md` exists:
 
-1. Use `todo_count` from init context (or re-run `init todos` if count changed)
-2. Update "### Pending Todos" under "## Accumulated Context"
+1. Re-run `init todos` for the updated `todo_count`
+2. Set the "### Pending Todos" section through the engine:
+
+```bash
+node ~/.claude/pan-wizard-core/bin/pan-tools.cjs state section "Pending Todos" --set "{count} pending — /pan:todo-check to review"
+```
 </step>
 
 <step name="git_commit">

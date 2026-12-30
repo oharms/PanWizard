@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.53.2] - 2026-12-30
+
+PAN's hooks do their work in a subfolder too. 3.53.1 only stopped the error.
+
+**Run `/pan:update` in each project**, also in one already on 3.53.1.
+
+### Fixed
+
+- **An update also repoints PAN's statusline**, so it runs from any folder of the project like the hooks do since 3.53.1. A statusline of your own is kept.
+- **PAN's hooks work in a subfolder of the project, not only start there.** In 3.53.1 the hooks ran without an error after a `cd`, but looked for `.planning/` in the session's folder, found none and did nothing: no guard, no stop guard, no re-injected state, no cost or trace rows. They now look up to the repository root.
+- **An empty field in `state.md` no longer costs the next line.** `state update` and `state patch` on a field with no value, and the phase and milestone transitions, wrote over the line below it; `state get` returned that line as the value.
+- **`verify red` checks the tests `/pan:phase-tests` commits.** It read only plan commits, so a test that proves nothing went unreported there.
+- **Recording a UAT result keeps a diagnosed gap's `artifacts` and `missing` lists.** They were cut to their first line.
+- **The hooks do not take the planning folder of your home folder, of one above it, or of a folder every user can write to (`/tmp`) for the project's.** The cost ledger no longer records the next line as the phase name when `current_phase` is empty, and the statusline reads the project's settings from a subfolder.
+- **`learnings prune --days` refuses a value that is not a whole number.** `--days abc` deleted every dated learning.
+- **A Codex install leaves a `.codex/hooks.json` it cannot parse alone** and says so. It used to overwrite the file, and your own hooks with it.
+- **A reinstall no longer warns that it skips the statusline** when the statusline is PAN's own.
+- **Installing several runtimes with `--unified-skills` no longer reports a file you never edited as modified.** The shared `/pan:patches` skill named the backup folder of whichever runtime was installed last; it now looks for the backup.
+- **The context warning no longer comes too early when `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` is set.** Claude Code then compacts against the full 1M window of a native 1M model; PAN still measured against 400K.
+- `/pan:hud` shows the conductor's abort file, `/pan:distill` leaves a shared `.agents/` install out of its scan, and the statusline's local-model badge reads the project's setting from a subfolder.
+- The documents, commands, agents and workflows were audited against the code and each other, three times. Where a command contradicted its workflow, both now say what happens.
+- `npm run ci:local`: the coverage gate honours `PAN_TEST_CONCURRENCY` like the other suite runs.
+
 ## [3.53.1] - 2026-12-29
 
 PAN's hooks work after a build changes folder.

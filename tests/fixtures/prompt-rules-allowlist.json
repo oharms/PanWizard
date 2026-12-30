@@ -52,7 +52,7 @@
     "reason": "Research opt-in and question-driven (2026-10-25): researcher contract text pinned by tests/research-questions.test.cjs; the bound is enforced in code by `pan-tools research check` (at most five questions, every question a sourced answer or an unknown with an assumption, at most five products), exercised in tests/research-questions.test.cjs. No harness scenario spawns a researcher yet (research is off by default and a live run spends model time); a scenario that runs `--research` claims this rule."
   },
   {
-    "id": "commands/pan/new-project:f6478262",
+    "id": "commands/pan/new-project:0404cec2",
     "reason": "Research opt-in and question-driven (2026-10-25): workflow text pinned by tests/research-questions.test.cjs; the bound is enforced in code by `pan-tools research check` (at most five questions, every question a sourced answer or an unknown with an assumption, at most five products), exercised in tests/research-questions.test.cjs; workflow.research defaults to false in config.cjs and core.cjs. No harness scenario runs research yet (it is off by default and a live run spends model time); a scenario that runs `--research` claims this rule."
   },
   {
@@ -352,7 +352,7 @@
     "reason": "ADR-0053: found by the provenance proof run (2026-11-13), where an executor on the mid tier skipped the local-offload check and the wire log showed no request to the local model. The orchestrator now passes delegate status into the executor prompt and reads the summary's Local offload line afterwards. No tier-0 harness scenario spawns an executor; the live proof harness (pantesting/proof) checks the hand-off from a recording proxy's wire log."
   },
   {
-    "id": "pan-wizard-core/workflows/focus-exec:e1bfed0a",
+    "id": "pan-wizard-core/workflows/focus-exec:e464be17",
     "reason": "Test cadence (docs/specs/test_cadence_featureai.md, C2/C3): in /pan:focus-auto a batch-end suite failure is traced to its item before Rule 6 reverts. Text pinned by tests/test-cadence.test.cjs. The behaviour is the subject of C6, the paid tier-2 A/B that runs one fixture phase under each cadence; that scenario will claim this rule in its covers, and the default stays `task` until it has run."
   },
   {
@@ -378,5 +378,37 @@
   {
     "id": "agents/pan-conductor:27915bbf",
     "reason": "Baseline rule c8c150ee with Pi added to its list of runtimes (ADR-0055, 2026-12-28); the rule itself did not change."
+  },
+  {
+    "id": "agents/pan-conductor:12048e7e",
+    "reason": "Reworded in the 2026-12-30 document audit; the rule itself is unchanged and was in the baseline. Now says the limit of six counts per wave, as the same file's decision flow does."
+  },
+  {
+    "id": "agents/pan-document_code:7b3dfc12",
+    "reason": "Reworded in the 2026-12-30 document audit; the rule itself is unchanged and was in the baseline. An oversized repository is now reported in the reply, because the orchestrator writes overview.md."
+  },
+  {
+    "id": "agents/pan-planner:25dd7c06",
+    "reason": "Reworded in the 2026-12-30 document audit; the rule itself is unchanged and was in the baseline. Docker Compose applies only when research.md proposes it."
+  },
+  {
+    "id": "commands/pan/focus-auto:8d617823",
+    "reason": "Reworded in the 2026-12-30 document audit; the rule itself is unchanged and was in the baseline. The category question is not asked for --status, --stop, --continue or --source backlog, where it has no use."
+  },
+  {
+    "id": "commands/pan/focus-design:95667246",
+    "reason": "Reworded in the 2026-12-30 document audit; the rule itself is unchanged and was in the baseline. Names the two pauses the later phases already contain."
+  },
+  {
+    "id": "commands/pan/links:f7b417d5",
+    "reason": "Reworded in the 2026-12-30 document audit; the rule itself is unchanged and was in the baseline. Names the informational B-002 exemption, which links.cjs enforces."
+  },
+  {
+    "id": "commands/pan/patches:1e35644c",
+    "reason": "Reworded in the 2026-12-30 document audit; the rule itself is unchanged and was in the baseline. Replaces a step that said to regenerate the manifest and then not to."
+  },
+  {
+    "id": "pan-wizard-core/references/model-profiles:600464ef",
+    "reason": "Reworded in the 2026-12-30 document audit; the rule itself is unchanged and was in the baseline. Adds Pi to the runtimes that drop the pin (convertClaudeToPiAgent)."
   }
 ]

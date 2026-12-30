@@ -729,6 +729,12 @@ function convertClaudeCommandToUnifiedSkill(content, skillName, opts = {}) {
 //   attribution       processAttribution() setting: null remove, undefined keep,
 //                     string replace
 
+const SHARED_PATCHES_DIR = [
+  '# Each runtime keeps its own backup: the newest one in this project, else in the home folder.',
+  '# Repeat these steps for every other pan-local-patches folder the two `ls` commands list.',
+  'PATCHES_DIR=$({ ls -dt .*/pan-local-patches; ls -dt ~/.*/pan-local-patches ~/.pi/agent/pan-local-patches ~/.config/opencode/pan-local-patches; } 2>/dev/null | head -1)',
+].join('\n');
+
 /**
  * Rewrite a PAN command document's paths for a unified-skills consumer. Does
  * NOT convert it to SKILL.md form — call convertClaudeCommandToUnifiedSkill()
@@ -744,6 +750,10 @@ function rewriteUnifiedSkillCommandContent(content, { corePrefix, pathPrefix, pr
   content = content.replace(/\.\/\.claude\/pan-wizard-core\//g, `${corePrefix}pan-wizard-core/`);
   content = content.replace(/~\/\.claude\/agents\//g, `${corePrefix}pan-wizard-core/agents/`);
   content = content.replace(/\.\/\.claude\/agents\//g, `${corePrefix}pan-wizard-core/agents/`);
+  // /pan:patches names the installing runtime's own backup folder; this skill is every
+  // runtime's, so it looks for the backup. Naming one made the shared file differ per
+  // runtime, and the next install report the others' copy as edited by the user.
+  content = content.replace(/^# This install's own dir.*\nPATCHES_DIR=~\/\.claude\/pan-local-patches$/m, () => SHARED_PATCHES_DIR);
   content = content.replace(/~\/\.claude\//g, pathPrefix);
   content = content.replace(/\.\/\.claude\//g, projectDirPrefix);
   // Not every runtime puts a `pan-tools` bin on PATH — invoke via node.

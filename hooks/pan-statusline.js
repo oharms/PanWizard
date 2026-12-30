@@ -136,7 +136,8 @@ function buildStatuslineOutput(data, deps) {
       // Claude Code's settings files: local, project, user.
       const claudeDir = ['.', 'claude'].join('');
       const userDir = (d.configDir !== undefined ? d.configDir : (!d.homeDir && env.CLAUDE_CONFIG_DIR)) || pathMod.join(homeDir, claudeDir);
-      for (const f of [pathMod.join(dir, claudeDir, 'settings.local.json'), pathMod.join(dir, claudeDir, 'settings.json'), pathMod.join(userDir, 'settings.json')]) {
+      const root = data.workspace?.project_dir || dir;
+      for (const f of [pathMod.join(root, claudeDir, 'settings.local.json'), pathMod.join(root, claudeDir, 'settings.json'), pathMod.join(userDir, 'settings.json')]) {
         try { compactSettings.push(JSON.parse(fsMod.readFileSync(f, 'utf8'))); } catch { /* absent or unreadable */ }
       }
     }
@@ -270,7 +271,7 @@ function buildStatuslineOutput(data, deps) {
   let localBadge = '';
   const readObj = (p) => { try { const v = JSON.parse(fsMod.readFileSync(p, 'utf8')); return v && typeof v === 'object' ? v : null; } catch { return null; } };
   const machineLocal = readObj(pathMod.join(homeDir, '.pan-wizard', 'local-executor.json')) || {};
-  const projectLocal = (readObj(pathMod.join(dir, '.planning', 'config.json')) || {}).local_executor || {};
+  const projectLocal = (readObj(pathMod.join(data.workspace?.project_dir || dir, '.planning', 'config.json')) || {}).local_executor || {};
   const local = { ...machineLocal, ...projectLocal };
   if (local.enabled === true && typeof local.model === 'string' && local.model.trim()) {
     const name = local.model.trim();

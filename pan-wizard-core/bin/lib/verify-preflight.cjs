@@ -90,7 +90,7 @@ function cmdPreflight(cwd, target, raw) {
 
   // Check 7: target-specific checks
   if (target && stateContent) {
-    const currentPhaseMatch = stateContent.match(/\*\*Current Phase:\*\*\s*(\S+)/);
+    const currentPhaseMatch = stateContent.match(/\*\*Current Phase:\*\*[ \t]*(\S+)/);
     const currentPhase = currentPhaseMatch ? currentPhaseMatch[1] : null;
     if (target === 'batch') {
       // Check that a batch file exists, and name the one `focus exec` would run (the

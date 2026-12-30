@@ -18,13 +18,15 @@ allowed-tools:
 Execute small, ad-hoc tasks with PAN guarantees (atomic commits, state.md tracking).
 
 Quick mode is the same system with a shorter path:
-- Spawns pan-planner (quick mode) + pan-executor(s)
+- Spawns pan-planner (quick mode) + pan-executor(s); without `--full`, the engine writes the plan and no planner runs when the description already says precisely what to build
 - Quick tasks live in `.planning/quick/` separate from planned phases
 - Updates state.md "Quick Tasks Completed" table (NOT roadmap.md)
 
 **Default:** Skips research, plan-checker, verifier. Use when you know exactly what to do.
 
 **`--full` flag:** Enables plan-checking (max 2 iterations) and post-execution verification. Use when you want quality guarantees without full milestone ceremony.
+
+**`--quality` flag:** The full ceremony for this run: the planner runs even for a precise description.
 </objective>
 
 <execution_context>

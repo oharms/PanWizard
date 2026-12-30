@@ -1,7 +1,7 @@
 <purpose>
 Verify phase goal achievement through goal-backward analysis. Check that the codebase delivers what the phase promised, not just that tasks completed.
 
-Executed by a verification subagent spawned from exec-phase.md.
+Executed by a verification subagent spawned from exec-phase.md, or directly by `/pan:verify-phase`.
 </purpose>
 
 <core_principle>

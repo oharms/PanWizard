@@ -161,7 +161,7 @@ Assumptions validated.
 - {each correction, in the user's words; "None: the user confirmed the assumptions" when there were none}
 ```
 
-`init phase-op` reports it as `assumptions_path`; discuss-phase and plan-phase read it. Commit it with the phase's docs when `commit_docs` is on.
+`phase_dir` comes from `init phase-op` (when it is null, create the directory with `scaffold phase-dir`, as discuss-phase does), which then reports the file as `assumptions_path`; discuss-phase and plan-phase read it. Commit it with the phase's docs when `commit_docs` is on.
 
 Continue to offer_next.
 </step>

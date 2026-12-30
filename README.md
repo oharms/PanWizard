@@ -50,7 +50,7 @@ npx pan-wizard@latest     # choose your runtime; installs into this project
 ```
 
 - **Existing codebase?** Run `/pan:map-codebase` first, and planning will follow your stack and conventions.
-- **Just a fix?** `/pan:quick "add a dark-mode toggle"` keeps the agents and atomic commits and skips the ceremony.
+- **Just a fix?** `/pan:quick "add a dark-mode toggle"` keeps the agents and atomic commits and skips the ceremony, once the project has a roadmap (`/pan:new-project` writes it).
 - **Walking away?** `/pan:autodev` runs the roadmap unattended and stops on a failed gate, a budget, or anything that needs you.
 
 Codex uses `$pan-…`, OpenCode, Copilot CLI and Pi use `/pan-…`. The [install guide](docs/INSTALL.md) covers flags, CI installs, permissions and uninstalling.
@@ -70,7 +70,7 @@ Run `/pan:local` once and PAN hands the typing to a model on your own hardware: 
 
 - **Confined, not trusted.** The local model gets five tools and no shell. It writes only the files named for its task and runs only that task's test command; `.git`, secrets and PAN's own files are out of reach, and an endpoint off your machine is refused unless you allow it.
 - **Kept where it matters.** Authentication, payments, cryptography, secrets and security fixes are never handed off.
-- **Measured, not claimed.** Every run is recorded in `.planning/delegations/`, and each commit says how many of its lines came verbatim from the local model: `PAN-Delegated: qwen-coder (31/31 added lines from the local model)`.
+- **Measured, not claimed.** Every run is recorded in `.planning/delegations/`, and each commit says how many of its lines came verbatim from the local model: `PAN-Delegated: qwen-coder (31/31 added lines from the local model; run <id>)`.
 - **Falls back on its own.** Server down, a failing model, or too many failed rounds: Claude finishes the task and says so.
 
 Before release it was run end to end on real projects (JavaScript and Python, single tasks, planned multi-task work, a full phase, edits to existing files, security work, a down and a failing server, and a hostile fake model). A recording proxy that PAN did not know about kept every byte the local model sent, and each commit's label was recounted from it independently: they matched in every scenario. Off by default; nothing changes until you turn it on. [How it works](docs/USER-GUIDE.md#local-executor-offload) · [Design decision](docs/decisions/ADR-0053-local-executor-offload.md)

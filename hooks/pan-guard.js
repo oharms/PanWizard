@@ -112,6 +112,24 @@ function planningDirName() {
   return '.planning';
 }
 
+/**
+ * The project folder a session is in: the nearest folder up from `cwd` that holds the planning
+ * tree, no further than the repository root, and never the home folder or one that every user
+ * of the computer can write to (`/tmp`): what is in there may not be this project's.
+ * A host sends the folder the session is in at that moment, so after a `cd` the tree is above
+ * it. `cwd` when there is none.
+ */
+function projectRoot(cwd) {
+  const home = require('os').homedir();
+  for (let d = path.resolve(cwd), below = ''; d !== below; below = d, d = path.dirname(d)) {
+    if (!path.relative(home, d)) break;
+    if (below && process.platform !== 'win32' && (fs.statSync(d, { throwIfNoEntry: false })?.mode & 0o002)) break;
+    if (fs.existsSync(path.join(d, planningDirName()))) return d;
+    if (fs.existsSync(path.join(d, '.git'))) break;
+  }
+  return cwd;
+}
+
 function readJson(p) {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return null; }
 }
@@ -531,7 +549,10 @@ function main() {
   try { raw = fs.readFileSync(0, 'utf8'); } catch { return; }
   let payload;
   try { payload = JSON.parse(raw); } catch { return; } // fail open
-  const projectDir = (payload && (payload.cwd || payload.workspace || payload.project_dir)) || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  if (!payload || typeof payload !== 'object') return;
+  const sent = [payload.cwd, payload.workspace, payload.project_dir].find((d) => typeof d === 'string' && d);
+  const cwd = sent || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  const projectDir = projectRoot(cwd);
   if (deferToClaudeRegistration(projectDir)) return; // the Claude registration covers this call under Copilot
   // The payload names the host better than the registration does: Copilot sends its own
   // camelCase payload (toolName, toolArgs) even to a hook registered in .claude/settings.json,
@@ -545,7 +566,12 @@ function main() {
   const mode = MODES.includes(cfg.hooks && cfg.hooks.guard) ? cfg.hooks.guard : 'report';
   if (mode === 'off') return;
   let hits = [];
-  try { hits = evaluate(normalise(payload), projectDir, planningRel, cfg); } catch { return; } // fail open
+  try {
+    const call = normalise(payload);
+    // A relative path is relative to the session's folder, not to the project's.
+    call.writes = call.writes.map((w) => (w.unresolved ? w : { ...w, path: path.resolve(cwd, w.path) }));
+    hits = evaluate(call, projectDir, planningRel, cfg);
+  } catch { return; } // fail open
   if (!hits.length) return;
   const deny = decide(hits, mode);
   try {

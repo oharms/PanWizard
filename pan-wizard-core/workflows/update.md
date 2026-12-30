@@ -150,7 +150,7 @@ Your custom files in other locations are preserved:
 - Custom commands not in `commands/pan/` ✓
 - Custom agents not prefixed with `pan-` ✓
 - Custom hooks ✓
-- Your CLAUDE.md files ✓
+- Your CLAUDE.md and AGENTS.md files, outside PAN's marked section ✓
 
 If you've modified any PAN files directly, they'll be automatically backed up to `pan-local-patches/` and can be reapplied with `/pan:patches` after the update.
 ```

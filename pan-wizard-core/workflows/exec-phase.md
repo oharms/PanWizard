@@ -416,7 +416,7 @@ Rewrite or drop each test it reports as `not_red`; `not_checked` names a runner 
 TEST_AFTER=$(npm test 2>&1 | grep -E "^(ℹ|#) tests" | awk '{print $NF}')
 ```
 
-4. Report:
+5. Report:
 ```
 ## Test Generation
 - Baseline: ${TEST_BASELINE} tests
@@ -695,7 +695,7 @@ All automated checks passed. {N} items need human testing:
 <sub>`/clear` first → fresh context window</sub>
 
 Also: `cat {phase_dir}/{phase_num}-verification.md` — full report
-Also: `/pan:verify-phase {X}` — manual testing first
+Also: `/pan:verify-phase {X} --uat` — manual testing first
 ```
 
 Gap closure cycle: `/pan:plan-phase {X} --gaps` reads verification.md → creates gap plans with `gap_closure: true` → user runs `/pan:exec-phase {X} --gaps-only` → verifier re-runs.
@@ -856,7 +856,7 @@ Orchestrator: ~10-15% context. Subagents: a fresh window each. No polling (Task 
 </failure_handling>
 
 <resumption>
-Re-run `/pan:exec-phase {phase}` → discover_plans finds completed SUMMARYs → skips them → resumes from first incomplete plan → continues wave execution.
+Re-run `/pan:exec-phase {phase}` → discover_and_group_plans finds completed SUMMARYs → skips them → resumes from first incomplete plan → continues wave execution.
 
-state.md tracks: last completed plan, current wave, pending checkpoints.
+state.md tracks the current plan; each plan's step journal tracks its finished tasks, and `.planning/pauses/` holds pending checkpoints.
 </resumption>

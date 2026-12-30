@@ -10,6 +10,11 @@ const os = require('os');
 const path = require('path');
 const surfaceMod = require('../scripts/test-surface.cjs');
 const gate = require('../scripts/coverage-gate.cjs');
+
+test('the coverage gate honours the cap on test files at once', () => {
+  assert.deepEqual(gate.concurrencyArgs({ PAN_TEST_CONCURRENCY: '4' }), ['--test-concurrency=4']);
+  assert.deepEqual(gate.concurrencyArgs({}), []);
+});
 const lint = require('../scripts/test-quality-lint.cjs');
 
 const { ROOT, SOURCES, extractSurface, surfaceRows, mapSurface, diffSurface, scaffold, parseInstallerFlags, parseCaseArms, hookMatrix } = surfaceMod;

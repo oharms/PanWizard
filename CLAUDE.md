@@ -57,10 +57,10 @@ Then run `npm run test:all 2>&1 | grep -E '^ℹ (tests|suites)'` to refresh the 
 | Workflows (`pan-wizard-core/workflows/*.md`) | 41 |
 | Templates (`pan-wizard-core/templates/**/*.md`) | 37 |
 | References (`pan-wizard-core/references/*.md`) | 17 |
-| Unit test files (`tests/*.test.cjs`) | 288 |
+| Unit test files (`tests/*.test.cjs`) | 290 |
 | Scenario test files (`tests/scenarios/*.test.cjs`) | 37 |
-| Total tests (npm run test:all) | 7294 |
-| Total test suites | 1592 |
+| Total tests (npm run test:all) | 7313 |
+| Total test suites | 1595 |
 | Hooks (`hooks/*.js`) | 8 |
 | Specs (`docs/specs/*.md`) | 69 |
 | ADRs (`docs/decisions/ADR-*.md`) | 55 |
@@ -77,7 +77,7 @@ These are a snapshot of the **current working tree**, not of any released tag �
 - NEVER create `.claude/pan-wizard-core/`, `.claude/pan-file-manifest.json`, or `.claude/package.json` in this repo
 - NEVER copy source files into `.codex/`, `.gemini/`, `.opencode/`, `.pi/`, or `.github/` (Copilot's project dir) within this repo
 - The installer has a hard guard (`PAN_SOURCE_ROOT` check in `bin/install.js` — search for the constant) that refuses to run from the source directory
-- `.gitignore` blocks most self-install artifacts, not all: depending on the runtime, a local install would also write `AGENTS.md`, `.mcp.json`, `.agents/skills/` (and `.agents/pan-wizard-core/` under `--unified-skills`), `.claude/workflows/pan-*.js`, `.github/mcp.json` and `.github/copilot/settings.json` (Copilot's statusline), none of them ignored, and edit the tracked `CLAUDE.md` and `.claude/settings.json` — the installer guard is what keeps them out
+- `.gitignore` blocks most self-install artifacts, not all: depending on the runtime, a local install would also write `AGENTS.md`, `.mcp.json`, `.agents/skills/` (and `.agents/pan-wizard-core/` under `--unified-skills`), `.claude/workflows/pan-*.js`, `.github/mcp.json` and `.github/copilot/settings.json` (Copilot's statusline), none of them ignored, and edit the tracked `CLAUDE.md`, `.gitignore` and `.claude/settings.json` — the installer guard is what keeps them out
 
 ## Testing PAN installations
 
@@ -125,7 +125,7 @@ PAN Wizard installs into 6 AI coding tool runtimes:
 ### Source code (shipped by installer)
 
 - `bin/install.js` — Installer entry point
-- `bin/install-lib.cjs` — Installer functions, free of filesystem writes (`verifyInstall()`/`verifyHookEntrypoints()`/`dirDigest()` only read; the merge and strip helpers `stripPanHookEntries()`, `mergeCodexHooksConfig()`, `removeCodexPanHooks()`, `mergeMcpRegistration()`, `stripMcpRegistration()`, `addOpencodePermissions()` and `stripOpencodePermissions()` edit the object they are given)
+- `bin/install-lib.cjs` — Installer functions, free of filesystem writes (`verifyInstall()`/`verifyHookEntrypoints()`/`dirDigest()` only read; the merge and strip helpers `stripPanHookEntries()`, `mergeCodexHooksConfig()`, `removeCodexPanHooks()`, `mergeMcpRegistration()`, `stripMcpRegistration()`, `addOpencodePermissions()`, `stripOpencodePermissions()`, `refreshLocalHookCommand()`, `mergeGeminiContextFileName()` and `stripGeminiContextFileName()` edit the object they are given)
 - `pan-wizard-core/bin/pan-tools.cjs` — CLI dispatcher
 - `pan-wizard-core/bin/lib/*.cjs` — Core CJS modules
 - `pan-wizard-core/workflows/*.md` — Multi-step workflow definitions
@@ -184,7 +184,7 @@ PAN Wizard installs into 6 AI coding tool runtimes:
 ### Key design patterns
 
 - **CommonJS (.cjs)** for all core modules — required for Claude Code compatibility
-- **Pure functions** in `install-lib.cjs` — no filesystem writes — the read-only helpers (`verifyInstall()`, `verifyHookEntrypoints()`, `dirDigest()`) read the filesystem, and the merge and strip helpers (`stripPanHookEntries()`, `mergeCodexHooksConfig()`, `removeCodexPanHooks()`, `mergeMcpRegistration()`, `stripMcpRegistration()`, `addOpencodePermissions()`, `stripOpencodePermissions()`) edit the object they are given; fully testable
+- **Pure functions** in `install-lib.cjs` — no filesystem writes — the read-only helpers (`verifyInstall()`, `verifyHookEntrypoints()`, `dirDigest()`) read the filesystem, and the merge and strip helpers (`stripPanHookEntries()`, `mergeCodexHooksConfig()`, `removeCodexPanHooks()`, `mergeMcpRegistration()`, `stripMcpRegistration()`, `addOpencodePermissions()`, `stripOpencodePermissions()`, `refreshLocalHookCommand()`, `mergeGeminiContextFileName()` and `stripGeminiContextFileName()`) edit the object they are given; fully testable
 - **Runtime-agnostic** commands and agents — no PAN-specific hardcoding in shipped content
 - **Path normalization** via `toPosix()` — cross-platform path handling
 - **Line endings** — planning files are parsed on LF (`toLf()`) and written back in their own ending (`dominantEol()`, `withEol()`), all in `core.cjs`; `tests/crlf-parity.test.cjs` runs the parsers on LF and CRLF copies

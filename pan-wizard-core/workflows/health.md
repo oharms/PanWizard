@@ -11,11 +11,11 @@ Read all files referenced by the invoking prompt's execution_context before star
 <step name="parse_args">
 **Parse arguments:**
 
-Check which of `--repair`, `--standards`, `--full`, `--drift` and `--links` are present in the command arguments; `validate health` reads all five.
+Check which of `--repair`, `--standards`, `--full`, `--drift` and `--links` are present in the command arguments; `validate health` reads all five. Leave `--repair` out of `HEALTH_FLAGS`: repairs run only after the per-class question in format_output.
 
 ```
 HEALTH_FLAGS=""
-for flag in --repair --standards --full --drift --links; do
+for flag in --standards --full --drift --links; do
   if arguments contain "$flag"; then HEALTH_FLAGS="$HEALTH_FLAGS $flag"; fi
 done
 ```

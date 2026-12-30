@@ -186,14 +186,18 @@ function compactTrigger({ modelWindow, modelId, env = {}, settings = [], used = 
       if (Number.isFinite(v)) { window = clamp(v); break; }
     }
   }
+  const pct = Number(env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE);
+  const pctSet = Number.isInteger(pct) && pct >= 1 && pct <= 100;
   if (window == null) {
     window = Math.min(modelWindow, MAX_COMPACT_WINDOW);
     const pastAutoTrigger = Number.isFinite(used) && used >= AUTO_1M_WINDOW - COMPACT_MARGIN;
-    if (window >= MAX_COMPACT_WINDOW && !pastAutoTrigger) window = AUTO_1M_WINDOW;
+    // The percentage makes the default window 1M, except in a cloud session (env-vars
+    // page, read 2026-12-30).
+    const full = pastAutoTrigger || (pctSet && env.CLAUDE_CODE_REMOTE !== 'true');
+    if (window >= MAX_COMPACT_WINDOW && !full) window = AUTO_1M_WINDOW;
   }
   let trigger = window - COMPACT_MARGIN;
-  const pct = Number(env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE);
-  if (Number.isInteger(pct) && pct >= 1 && pct < 100) trigger = Math.min(trigger, Math.floor(window * pct / 100));
+  if (pctSet) trigger = Math.min(trigger, Math.floor(window * pct / 100));
   return trigger;
 }
 
@@ -409,6 +413,24 @@ function planningDirName() {
 }
 
 /**
+ * The project folder a session is in: the nearest folder up from `cwd` that holds the planning
+ * tree, no further than the repository root, and never the home folder or one that every user
+ * of the computer can write to (`/tmp`): what is in there may not be this project's.
+ * A host sends the folder the session is in at that moment, so after a `cd` the tree is above
+ * it. `cwd` when there is none.
+ */
+function projectRoot(cwd) {
+  const home = require('os').homedir();
+  for (let d = path.resolve(cwd), below = ''; d !== below; below = d, d = path.dirname(d)) {
+    if (!path.relative(home, d)) break;
+    if (below && process.platform !== 'win32' && (fs.statSync(d, { throwIfNoEntry: false })?.mode & 0o002)) break;
+    if (fs.existsSync(path.join(d, planningDirName()))) return d;
+    if (fs.existsSync(path.join(d, '.git'))) break;
+  }
+  return cwd;
+}
+
+/**
  * Which transcript measures this tool call. A call inside a subagent carries
  * `agent_id`; the payload's `transcript_path` is still the main session's, and the
  * subagent's own file is `<dir>/<session>/subagents/agent-<id>.jsonl` (an
@@ -546,7 +568,8 @@ function main() {
   process.stdin.on('end', () => {
     try {
       const data = JSON.parse(input);
-      if (deferToClaudeRegistration(data.cwd || process.cwd())) process.exit(0);
+      const projectDir = projectRoot(data.cwd || process.cwd());
+      if (deferToClaudeRegistration(projectDir)) process.exit(0);
       const sessionId = data.session_id;
 
       if (typeof sessionId !== 'string' || !SAFE_ID.test(sessionId)) {
@@ -556,7 +579,7 @@ function main() {
       const tmpDir = bridgeDir();
       if (!tmpDir) process.exit(0); // insecure/unavailable bridge dir — fail closed (M60)
       const now = Math.floor(Date.now() / 1000);
-      const settings = readClaudeSettings(data.cwd || process.cwd());
+      const settings = readClaudeSettings(projectDir);
       const source = transcriptForPayload(data);
       const subagent = !!(source && source.subagent) || (data.agent_id !== undefined && data.agent_id !== null && data.agent_id !== '');
 
@@ -588,7 +611,7 @@ function main() {
       }
 
       const decision = buildContextWarning(metrics, warnData, now, {
-        hasState: fs.existsSync(path.join(data.cwd || process.cwd(), planningDirName(), 'state.md')),
+        hasState: fs.existsSync(path.join(projectDir, planningDirName(), 'state.md')),
         env: process.env,
         settings: Number.isFinite(Number(metrics.total_input_tokens)) ? settings : [],
       });

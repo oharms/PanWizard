@@ -39,7 +39,7 @@ function fileTimeoutMs(cwd, opts) {
 
 /**
  * The commit the phase started from: the parent of its oldest plan commit.
- * @returns {{base: string, files: Set<string>, commits: number}|{base: null, reason: string}}
+ * @returns {{base: string, files: Set<string>, testFiles: Set<string>, commits: number}|{base: null, reason: string}}
  */
 function phaseBase(cwd, phase) {
   const c = committedFiles(cwd, phase);
@@ -48,7 +48,7 @@ function phaseBase(cwd, phase) {
   const oldest = c.hashes[c.hashes.length - 1];
   const r = execGit(cwd, ['rev-parse', '--verify', '-q', `${oldest}^`]);
   if (r.exitCode !== 0 || !r.stdout) return { base: null, reason: 'the phase starts at the first commit of the repository: there is no base to run against' };
-  return { base: r.stdout.trim(), files: c.files, commits: c.commits };
+  return { base: r.stdout.trim(), files: c.files, testFiles: c.testFiles, commits: c.commits };
 }
 
 /** Remove a directory link (a junction or a symlink) without touching what it points to. */
@@ -105,7 +105,7 @@ function checkRed(cwd, phase, opts = {}) {
   const phaseNumber = info.phase_number || String(phase);
   const b = phaseBase(cwd, phaseNumber);
   if (!b.base) return { phase: phaseNumber, checked: false, ok: true, files: [], reason: b.reason };
-  const tests = [...b.files].filter((f) => isTestFile(f) && fs.existsSync(path.join(cwd, f))).sort();
+  const tests = [...new Set([...b.files, ...b.testFiles])].filter((f) => isTestFile(f) && fs.existsSync(path.join(cwd, f))).sort();
   if (!tests.length) return { phase: phaseNumber, checked: false, ok: true, base: b.base, files: [], reason: 'the phase changed no test file' };
   const timeoutMs = fileTimeoutMs(cwd, opts);
   const files = [];

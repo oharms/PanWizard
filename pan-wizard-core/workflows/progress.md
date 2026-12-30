@@ -17,7 +17,7 @@ INIT=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs init progress)
 
 Extract from init JSON: `project_exists`, `roadmap_exists`, `state_exists`, `phases`, `current_phase`, `next_phase`, `milestone_version`, `completed_count`, `phase_count`, `paused_at`, `state_path`, `roadmap_path`, `project_path`, `config_path`.
 
-If `project_exists` is false (no `.planning/` directory):
+If `project_exists` is false (no `.planning/project.md`):
 
 ```
 No planning structure found.
@@ -140,7 +140,7 @@ When `action` is `answer_pause`, a question asked in an earlier session is still
 
 When `action` is `focus`, focus work comes first: a focus cycle is open or a focus run went stale. `reason` says which (`focus_cycle_in_progress`, `focus_cycle_open`, `focus_run_stale`), `detail` says what to do, `focus` names the run and the cycle, and `command` carries it out. Show it above the phase position, and offer its `command` before any phase route.
 
-Its `action` picks the route below: `execute` → **Route A**, `plan` → **Route B**, `plan_gaps` → **Route E**, `verify` → offer `/pan:verify-phase {phase}`, `complete_phase` → run `command`, then **Route C**, `audit_milestone` → **Route D** (audit before `/pan:milestone-done`), `new_milestone` → **Route F**. The `action` is the router's, and it pairs each plan with its own summary; the plan lists in Step 1 come from `find-phase`. Use them to explain the route, not to pick a different one.
+Its `action` picks the route below: `execute` → **Route A**, `plan` → **Route B**, `plan_gaps` → **Route E**, `verify` → offer `/pan:verify-phase {phase}`, `complete_phase` → run `command`, then Step 3, `audit_milestone` → **Route D** (audit before `/pan:milestone-done`), `new_milestone` → **Route F**. The `action` is the router's, and it pairs each plan with its own summary; the plan lists in Step 1 come from `find-phase`. Use them to explain the route, not to pick a different one.
 
 **Determine next action based on verified counts.**
 
@@ -173,7 +173,8 @@ Track:
 |-----------|---------|--------|
 | `plan_gaps` | a UAT file with status `diagnosed` | **Route E** |
 | `execute` | `incomplete_plans` not empty | **Route A** |
-| `complete_phase` / `verify` | `incomplete_plans` empty and plans > 0 | Step 3 |
+| `verify` | `incomplete_plans` empty, no verification yet | offer `/pan:verify-phase {phase}` |
+| `complete_phase` | `incomplete_plans` empty and verified | run `command`, then Step 3 |
 | `plan` | no plans yet | **Route B** |
 
 ---
@@ -310,7 +311,7 @@ Take the next phase's name and goal from `$ROADMAP` (`roadmap analyze` lists eve
 
 **Also available:**
 - `/pan:plan-phase {Z+1}` — skip discussion, plan directly
-- `/pan:verify-phase {Z}` — user acceptance test before continuing
+- `/pan:verify-phase {Z} --uat` — user acceptance test before continuing
 
 ---
 ```
@@ -328,16 +329,16 @@ All {N} phases finished!
 
 ## ▶ Next Up
 
-**Complete Milestone** — archive and prepare for next
+**Audit, then complete the milestone** — archive and prepare for next
 
-`/pan:milestone-done`
+`/pan:milestone-audit`, then `/pan:milestone-done`
 
 <sub>`/clear` first → fresh context window</sub>
 
 ---
 
 **Also available:**
-- `/pan:verify-phase` — user acceptance test before completing milestone
+- `/pan:verify-phase {phase} --uat` — user acceptance test before completing milestone
 
 ---
 ```

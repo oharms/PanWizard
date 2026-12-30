@@ -24,7 +24,7 @@ Validate the doc-code link graph. Walks `docs/`, `commands/`, `agents/` and `pan
 ```
 
 **Flags:**
-- `--strict` — fail (exit 1) on warnings, not only errors. Default is advisory: warnings do not flip status.
+- `--strict` — fail (exit 1) on warnings (all but the informational B-002), not only errors. Default is advisory: warnings do not flip status.
 - `--doc-root <path>` — override default doc roots. Repeatable.
 - `--source-root <path>` — override default source roots. Repeatable.
 - `--raw` — human-readable output instead of JSON.
@@ -59,7 +59,7 @@ Anchors cluster at the top of a file under a single banner; comment leader must 
 **Exit codes:**
 
 - `0` — pass
-- `1` — fail (errors present, or warnings present under `--strict`)
+- `1` — fail (errors present, or warnings other than B-002 present under `--strict`)
 
 **Output (JSON):**
 

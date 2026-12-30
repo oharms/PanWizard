@@ -111,7 +111,7 @@ Mutating commands report the outcome as a past-tense flag: `{committed}`, `{upda
 | `{advanced: false, reason: "last_plan"}` | `0` | normal end of phase |
 | `{updated: false, reason: "No plans found"}` | `0` | nothing to sync |
 | `{available: false, reason: "BRAVE_API_KEY not set"}` | `0` | capability unconfigured, not broken |
-| `{found: false, phase_number: 12}` | `0` | the answer to the question is "no" |
+| `{found: false, phase_number: "12"}` | `0` | the answer to the question is "no" |
 | `{clean: false, …}` / `{exists: false, …}` | `0` | a description of state |
 
 The failures carry an error-family key and the answers do not — which is *why* the same shape can mean both. This split is a per-command judgement recorded in the source next to each payload, not something you can infer from the shape.
@@ -684,7 +684,7 @@ pan-tools state patch --Status "Ready to execute" --"Current Plan" "3"
 { "updated": ["Status", "Current Plan"], "failed": [] }
 ```
 
-**Note:** Flag names are converted to field names by stripping the leading `--`. Use quotes for multi-word field names.
+**Note:** Flag names are converted to field names by stripping the leading `--`. Use quotes for multi-word field names. A name state.md does not have is listed in `failed` and still exits 0, even when nothing was updated, so check `updated`.
 
 ---
 
@@ -1442,7 +1442,7 @@ pan-tools milestone complete v1.0 --name "Core Platform" --archive-phases
 - `--archive-phases` — Move phase directories to `milestones/vX.Y-phases/`
 - `--no-commit` — Skip the auto-commit and the tag
 
-`name` defaults to the version when `--name` is not given.
+`name` defaults to the version when `--name` is not given. `accomplishments` lists the summaries' `one-liner` front-matter keys and `tasks` counts their `## Task N` headings; the summary templates write neither (their one-liner is a bold line), so summaries written from them give an empty list and `0`.
 
 **JSON output:**
 ```json
@@ -1562,7 +1562,7 @@ pan-tools validate health --links
 | W003 | warning | `config.json` not found | Yes |
 | W004 | warning | `config.json` invalid `model_profile` value | No |
 | W005 | warning | Phase directory naming doesn't match `NN-name` format | No |
-| W006 | warning | Phase in ROADMAP at or behind the current phase, but no directory on disk (a shipped milestone's phase reports as I009) | No |
+| W006 | warning | Phase in ROADMAP at or behind the current phase (any phase, when state.md names no current one), but no directory on disk (a shipped milestone's phase reports as I009) | No |
 | W007 | warning | Phase on disk but not in ROADMAP | No |
 | I001 | info | Plan without SUMMARY (may be in progress) | No |
 | I002 | info | Phase in ROADMAP ahead of the current phase, not planned yet | No |
@@ -1635,7 +1635,7 @@ pan-tools validate deployment [--raw]
 > showed an array with a `runtime` field inside each entry — a shape the code has never
 > emitted. Read it with `result.runtimes.claude`, not `result.runtimes[0]`.
 
-**Status values:** `clean` (all files match), `modified` (hash mismatch, or a settings, hook-path or MCP registration problem, listed in `settings_issues`), `broken` (files missing, or the manifest cannot be read). **Exit code:** `0` whatever the `status` (gate on `status`); `1` only when no PAN install is found here (`{"error": "No PAN installations found in this directory"}`).
+**Status values:** `clean` (all files match), `modified` (hash mismatch, or a settings, hook-path or MCP registration problem, listed in `settings_issues`), `broken` (files missing, or the manifest cannot be read). On Claude an absent `.claude/settings.json` does not change the status: read `settings_ok` and `settings_issues`. **Exit code:** `0` whatever the `status` (gate on `status`); `1` only when no PAN install is found here (`{"error": "No PAN installations found in this directory"}`).
 
 **The `mcp` block** reports the registration for runtimes PAN registers (`claude`, `copilot`, `gemini`, `opencode`, `pi`). It distinguishes five failures that used to be indistinguishable — all previously reported `clean`:
 
@@ -1713,7 +1713,7 @@ pan-tools verify plan-structure .planning/phases/05-setup/05-01-plan.md [--raw]
 
 **Required frontmatter:** `phase`, `plan`, `type`, `wave`, `depends_on`, `files_modified`, `autonomous`, `must_haves`.
 
-**Tasks.** An auto task needs `<name>` and `<action>` (errors) and should have `<verify>`, `<done>` and `<files>` (warnings). A checkpoint is checked against its own shape instead: `checkpoint:human-verify` needs `<what-built>` and `<how-to-verify>`, `checkpoint:decision` needs `<decision>` and `<options>` with at least one `<option id="…">`, and `checkpoint:human-action` needs `<action>`. A decision's optional `auto_select` must name one of its option ids (error), and a decision without it is a warning, because auto mode stops there for a human (market item M22). A fenced code block of more than 20 lines in an auto task's `<action>` is a warning: a plan records decisions, not implementation (M32). A plan with checkpoint tasks must set `autonomous: false` (error). A plan in wave 2 or later with an empty `depends_on` gets a warning, and so does a plan with no `<task>` element. A plan that looks cut off (a `<tasks>`, `<task>`, `<name>`, `<files>`, `<action>`, `<verify>` or `<done>` still open at the end of the file, or a continuation marker such as `[truncated]`) is an error, checked first (M47).
+**Tasks.** An auto task needs `<name>` and `<action>` (errors) and should have `<verify>`, `<done>` and `<files>` (warnings). A checkpoint is checked against its own shape instead: `checkpoint:human-verify` needs `<what-built>` and `<how-to-verify>`, `checkpoint:decision` needs `<decision>` and `<options>` with at least one `<option id="…">`, and `checkpoint:human-action` needs `<action>`. A decision's optional `auto_select` attribute (on the `<task>` tag) must name one of its option ids (error), and a decision without it is a warning, because auto mode stops there for a human (market item M22). A fenced code block of more than 20 lines in an auto task's `<action>` is a warning: a plan records decisions, not implementation (M32). A plan with checkpoint tasks must set `autonomous: false` (error). A plan in wave 2 or later with an empty `depends_on` gets a warning, and so does a plan with no `<task>` element. A plan that looks cut off (a `<tasks>`, `<task>`, `<name>`, `<files>`, `<action>`, `<verify>` or `<done>` still open at the end of the file, or a continuation marker such as `[truncated]`) is an error, checked first (M47).
 
 Each task's `<automated>` command is also checked for syntax, without running it: a `node -e` script is compiled, and the whole command goes through `bash -n` when bash is installed (skipped otherwise). A command that does not parse adds a warning naming the task (`Task '<name>' <automated> its node -e script does not compile: …` or `… its shell syntax does not parse: …`); a `MISSING —` placeholder is not checked.
 
@@ -1749,7 +1749,7 @@ pan-tools verify phase-completeness 5 [--raw]
 
 ### `verify references <file>`
 
-Check that `@`-references and backtick file paths in a document resolve to existing files.
+Check that `@`-references and backtick file paths in a document resolve to existing files. Any backticked text that holds a `/` and ends in an extension is read as one path, so a command such as `` `grep -q add src/a.js` `` is reported missing.
 
 ```bash
 pan-tools verify references .planning/phases/05-setup/05-01-plan.md [--raw]
@@ -1839,7 +1839,7 @@ pan-tools verify key-links .planning/phases/05-setup/05-01-plan.md [--raw]
 }
 ```
 
-**`--raw` output:** `valid` or `invalid`.
+**`--raw` output:** `valid` or `invalid`. A plan with no `must_haves.key_links` returns an `error` but exits 0; a missing plan file exits 1.
 
 A link whose `from` is prose ("the checkout flow"), or whose `to` is prose when it has no `pattern`, is not checked: `verified: null`, `skipped: "prose — not a file"`, counted in `unchecked` and left out of `verified` and `total`. A `from` that is a path and does not exist still fails with `Source file not found`. With a `pattern` and a prose `to`, only the source is searched.
 
@@ -1954,13 +1954,13 @@ pan-tools verify traceability        # {requirements: [{id, status, tests}], pas
 
 ### `uat record <phase> --test N --result pass|issue|skipped [--reported "..."] [--severity S] [--reason "..."]` · `uat status <phase>` (program L8)
 
-`record` sets one test's result in the phase's `{phase}-uat.md` and rebuilds `## Summary` and `## Gaps` (diagnosis fields a gap already carries survive); the session becomes `complete` when no test is pending. `--severity` is `blocker`, `major` (the default for an issue), `minor` or `cosmetic`. `status` prints the counts and the gaps (`--raw`: `N passed, M issues, K pending`). Exit 1 with `uat_not_found`, `invalid_result`, `invalid_severity` or `test_not_found`.
+`record` sets one test's result in the phase's `{phase}-uat.md` and rebuilds `## Summary` and `## Gaps` (diagnosis fields a gap already carries survive); a session at `status: testing` (the walkthrough's; `scaffold uat` writes `pending`, which stays) becomes `complete` when no test is pending. `--severity` is `blocker`, `major` (the default for an issue), `minor` or `cosmetic`. `status` prints the counts and the gaps (`--raw`: `N passed, M issues, K pending`). Exit 1 with `uat_not_found`, `invalid_result`, `invalid_severity` or `test_not_found`.
 
 **Module:** `uat.cjs`
 
 ### `uat evidence <phase>` (R9a)
 
-Validates the phase's browser-evidence record (`{NN}-browser-evidence.json`, written by the `pan-ui-prober` agent, which runs this check itself) and says whether `scaffold uat` would use it: `{file, usable, ignored?, errors?}` (`--raw`: `usable` or the reason). It is ignored when `workflow.browser_evidence` is off (`disabled`), when there is none (`none`), when it cannot be parsed (`unreadable`), when it breaks the schema (`invalid`, with `errors`: `schema_version` 1; `outcome` `verified`, `nothing_to_report` or `could_not_look`; `reason`; `captured_at`; `verified_commit`; each behaviour's `id`, `source`, `action`, `expected`, `class` `machine` or `judgment`, `verdict` `passed`, `failed` or `not_checked`, and `observed` of at most 400 characters; a judgment behaviour cannot be `passed`; `screenshots` only when `workflow.browser_evidence_screenshots` is on), and when its `verified_commit` is not `HEAD` (`stale`). An unknown phase exits 1 with `error: "phase_not_found"`; every other answer exits 0.
+Validates the phase's browser-evidence record (`{NN}-browser-evidence.json`, written by the `pan-ui-prober` agent, which runs this check itself) and says whether `scaffold uat` would use it: `{file, usable, ignored?, errors?}` (`--raw`: `usable` or the reason). It is ignored when there is none (`none`, whatever the setting), when `workflow.browser_evidence` is off (`disabled`), when it cannot be parsed (`unreadable`), when it breaks the schema (`invalid`, with `errors`: `schema_version` 1; `outcome` `verified`, `nothing_to_report` or `could_not_look`; `reason`; `captured_at`; `verified_commit`; and `behaviors`, a list of each behaviour's `id`, `source`, `action`, `expected`, `class` `machine` or `judgment`, `verdict` `passed`, `failed` or `not_checked`, and `observed` of at most 400 characters; a judgment behaviour cannot be `passed`; `screenshots` only when `workflow.browser_evidence_screenshots` is on), and when its `verified_commit` is not `HEAD` (`stale`). An unknown phase exits 1 with `error: "phase_not_found"`; every other answer exits 0.
 
 **Module:** `browser-evidence.cjs`
 
@@ -2068,7 +2068,7 @@ pan-tools verify red 3          # {phase, checked, ok, base, caught, files: [{fi
 pan-tools verify red 3 --raw    # caught | not_caught | not_checked
 ```
 
-The **base** is the parent of the phase's oldest plan commit (subjects like `feat(03-01): …`). For each test file those commits added or changed, it runs that one file twice: in a throwaway git worktree at the base, with the file copied in from HEAD, and at HEAD. The worktree links the project's `node_modules` (untracked, so absent from a checkout) and removes the link before the worktree.
+The **base** is the parent of the phase's oldest plan commit (subjects like `feat(03-01): …`). For each test file those commits, or the phase's `/pan:phase-tests` commits (`test(phase-03): …`), added or changed, it runs that one file twice: in a throwaway git worktree at the base, with the file copied in from HEAD, and at HEAD. The worktree links the project's `node_modules` (untracked, so absent from a checkout) and removes the link before the worktree.
 
 | `verdict` | When |
 |---|---|
@@ -2092,7 +2092,7 @@ It takes the lines the phase's plan commits changed (`git diff` from the phase's
 
 Before any mutant, the unmutated suite runs twice: if it fails, the report aborts (`suite_fails`), and if one run passes and the other fails, it aborts as `flaky`, since no mutant could be read against it. The record holds `phase`, `mode`, `seed`, `checked`, `base`, `head`, `command`, `candidates`, `sampled`, `killed`, `survived`, `score` and `survivors[]` (each `{file, line, op, before, after}`); an aborted or unchecked run carries `aborted` and/or `reason` in place of `sampled`, `killed`, `survived` and `score`. The printed result adds `record`, the path it wrote. The phase may also be given positionally (`verify mutate 3`). An unknown phase exits 1; every report exits 0 except a failed gate (below), which `--raw` marks `(gate failed)`.
 
-`workflow.mutation_gate` in config.json: `report` (the default; a report, never a refusal), `off` (runs nothing), `gate` (V5G, opt-in: the result carries `gate: {floor, failed}`, the command exits 1 when the score is below `workflow.mutation_floor` (0.6), and `verify reconcile` reports a passed verification over a failed gate as a contradiction, so the phase gate refuses). verify-phase runs it with `--max 5` after a passing test gate and lists survivors under **Test strength**.
+`workflow.mutation_gate` in config.json: `report` (the default; a report, never a refusal), `off` (runs nothing), `gate` (V5G, opt-in: the result carries `gate: {floor, failed}`, the command exits 1 when the score is below `workflow.mutation_floor` (0.6), and `verify reconcile` reports a passed verification over a failed gate as a contradiction, so the phase gate refuses). Reconcile reads the mode stored in `{NN}-mutation.json`, not the current setting: after leaving `gate`, run `verify mutate` again to replace a failed record. verify-phase runs it with `--max 5` after a passing test gate and lists survivors under **Test strength**.
 
 ### `test run [--phase N] [--baseline] [--rebaseline] [--command "<cmd>"] [--timeout <ms>] [--fresh]`
 
@@ -2208,7 +2208,7 @@ A phase with a verification file also carries `verification` (its freshness, as 
 
 **Enhanced fields:** `patterns_count` (error patterns from `patterns.md`), `session_count` (session entries from `session-history.md`).
 
-**`--raw` output (table/bar/health):** The rendered string.
+**`--raw` output (table/bar/health):** The rendered string (for `health`, a short text report). Without `--raw`, `table` prints `{rendered}` and `bar` prints `{bar, percent, completed, total}`. An unknown format prints the `json` form.
 
 ---
 
@@ -2652,7 +2652,7 @@ Commands for selecting and filling plan/summary/verification templates. `templat
 
 ### `template select <plan-path>`
 
-Select the optimal SUMMARY template based on a plan's complexity (task count, file count, decisions presence). It reports which of the `minimal`, `standard` or `complex` summary templates fits; no shipped workflow, command or agent calls it (executors write from `templates/summary.md`). An unreadable plan falls back to `standard` with an `error` string (exit `0`).
+Select the optimal SUMMARY template based on a plan's complexity (task count, file count, decisions presence; the file count is the backticked paths holding a `/`, not `files_modified`). It reports which of the `minimal`, `standard` or `complex` summary templates fits; no shipped workflow, command or agent calls it (executors write from `templates/summary.md`). An unreadable plan falls back to `standard` with an `error` string (exit `0`).
 
 ```bash
 pan-tools template select .planning/phases/05-setup/05-01-plan.md [--raw]
@@ -3377,8 +3377,8 @@ pan-tools focus scan [--lean] [--raw]
 
 **Sources scanned:**
 - Phases: one item per roadmap phase that has a directory and is not complete, with the priority and effort of its first plan's frontmatter (P3 and M without one)
-- Pending todos (`.planning/todos/pending/`)
-- Error patterns (`.planning/patterns.md`)
+- Pending todos (`.planning/todos/pending/`), always P5 and S: a `priority` or `effort` in the todo's front matter is not read
+- Error patterns (`.planning/patterns.md`), always P1 and S
 
 **Key output fields:**
 - `items[]` — Sorted work items (priority, then smallest effort first) with `id`, `title`, `source`, `priority`, `effort`, `points`, `status`, `file`, and a `realityScore` on P3–P6 items
@@ -3408,7 +3408,7 @@ pan-tools focus plan [--budget N] [--mode MODE] [--priority P0-P6] [--lean] [--r
 | `features` | 50 pts | P0 first (mandatory), then what that pass left splits 80% features (P3–P5) / 20% stability (P1–P2) |
 | `full` | at least 60 pts | One greedy pass over all priorities in priority order (P0 first, smallest effort first within a priority) |
 
-`--budget` defaults to 50 and is ignored outside 5–100; `bugfix` caps it at 40 and `full` raises it to 60. `--mode` defaults to `balanced`. `--priority P<n>` keeps only items at that priority or higher (P0 is highest). `--lean` drops P3–P6 items with a Reality Score below 1.5. With no work item it prints `{error: "No work items found. …"}` and exits 0, writing nothing.
+`--budget` defaults to 50 and is ignored outside 5–100; `bugfix` caps it at 40 and `full` raises it to 60. `--mode` defaults to `balanced`, and an unknown mode is read as `balanced`. `--priority P<n>` keeps only items at that priority or higher (P0 is highest). `--lean` drops P3–P6 items with a Reality Score below 1.5. With no work item it prints `{error: "No work items found. …"}` and exits 0, writing nothing; when only the filters leave none, it writes an empty batch, which `focus exec` refuses.
 
 **Key output fields:**
 - `mode`, `budget`, `allocated` — Budget allocation
@@ -3543,7 +3543,7 @@ pan-tools focus close --dir <dir|name|number> [--status verified|partial|failed]
 - Derives the status: `failed` when no item is done, a test regressed or fewer tests pass; at most `partial` with no measured count, a run that did not pass, or an item not done; else `verified`. `--status` can only lower it (`derived_status` and `derived_from` show the measured value and why). An exec cycle may leave `--status` out; a docs cycle, which measures nothing, needs it
 - `--files`: commits those paths (deletions included) with `fix(focus-<n>): <done ids>` (`docs(focus-<n>): …` for a docs cycle), through the source commit path, so `commit_docs` does not apply. Nothing is committed when a test regressed or the paths hold no change (`commit_skipped` says which). `--commit <sha>` instead records a commit you made, which must be reachable from HEAD
 - Records `results` (`{id: "done"|"failed"}`) and `result_reasons` in the batch file, keeping its modification time; each item's scan-time `status` is left alone
-- Moves each done todo item to `todos/completed/` (a bare file name only: an id that names a path completes nothing)
+- Moves each done todo item to `todos/completed/` when the cycle has a batch file (a bare file name only: an id that names a path completes nothing)
 - Adds a row to state.md's Quick Tasks Completed table (`focus: <category> — X of Y items`, the commit, the status, the directory) and sets Last Activity. A project with no state.md closes anyway (`state: "state_missing"`); a missing Last Activity field is listed in `state_warnings`
 - Writes `<n>-summary.md` last: status, the claim, commit, items done, failed (with reasons) and not reported, tests before and after, regressions and pre-existing failures. The summary is what closes the cycle, so a close that stops before it can be run again
 - Commits that record under the planning rules (`record_commit`: the hash, or why not, such as `skipped_commit_docs_false`): the cycle directory, state.md, the batch file and both sides of each todo move, so no deletion is left behind
@@ -3762,7 +3762,7 @@ pan-tools preflight [target] [--raw]
 | `config_exists` | `config.json` exists |
 | `batch_exists` / `target_phase` | Target-specific check, only when a target is given and state.md is readable. `batch_exists` names the newest batch, the one `focus exec` runs |
 
-`ready` is true when no check added a blocker; a failed check adds a line to `blockers`, except that `no_blockers` adds one line per open blocker and `config_exists` adds none. `--raw` prints `ready` or `blocked`.
+`ready` is true when no check added a blocker; a failed check adds a line to `blockers`, except that `no_blockers` adds one line per open blocker and `config_exists` adds none. `--raw` prints `ready` or `blocked`. The exit code is 0 either way: read `ready`, not the code.
 
 **JSON output:**
 ```json
@@ -3928,6 +3928,8 @@ pan-tools deps validate [--raw]
 4. Parse requirements.md for requirement IDs such as `AUTH-01` and `REQ-DAT-01.03`
 5. Scan phase summaries for references to those IDs
 6. Unreferenced uncompleted requirements = `orphaned_reqs`
+
+`valid` is `false` when an issue has type `error`, and the exit code is still 0. Each entry of `missing_phases` is `{number, name, source}`.
 
 **JSON output:**
 ```json
@@ -4530,7 +4532,7 @@ Blast-radius analysis for a single phase.
 pan-tools preview phase <N> [--raw]
 ```
 
-Returns `{phase, phase_name, directory, status, plan_count, summary_count, goal, files_mentioned, test_files_mentioned, files_mentioned_count, test_files_count, risk_signals, risk_score, plans: [{file, bytes}], cost_forecast}`. Risk keywords checked: drop / delete / migrate / rename / breaking / auth. Score 1-10. `--raw` prints the same JSON.
+Returns `{phase, phase_name, directory, status, plan_count, summary_count, goal, files_mentioned, test_files_mentioned, files_mentioned_count, test_files_count, risk_signals, risk_score, plans: [{file, bytes}], cost_forecast}`. Each risk signal (drop / delete / migrate / rename / breaking / auth) looks for a group of phrases, not for its own name: `auth`, for example, fires on `authentication`, `credentials`, `password` or `token`. Score 1-10. `--raw` prints the same JSON.
 
 `cost_forecast` (program P6) is `{agent, tier, plans, min_samples, per_plan, phase}`, from the project's cost ledger with this phase's own rows (and suspect or empty rows) left out. `per_plan` is `{status: "ok", n, p10, p50, p90}`, the dollars of a `pan-executor` call at one tier (the tier of the latest executor call); tiers are never pooled. `phase` is `{status: "ok", n_phases, p10, p50, p90}`: it resamples, 2,000 times and seeded, one past phase's other agents (planner, checkers, verifier, reviewer) plus one executor call per plan. Either is `{status: "insufficient", n, needed: 5}` when fewer than five observations back it (`phase` then also carries `n_phases` and a `reason`): no forecast is better than a guess from two runs.
 
@@ -4544,7 +4546,7 @@ Milestone completion ETA with velocity + confidence + bottleneck identification.
 
 ### `review-deep merge <phase> --reviewer-file X --hardener-file Y [--meta-file Z]` (Y-2)
 
-Merge reviewer + hardener + meta-reviewer findings, plus the cross-family review's with `--cross-file W` (the file `/pan:review-deep` writes when `workflow.cross_family_review` names a host), into a consolidated `.planning/reviews/<phase>/deep-review.md`. The highest severity sets the verdict: ok < ok_with_minor (low) < fix_before_merge (medium) < review_required (high) < block (critical). Relative paths resolve against the project root. Returns `{written, file, verdict, coverage, conflicts}`; with no readable input file it prints `{error}` and exits 1.
+Merge reviewer + hardener + meta-reviewer findings, plus the cross-family review's with `--cross-file W` (the file `/pan:review-deep` writes when `workflow.cross_family_review` names a host), into a consolidated `.planning/reviews/<phase>/deep-review.md`. The highest severity sets the verdict: ok < ok_with_minor (low) < fix_before_merge (medium) < review_required (high) < block (critical). Relative paths resolve against the project root. From each file it reads the report's last `pan-verdict` block or, without a valid one, the bullets under a `## Findings` heading; a file with neither counts as no findings, so the verdict can be `ok` with `coverage.total: 0`. Returns `{written, file, verdict, coverage, conflicts}`; with no readable input file it prints `{error}` and exits 1.
 
 **Module:** `review-deep.cjs`
 
@@ -4683,7 +4685,7 @@ Markdown frontmatter + structure linter, vendored from the whooo experiment. Val
 
 **Exit codes — every subcommand.** `0` clean · `1` violations found · `2` (`doc-lint <dir>` only) the schema itself is malformed. The verdict is identical on the `--raw` and JSON paths; gate on the exit code in either format.
 
-> Corrected in this version: the JSON paths used to exit `0` unconditionally, because `output()` exits the process and the `process.exit(<verdict>)` line below each call was unreachable. `doc-lint --format json` therefore never failed, and `doc-lint schema-check` never failed in *either* format. Earlier revisions of this page documented the JSON path as merely "reporting `schema_errors` in the body" — that described the defect, not an intended design. If you pinned a version to that behaviour, the linter was not gating.
+> Corrected in 3.24.0: the JSON paths used to exit `0` unconditionally, because `output()` exits the process and the `process.exit(<verdict>)` line below each call was unreachable. `doc-lint --format json` therefore never failed, and `doc-lint schema-check` never failed in *either* format. Earlier revisions of this page documented the JSON path as merely "reporting `schema_errors` in the body" — that described the defect, not an intended design. If you pinned a version to that behaviour, the linter was not gating.
 
 ### `doc-lint <dir> [--schema <path>] [--format human|json] [--strict] [--exclude <glob>]`
 
@@ -4699,7 +4701,7 @@ Scan `<dir>` for embedded numeric counts that violate the single-source-of-truth
 
 ### `doc-lint flags [--doc-dir <dir>]`
 
-Detect aspirational or stale flags documented for the PAN CLI that never appear as literals in the source (`pan-wizard-core/bin`, `bin`). `--doc-dir <dir>` (repeatable; a path relative to the project root, or an absolute path) replaces the default `docs`, so list `docs` again to keep it; a missing directory is skipped. Only lines that mention `pan-tools` are checked, and findings are reported relative to the project root. Exits 1 when any doc-only flag is found. Reports each doc-only flag with its file and line.
+Detect aspirational or stale flags documented for the PAN CLI that never appear as literals in the source (`pan-wizard-core/bin` and `bin` under the project root, so it is useful only in a PAN source checkout: in an installed project it finds no source and reports every flag). `--doc-dir <dir>` (repeatable; a path relative to the project root, or an absolute path) replaces the default `docs`, so list `docs` again to keep it; a missing directory is skipped. Only lines that mention `pan-tools` are checked, and findings are reported relative to the project root. Exits 1 when any doc-only flag is found. Reports each doc-only flag with its file and line.
 
 ---
 
@@ -4781,7 +4783,7 @@ pan-tools optimize list                             # reports on disk
 pan-tools optimize stats
 ```
 
-`trace init` reuses an open session started within the last hour (`reused: true`) and then ignores `--description`, `--command` and `--phase`; end that session first to record them. The dispatcher parses these flags for `trace`: `--session`, `--all`, `--description`, `--command`, `--phase`, `--agent`, `--type` (`decision`, `error`, `gap`, `correction`, `redundancy`, `memory_hit`, `memory_miss`, `surprise` or `interrupt`; anything else is stored as `unknown`), `--category`, `--impact` (`critical`, `major`, `minor` or `trivial`; anything else is stored as `minor`), `--correction`, `--tokens-wasted` (number), `--context` (JSON; invalid JSON is dropped). `learn` takes `--session` (an id with no trace is refused), or `--sessions <n>` (a whole number; `1` analyses the current session as plain `learn` does, and a larger number writes `pooled-<k>-<newest session>-analysis.json`, `k` being the sessions actually found). With neither `--session` nor `--sessions`, a latest session of fewer than 10 events is pooled with up to 7 recent sessions, and the output carries `pooled_auto` `{reason, latest}`. `apply` takes `--report` (default: the newest report). It writes `note` actions to `optimization/suggestions.md` and `planning_note` actions to `optimization/config-suggestions.md`; on an `-analysis.json` file it derives the notes itself and points them at the project's instructions (CLAUDE.md or AGENTS.md, outside PAN's section), except a judge's repeated failures, which point at its findings in `.planning/findings.jsonl`. An older report's memory actions (`memory`, `memory_append`, `memory_entry`) still write to `.planning/memory/`, a `memory_entry` only if `memory record` accepts it, and the result gives each such write a `warning` that PAN's workflows do not load that folder into agents. `revert` takes an `apply_id` or `--last`.
+`trace init` reuses an open session started within the last hour (`reused: true`) and then ignores `--description`, `--command` and `--phase`; end that session first to record them. The dispatcher parses these flags for `trace`: `--session`, `--all`, `--description`, `--command`, `--phase`, `--agent`, `--type` (`decision`, `error`, `gap`, `correction`, `redundancy`, `memory_hit`, `memory_miss`, `surprise` or `interrupt`; anything else is stored as `unknown`), `--category`, `--impact` (`critical`, `major`, `minor` or `trivial`; anything else is stored as `minor`), `--correction`, `--tokens-wasted` (number), `--context` (JSON; invalid JSON is dropped). `learn` takes `--session` (an id with no trace is refused), or `--sessions <n>` (a whole number; `1` analyses the current session as plain `learn` does, and a larger number writes `pooled-<k>-<newest session>-analysis.json`, `k` being the sessions actually found). With neither `--session` nor `--sessions`, it analyses the open session (none open is an error), and when that has fewer than 10 events it pools the most recent sessions instead (7 at most, when there is more than one), and the output then carries `pooled_auto` `{reason, latest}`. `apply` takes `--report` (default: the newest report). It writes `note` actions to `optimization/suggestions.md` and `planning_note` actions to `optimization/config-suggestions.md`; on an `-analysis.json` file it derives the notes itself and points them at the project's instructions (CLAUDE.md or AGENTS.md, outside PAN's section), except a judge's repeated failures, which point at its findings in `.planning/findings.jsonl`. An older report's memory actions (`memory`, `memory_append`, `memory_entry`) still write to `.planning/memory/`, a `memory_entry` only if `memory record` accepts it, and the result gives each such write a `warning` that PAN's workflows do not load that folder into agents. `revert` takes an `apply_id` or `--last`.
 
 **What `learn` reads.** The analysis carries `tool_error_patterns`, failed tool calls the trace hook captured from subagent transcripts. They are grouped by agent, tool, class and message, and ranked by the number of `spawns` they recur in, then by occurrences; each also carries its `sessions` count and up to 3 `commands`, the heads of the commands that failed. The `summary` carries `score` (0–100, from rates: tool errors per tool call, other errors, gaps and redundancies per agent) with the figures behind it in `score_basis`, plus `tool_calls_measured`, `expected_exits`, `agents_measured` and `resumes`. Per-spawn rates divide by distinct agents, so a resumed agent counts once. It also carries `verdict_stats`: each judge's `pass`/`fail`/`needs_human`, its `retries`, and the retries that resolved a failure. And it carries `test_cadence`: per agent type, from the spawns whose completion recorded test runs (trace v6), `{spawns, test_runs, test_minutes, test_output_chars, reruns_without_edit, runs_per_spawn}`, where `reruns_without_edit` counts runs repeated with no edit since the last one. It is in the `-analysis.json` report only, not in the command's printed summary, and `apply` derives no note from it. The legacy verdict categories that older sessions hold are counted too. A tool failure becomes a suggestion only when it recurs across spawns; memory misses, knowledge gaps and a judge failing twice or more also become notes.
 
@@ -4813,7 +4815,7 @@ pan-tools git sync [--remote <r>] [--branch <b>] [--rebase]
 
 ### `distill <scan|analyze|report> [--bloat-threshold N] [--touched-loc N]`
 
-**Module:** `distill.cjs` — the deterministic passes of the AI code-bloat optimizer (phantom try/catch, unused imports, magic numbers, long functions, wide parameter lists, single-instance factories, deep nesting, repeated blocks, unreferenced exports); the `pan-distiller` agent judges only the flagged spans. Cross-session memory at `.planning/memory/distill-patterns.md`. The bloat-budget gate compares touched LOC against essential LOC; `--bloat-threshold` overrides the default ratio of `2.0`.
+**Module:** `distill.cjs` — the deterministic passes of the AI code-bloat optimizer (phantom try/catch, unused imports, magic numbers, long functions, wide parameter lists, single-instance factories, deep nesting, repeated blocks, unreferenced exports); the `pan-distiller` agent judges only the flagged spans. Cross-session memory at `.planning/memory/distill-patterns.md`. `distill report` writes it. `distill analyze` adds `bloat_budget`: touched LOC divided by essential LOC (touched minus removable), with `over_budget` true above the threshold; it is a figure in the output and does not change the exit code. `--touched-loc` gives the touched LOC (without it the figure is an estimate, ten lines per finding) and `--bloat-threshold` overrides the default ratio of `2.0`; `scan` and `report` ignore both flags.
 
 ---
 
@@ -4894,7 +4896,7 @@ A verdict exits 0, whatever it is. Outside a git repository it prints `{error: "
 
 ### `merge request <branch> [--phase N] [--ci-green]` · `merge confirm <branch>` (program L6a)
 
-The human merge gate on the CLI, the same gate the MCP bridge uses. `request` stages the merge and prints the record without its approval token (`status: awaiting_approval`, `verify_pass`, `verify_source`, `requested_at` and `expires_at`, plus `gate` when `--phase` is given, in which case `verify_pass` is the phase gate's verdict, not the caller's word). A request can be approved for `orchestration.approval_ttl_hours` (default 72; `0` never expires); after that a confirm is refused `approval_expired` and the merge must be requested again. A confirmed merge records `approved_at`. `confirm` squash-merges only in an interactive terminal after the person types the branch name; without a TTY it exits 1 with `human_terminal_required`. There is no flag or environment variable that skips this.
+The human merge gate on the CLI, the same gate the MCP bridge uses. `request` stages the merge and prints the record without its approval token (`status: awaiting_approval`, `verify_pass`, `verify_source`, `requested_at` and `expires_at`, plus `gate` when `--phase` is given, in which case `verify_pass` is the phase gate's verdict, not the caller's word). A request can be approved for `orchestration.approval_ttl_hours` (default 72; `0` never expires); after that a confirm is refused `approval_expired` and the merge must be requested again. A confirmed merge records `approved_at`. `confirm` squash-merges only in an interactive terminal after the person types the branch name, and only when the request was made with `--ci-green` and a `--phase` whose gate passed (else `ci_not_green` or `verify_not_passed`); without a TTY it exits 1 with `human_terminal_required`. There is no flag or environment variable that skips this.
 
 **Module:** `merge.cjs`
 

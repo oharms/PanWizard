@@ -3,7 +3,7 @@ name: Release
 # Publish to npm when a `v*` tag is pushed.
 #
 # How to ship a release (full flow: docs/DEVELOPMENT.md → Release Process):
-#   1. Bump `version` in package.json and in .github/plugin/marketplace.json;
+#   1. Bump `version` in package.json, package-lock.json and .github/plugin/marketplace.json;
 #      turn CHANGELOG's [Unreleased] into the version heading.
 #   2. Commit as `release(x.y.z): summary` on a release/vx.y.z branch and
 #      land it on main (`npm run ci:local`, then `npm run land -- <branch>`).
@@ -16,7 +16,8 @@ name: Release
 #      Release from the CHANGELOG section for that version. Done.
 #
 # Security properties:
-#   - No long-lived token anywhere — OIDC mints a short-lived credential per run.
+#   - No long-lived token publishes: OIDC mints a short-lived credential per run.
+#     (Only the later deprecate step uses the NPM_TOKEN secret.)
 #   - `--provenance` cryptographically signs that the tarball was built by THIS
 #     workflow run. Anyone can verify with `npm view pan-wizard --json` and the
 #     sigstore signature visible on https://www.npmjs.com/package/pan-wizard.
@@ -29,7 +30,7 @@ name: Release
 #     anything is uploaded.
 #
 # Prerequisite (one-time):
-#   - Tokenless via OIDC trusted publishing — no NPM_TOKEN secret. On
+#   - Tokenless via OIDC trusted publishing — publishing needs no NPM_TOKEN secret. On
 #     npmjs.com → the `pan-wizard` package → Settings → Trusted Publishing,
 #     add a GitHub Actions publisher: organization/user `oharms`, repository
 #     `PanWizard`, workflow filename `release.yml`, allowed action `npm

@@ -47,6 +47,19 @@ describe('parseUat (L8)', () => {
   });
 });
 
+describe('a diagnosed gap keeps its nested lists', () => {
+  test('recording another result leaves artifacts and missing line for line, twice over', () => {
+    U.recordUatResult(dir, '1', { test: 1, result: 'issue', reported: 'no name', severity: 'major' });
+    const nested = ['  root_cause: "greet ignores its argument"', '  artifacts:', '    - path: "src/greet.js"', '      issue: "argument unused"', '  missing:', '    - "Use the name"', '    - "Test the name"', '  debug_session: .planning/debug/greet.md'].join('\n');
+    fs.writeFileSync(uatFile, fs.readFileSync(uatFile, 'utf8').replace(/^  test: 1$/m, `  test: 1\n${nested}`));
+    U.recordUatResult(dir, '1', { test: 2, result: 'pass' });
+    U.recordUatResult(dir, '1', { test: 2, result: 'issue', reported: 'no dot', severity: 'minor' });
+    const text = fs.readFileSync(uatFile, 'utf8');
+    assert.ok(text.includes(`  test: 1\n${nested}\n- truth:`), text);
+    assert.equal(text.match(/Use the name/g).length, 1);
+  });
+});
+
 describe('uat record and status (L8)', () => {
   test('a pass and an issue rebuild the summary and the gaps; the session completes when nothing is pending', () => {
     U.recordUatResult(dir, '1', { test: 1, result: 'pass' });

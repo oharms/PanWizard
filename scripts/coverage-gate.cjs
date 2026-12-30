@@ -194,9 +194,15 @@ function expandTestFiles(root = ROOT, dirs = TEST_DIRS) {
   return files.sort();
 }
 
+/** The cap on test files at once that run-tests.cjs honours, for this run of the suite too. */
+function concurrencyArgs(env = process.env) {
+  const cap = Number(env.PAN_TEST_CONCURRENCY);
+  return cap > 0 ? [`--test-concurrency=${cap}`] : [];
+}
+
 function runSuiteWithCoverage(root = ROOT, lcovPath) {
   const specLog = lcovPath + '.spec.log';
-  const args = ['--test', '--experimental-test-coverage'];
+  const args = ['--test', '--experimental-test-coverage', ...concurrencyArgs()];
   for (const g of INCLUDE) args.push(`--test-coverage-include=${g}`);
   for (const g of EXCLUDE) args.push(`--test-coverage-exclude=${g}`);
   args.push('--test-reporter=lcov', `--test-reporter-destination=${lcovPath}`, '--test-reporter=spec', `--test-reporter-destination=${specLog}`);
@@ -254,4 +260,4 @@ function main(argv) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { parseLcov, groupOf, armCoverage, evaluateCoverage, validatePolicy, expandTestFiles, render, DEFAULT_POLICY, POLICY_REL, INCLUDE, EXCLUDE, MIN_NODE_MAJOR };
+module.exports = { concurrencyArgs, parseLcov, groupOf, armCoverage, evaluateCoverage, validatePolicy, expandTestFiles, render, DEFAULT_POLICY, POLICY_REL, INCLUDE, EXCLUDE, MIN_NODE_MAJOR };

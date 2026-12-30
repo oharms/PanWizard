@@ -351,7 +351,7 @@ Key sections:
 Orchestrator provides:
 - project.md content (core value, constraints)
 - requirements.md content (v1 requirements with REQ-IDs)
-- research/research-summary.md content (if exists - phase suggestions; older projects have research/summary.md instead)
+- research/research-summary.md content (if exists - the answered research questions; older projects have research/summary.md instead)
 - config.json (depth setting)
 
 Parse and confirm understanding before proceeding.

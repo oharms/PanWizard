@@ -14,7 +14,7 @@ allowed-tools:
 <context>
 **Flags:**
 - `--auto` — Automatic mode. Asks no questions: applies the auto-mode defaults (idea.md frontmatter can override them), then runs requirements → roadmap without interaction (research only when asked for). Needs an idea document — an @ reference, or the idea pasted after the flag.
-- `--research` — Research is off by default. With this flag the workflow lists at most 5 open questions that block building and one researcher answers them, each with a source or a recorded assumption; findings settle decisions and never add v1 scope. A precise brief skips research anyway.
+- `--research` — Research is off by default. With this flag the workflow lists at most 5 open questions that block building and one researcher answers them, each with a source or a recorded assumption; findings settle decisions and never add v1 scope. It runs for a precise brief too, when a question blocks building.
 - `--research market` — Research, plus a comparison of at most 5 comparable products; what the brief does not cover becomes v2 candidates for you to accept.
 </context>
 
@@ -49,7 +49,7 @@ Load context in layers — do NOT read everything upfront. Each layer builds on 
 - README.md first 50 lines — what the project claims to be
 
 **Layer 2: Structure (load during questioning)**
-- Directory tree (Glob top-level patterns) — understand project shape
+- Directory tree (top level) — understand project shape
 - Entry points — main files, index files, server files
 - Test infrastructure — test framework, test directory
 
@@ -77,7 +77,7 @@ IF .planning/ already exists AND contains project.md:
 ELSE IF --auto flag AND an idea document provided (@ reference or pasted text):
   → ASK nothing: apply the auto-mode defaults (workflow step 2a; idea.md frontmatter can override them)
   → SKIP interactive questioning (use the document as project context)
-  → RESEARCH only with --research or frontmatter research_enabled: true (never for a precise brief)
+  → RESEARCH only with --research or frontmatter research_enabled: true (then also for a precise brief)
   → GENERATE requirements from the document (research settles decisions, never adds v1 scope)
   → GENERATE roadmap from requirements
   → No further interaction until complete

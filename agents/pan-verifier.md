@@ -228,7 +228,7 @@ Parse JSON result: `{ all_passed, passed, total, artifacts: [{path, exists, issu
 
 For each artifact in result:
 - `exists=false` → MISSING
-- `issues` contains "Only N lines" or "Missing pattern" → STUB
+- `issues` contains "Only N lines", "Missing pattern" or "Missing export" → STUB
 - `passed=true` → VERIFIED
 
 **Artifact status mapping:**

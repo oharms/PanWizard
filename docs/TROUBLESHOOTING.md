@@ -606,14 +606,7 @@ Each arrow is a "wire." The verifier checks that these connections exist in the 
 
 **Symptom:** A phase consumed significantly more tokens than anticipated. API billing shows unexpectedly high usage.
 
-**Token usage by stage** (rough guides, not measurements; `/pan:cost` reports what your phases used):
-
-| Stage | `budget` | `balanced` | `quality` |
-|-------|---------------|-----------------|-----------------|
-| Research (opt-in) | 10-20K | 30-50K (on the mid tier) | 30-50K |
-| Planning | 10-20K | 20-40K (checker on the mid tier) | 20-40K |
-| Execution (per plan) | 10-40K | 20-80K (on the mid tier) | 20-80K |
-| Verification | 5-10K | 10-20K (on the mid tier) | 10-20K |
+**What your phases used:** `/pan:cost`. **What the profile changes:**
 
 `quality` is `inherit` for every agent; `balanced` is `inherit` for planning, design, orchestration and final review and runs every other agent (execution, research, debugging, verification, the routine checkers) on the mid tier; `balanced` also sizes the ceremony (a precisely specified small phase skips the planner and the checker), where `quality` runs the full ceremony. `budget` down-tiers every agent, some to the fast tier. Derived from `MODEL_PROFILES` in `core.cjs` — that table is the source of truth.
 
@@ -839,7 +832,7 @@ An Antigravity plugin does not load `commands/` folders, `workflows/` Markdown f
 
 ### A command refuses with `lock_timeout`
 
-**Symptom:** A `pan-tools` command exits 1 with `error: "lock_timeout"`, a `file`, a `lock` path and a `reason`; while the lock is still held it also names the `holder` (`{pid, host}`, or `null` if the lock file is unreadable), `lock_age_ms`, `holder_alive` and `holder_gone` (a lock released meanwhile reports `holder: null` and says to retry now).
+**Symptom:** A `pan-tools` command exits 1 with `error: "lock_timeout"`, a `file`, a `lock` path and a `reason`; while the lock is still held it also names the `holder` (`{pid, host}`, or `null` if the lock file is unreadable), `lock_age_ms`, `holder_alive` and `holder_gone` (a lock released meanwhile reports `holder: null` and says to retry now). `pan-tools merge confirm` instead returns `merged: false` with `lock_timeout` in `reasons`.
 
 **Root cause:** Another PAN process held the file's lock for longer than the wait (about 7 s for focus runs, batch files, autodev run records, pauses and merge-gate approvals; about 1 s for planning markdown, and only under `concurrency.strict: true` does that become a refusal). A live process keeps its lock however long its command runs; a lock left by a process that has gone is taken over once it is 10 s old.
 
@@ -976,7 +969,7 @@ An Antigravity plugin does not load `commands/` folders, `workflows/` Markdown f
 
 **Root cause:** A named file matched `commit.sensitive_patterns` (by default a secret-store file name such as `.env`, `server.key` or `credentials.json`), a staged file contains what looks like a credential (`sensitive_content_detected`), or the commit would delete a file. Nothing was written and the cycle is still open; the paths the close staged are unstaged again.
 
-**Fix:** For a false positive, rename the file or narrow `commit.sensitive_patterns` in `.planning/config.json`, then close again. Otherwise commit exactly the reported paths yourself and close with `--commit <sha>` in place of `--files`.
+**Fix:** For a false positive on the file name, rename the file or narrow `commit.sensitive_patterns` in `.planning/config.json`, then close again. For `sensitive_content_detected`, take a real credential out of the file first; the patterns setting does not affect this check. Otherwise (a harmless test value, or a deletion you want) commit exactly the reported paths yourself and close with `--commit <sha>` in place of `--files`.
 
 ### A focus cycle is recorded `partial` or `failed` although every item worked
 
@@ -992,7 +985,7 @@ An Antigravity plugin does not load `commands/` folders, `workflows/` Markdown f
 
 **Root cause:** Both edit the tree, so neither starts while the other is working: a focus cycle is open or a focus run is live, or the newest autodev run has not stopped.
 
-**Fix:** Let the other run finish, or stop it: `pan-tools focus auto --stop` for focus; `pan-tools autodev status` shows the autodev run. A run with nothing recorded for `focus.stale_hours` (default 12) no longer blocks either side.
+**Fix:** Let the other run finish, or stop it: the `focus_active` reason names the command for focus (`pan-tools focus auto --stop`, or `focus close` for a cycle no live run owns); `pan-tools autodev status` shows the autodev run. A run with nothing recorded for `focus.stale_hours` (default 12) no longer blocks either side, but an open focus cycle blocks autodev until it is closed, whatever its age.
 
 ### `next-action` says `focus_run_stale`
 
@@ -1218,7 +1211,7 @@ Since Codex CLI `0.154.0` (released `2026-09-09`), a live session picks up newly
 
 **Root cause:** up to 3.53.0 a project install registered its hooks by a path relative to the current folder, and the host runs hooks in the folder the session is in. After a `cd`, or in a worktree without the hook files, the script is not there. The error does not stop the work, but no PAN hook runs there: no guard, stop guard or cost records.
 
-**Fix:** run `/pan:update` in the project, then start a new session. If the settings file is committed, commit the change and merge it into the branches your worktrees use. A hook command you edited yourself is not replaced.
+**Fix:** run `/pan:update` in the project, then start a new session. If the settings file is committed, commit the change and merge it into the branches your worktrees use. A hook command you edited yourself is not replaced. In 3.53.1 the errors stop, but in a subfolder the guard, the stop guard and the loggers still find no `.planning/` and do nothing; later versions look for it up to the repository root. In a worktree without a `.planning/` of its own they do nothing.
 
 ### PAN's hooks do not run under `copilot -p`
 

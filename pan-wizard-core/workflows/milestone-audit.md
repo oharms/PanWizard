@@ -38,7 +38,7 @@ That returns `{track_count, ambiguous_tracks, tracks[]}`, one entry per planning
 
 The init payload carries how the milestone was decided:
 
-- `milestone_basis` — `marked-current` (a `(current)` / 🚧 marker), `first-unshipped`, `last-shipped`, `state` (state.md's `milestone:`), `no-milestone-heading`, or `default` (no roadmap.md)
+- `milestone_basis` — `marked-current` (a `(current)` / 🚧 marker), `recorded` (none marked current, so state.md's `milestone:` wins), `first-unshipped`, `last-shipped`, `state` (no milestone heading; state.md's `milestone:`), `no-milestone-heading`, or `default` (no roadmap.md)
 - `milestone_ambiguous` — **`true` means the roadmap marks more than one milestone current**
 
 **If `milestone_ambiguous` is `true`, STOP and report the planning-state error.** Do not audit. Two milestones marked current is a roadmap defect the owner must resolve; picking one silently is how an audit ends up describing a milestone that does not exist.
@@ -74,7 +74,7 @@ PHASE_DIR=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs find-phase 01 --raw
 ```
 
 From each verification.md, extract:
-- **Status:** passed | gaps_found
+- **Status:** passed | gaps_found | human_needed
 - **Critical gaps:** (if any — these are blockers)
 - **Non-critical gaps:** tech debt, deferred items, warnings
 - **Anti-patterns found:** TODOs, stubs, placeholders

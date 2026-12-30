@@ -27,7 +27,7 @@ Context compaction may have dropped earlier sections. Re-read the relevant secti
 
 | Before this step | Re-read | Why |
 |------------------|---------|-----|
-| Writing the plan | This workflow's "Plan structure" section | Plan format drifts across long sessions |
+| Writing the plan | Step 8's planner prompt (`<downstream_consumer>`, `<quality_gate>`) | Plan format drifts across long sessions |
 | Spawning the planner agent | `references/guardrails.md` | Code Preservation Principle applies to all generated code |
 | Reviewing planner output | `references/checkpoints.md` | Checkpoint conventions are easy to misremember |
 | Marking plan ready | `workflows/exec-phase.md` | The downstream consumer's expectations matter |
@@ -42,7 +42,7 @@ Load all context in one call (paths only to minimize orchestrator context):
 INIT=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs init plan-phase "$PHASE")
 ```
 
-Parse JSON for: `researcher_model`, `planner_model`, `checker_model`, `research_enabled`, `plan_checker_enabled`, `nyquist_validation_enabled`, `commit_docs`, `phase_found`, `phase_dir`, `phase_number`, `phase_name`, `phase_slug`, `padded_phase`, `has_research`, `has_context`, `has_plans`, `plan_count`, `planning_exists`, `roadmap_exists`, `phase_req_ids`.
+Parse JSON for: `researcher_model`, `planner_model`, `checker_model`, `research_enabled`, `plan_checker_enabled`, `nyquist_validation_enabled`, `commit_docs`, `phase_found`, `phase_dir`, `phase_number`, `phase_name`, `phase_slug`, `padded_phase`, `has_research`, `has_context`, `has_plans`, `plan_count`, `planning_exists`, `roadmap_exists`, `phase_req_ids`, `assumptions_path` (absent when there is no such file).
 
 **File paths (for <files_to_read> blocks):** `state_path`, `roadmap_path`, `requirements_path`, `context_path`, `research_path`, `verification_path`, `uat_path`. The first three are always set, even when the file is missing; the other four are absent (treat as null) when their file does not exist.
 
@@ -580,7 +580,7 @@ node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings dispose --phase "${PHA
 ## 13. Present Final Status
 
 **Sync state.md first** — without this, state.md says "Ready to plan" until the
-first plan's summary lands, and `/pan:progress`/`preflight` read a stale picture:
+first plan's summary lands, and `/pan:progress`/`preflight` read a stale picture. `PLAN_COUNT` is the number of plans the phase has now, not init's `plan_count`:
 
 ```bash
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs state update "Status" "Ready to execute"

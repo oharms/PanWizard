@@ -81,8 +81,8 @@ Initialize a new project with deep context gathering and project.md
 | `/pan:design-phase` | Read, Write, Bash, Glob, Grep, Task, WebFetch, mcp__context7__* | Design a roadmap phase before planning — architecture, ADR, threat-lite, machine-checkable criteria — verified by an independent checker |
 | `/pan:discuss-phase` | Read, Write, Bash, Glob, Grep, AskUserQuestion, Task | Gather phase context through adaptive questioning before planning |
 | `/pan:exec-phase` | Read, Write, Edit, Glob, Grep, Bash, Task, TodoWrite, AskUserQuestion | Execute all plans in a phase with wave-based parallelization |
-| `/pan:plan-phase` | Read, Write, Bash, Glob, Grep, Task, WebFetch, mcp__context7__* | Create detailed phase plan (plan.md) with verification loop |
-| `/pan:verify-phase` | Read, Bash, Glob, Grep, Edit, Write, Task | Re-run goal-backward verification of a phase with a test-suite gate and list its gaps, or walk its UAT with --uat |
+| `/pan:plan-phase` | Read, Write, Bash, Glob, Grep, Task, AskUserQuestion, WebFetch, mcp__context7__* | Create detailed phase plan (plan.md) with verification loop |
+| `/pan:verify-phase` | Read, Bash, Glob, Grep, Edit, Write, Task, AskUserQuestion | Re-run goal-backward verification of a phase with a test-suite gate and list its gaps, or walk its UAT with --uat |
 
 #### /pan:autodev
 
@@ -140,9 +140,9 @@ Create detailed phase plan (plan.md) with verification loop
 /pan:plan-phase [phase] [--auto] [--research] [--skip-research] [--gaps] [--skip-verify] [--prd <file>] [--research-only] [--quality]
 ```
 
-**Tools:** Read, Write, Bash, Glob, Grep, Task, WebFetch, mcp__context7__*  
+**Tools:** Read, Write, Bash, Glob, Grep, Task, AskUserQuestion, WebFetch, mcp__context7__*  
 **Group:** Phase Lifecycle  
-**Lines:** 140
+**Lines:** 141
 
 #### /pan:verify-phase
 
@@ -152,9 +152,9 @@ Re-run goal-backward verification of a phase with a test-suite gate and list its
 /pan:verify-phase [phase number, e.g., '4'] [--uat]
 ```
 
-**Tools:** Read, Bash, Glob, Grep, Edit, Write, Task  
+**Tools:** Read, Bash, Glob, Grep, Edit, Write, Task, AskUserQuestion  
 **Group:** Phase Lifecycle  
-**Lines:** 85
+**Lines:** 86
 
 ---
 
@@ -163,7 +163,7 @@ Re-run goal-backward verification of a phase with a test-suite gate and list its
 | Skill | Tools | Description |
 |-------|-------|-------------|
 | `/pan:add-phase` | Read, Write, Bash | Add phase to end of current milestone in roadmap |
-| `/pan:assumptions` | Read, Bash, Grep, Glob | Surface Claude's assumptions about a phase approach before planning |
+| `/pan:assumptions` | Read, Write, Bash, Grep, Glob | Surface Claude's assumptions about a phase approach before planning |
 | `/pan:insert-phase` | Read, Write, Bash | Insert urgent work as decimal phase (e.g., 72.1) between existing phases |
 | `/pan:phase-budget` | Bash, Read | Estimate context utilization and quality for the current phase |
 | `/pan:phase-tests` | Read, Write, Edit, Bash, Glob, Grep, Task, AskUserQuestion | Generate tests for a completed phase from its summaries, context decisions, verification report and implementation |
@@ -189,9 +189,9 @@ Surface Claude's assumptions about a phase approach before planning
 /pan:assumptions <phase>
 ```
 
-**Tools:** Read, Bash, Grep, Glob  
+**Tools:** Read, Write, Bash, Grep, Glob  
 **Group:** Phase Management  
-**Lines:** 82
+**Lines:** 83
 
 #### /pan:insert-phase
 
@@ -249,7 +249,7 @@ Remove a future phase from roadmap and renumber subsequent phases
 |-------|-------|-------------|
 | `/pan:focus-auto` | Read, Write, Edit, Bash, Grep, Glob, Agent | Continuous scan-plan-exec loop with purpose-driven categories and a layered safety harness |
 | `/pan:focus-design` | Read, Write, Edit, Bash, Grep, Glob, Agent, AskUserQuestion, WebSearch, WebFetch, mcp__context7__resolve-library-id, mcp__context7__get-library-docs | Strategic 10-phase feature investigation, design, and specification pipeline |
-| `/pan:focus-docs` | Read, Write, Edit, Bash, Grep, Glob, Agent, WebFetch | Documentation audit and sync — accuracy, freshness, links, cross-consistency and structure; --sync updates stale docs after changes |
+| `/pan:focus-docs` | Read, Write, Edit, Bash, Grep, Glob, Agent, WebFetch | Documentation audit and sync — accuracy, freshness, links, cross-consistency and structure; --sync finds stale docs after changes (with --all, fixes them) |
 
 #### /pan:focus-auto
 
@@ -277,7 +277,7 @@ Strategic 10-phase feature investigation, design, and specification pipeline
 
 #### /pan:focus-docs
 
-Documentation audit and sync — accuracy, freshness, links, cross-consistency and structure; --sync updates stale docs after changes
+Documentation audit and sync — accuracy, freshness, links, cross-consistency and structure; --sync finds stale docs after changes (with --all, fixes them)
 
 ```text
 /pan:focus-docs [file|directory] [--deep] [--links] [--fix] [--all] [--score-only] [--min-score N] [--format markdown|json|checklist] | --sync [--readme | --docs | --arch | --all]
@@ -294,7 +294,7 @@ Documentation audit and sync — accuracy, freshness, links, cross-consistency a
 | Skill | Tools | Description |
 |-------|-------|-------------|
 | `/pan:milestone-audit` | Read, Glob, Grep, Bash, Task, Write, AskUserQuestion | Audit milestone completion against original intent before archiving |
-| `/pan:milestone-done` | Read, Write, Bash | Archive completed milestone and prepare for next version |
+| `/pan:milestone-done` | Read, Write, Bash, AskUserQuestion | Archive completed milestone and prepare for next version |
 | `/pan:milestone-new` | Read, Write, Bash, Task, AskUserQuestion | Start a new milestone cycle — update project.md and route to requirements |
 
 #### /pan:milestone-audit
@@ -317,9 +317,9 @@ Archive completed milestone and prepare for next version
 /pan:milestone-done <version> [--cleanup]
 ```
 
-**Tools:** Read, Write, Bash  
+**Tools:** Read, Write, Bash, AskUserQuestion  
 **Group:** Milestone  
-**Lines:** 154
+**Lines:** 155
 
 #### /pan:milestone-new
 
@@ -398,7 +398,7 @@ Execute a quick task with PAN guarantees (atomic commits, state tracking) but sk
 
 **Tools:** Read, Write, Edit, Glob, Grep, Bash, Task, AskUserQuestion  
 **Group:** Session & Progress  
-**Lines:** 58
+**Lines:** 60
 
 #### /pan:resume
 
@@ -410,7 +410,7 @@ Resume work from previous session with full context restoration
 
 **Tools:** Read, Bash, Write, AskUserQuestion, SlashCommand  
 **Group:** Session & Progress  
-**Lines:** 100
+**Lines:** 104
 
 ---
 
@@ -488,7 +488,7 @@ Scan the project for PAN version drift, stale artifacts (legacy filenames, memor
 
 **Tools:** Read, Bash, AskUserQuestion  
 **Group:** System  
-**Lines:** 95
+**Lines:** 96
 
 #### /pan:local
 
@@ -512,7 +512,7 @@ Reapply local modifications after a PAN update
 
 **Tools:** Read, Write, Edit, Bash, Glob, Grep, AskUserQuestion  
 **Group:** System  
-**Lines:** 117
+**Lines:** 112
 
 #### /pan:settings
 
@@ -614,7 +614,7 @@ Generate a single-page, self-contained HTML dashboard of the bot army and the pr
 
 **Tools:** Read, Bash  
 **Group:** Observability  
-**Lines:** 90
+**Lines:** 91
 
 #### /pan:report
 
@@ -998,7 +998,7 @@ Which tools each shipped skill can use:
 |-------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | add-phase | x | x |  | x |  |  |  |  |  |  |  |  |  |  |
 | army | x | x | x | x | x | x | x | x |  |  |  |  |  |  |
-| assumptions | x |  |  | x | x | x |  |  |  |  |  |  |  |  |
+| assumptions | x | x |  | x | x | x |  |  |  |  |  |  |  |  |
 | autodev | x |  |  | x |  |  |  |  |  |  |  |  |  |  |
 | cost | x |  |  | x |  |  |  |  |  |  |  |  |  |  |
 | debug | x |  |  | x |  |  |  | x |  | x |  |  |  |  |
@@ -1022,14 +1022,14 @@ Which tools each shipped skill can use:
 | local |  |  |  | x |  |  |  |  |  | x |  |  |  |  |
 | map-codebase | x | x |  | x | x | x |  | x |  |  |  |  |  |  |
 | milestone-audit | x | x |  | x | x | x |  | x |  | x |  |  |  |  |
-| milestone-done | x | x |  | x |  |  |  |  |  |  |  |  |  |  |
+| milestone-done | x | x |  | x |  |  |  |  |  | x |  |  |  |  |
 | milestone-new | x | x |  | x |  |  |  | x |  | x |  |  |  |  |
 | new-project | x | x |  | x |  |  |  | x |  | x |  |  |  |  |
 | patches | x | x | x | x | x | x |  |  |  | x |  |  |  |  |
 | pause | x | x |  | x |  |  |  |  |  |  |  |  |  |  |
 | phase-budget | x |  |  | x |  |  |  |  |  |  |  |  |  |  |
 | phase-tests | x | x | x | x | x | x |  | x |  | x |  |  |  |  |
-| plan-phase | x | x |  | x | x | x |  | x |  |  |  |  | x | x |
+| plan-phase | x | x |  | x | x | x |  | x |  | x |  |  | x | x |
 | preview | x | x |  | x | x | x |  | x |  |  |  |  |  |  |
 | progress | x |  |  | x | x | x |  |  |  |  | x |  |  |  |
 | quick | x | x | x | x | x | x |  | x |  | x |  |  |  |  |
@@ -1042,7 +1042,7 @@ Which tools each shipped skill can use:
 | todo-add | x | x |  | x |  |  |  |  |  | x |  |  |  |  |
 | todo-check | x | x |  | x |  |  |  |  |  | x |  |  |  |  |
 | update | x | x | x | x | x | x |  |  |  | x |  |  |  |  |
-| verify-phase | x | x | x | x | x | x |  | x |  |  |  |  |  |  |
+| verify-phase | x | x | x | x | x | x |  | x |  | x |  |  |  |  |
 | what-if | x | x | x | x | x | x |  | x |  |  |  |  |  |  |
 
 ---

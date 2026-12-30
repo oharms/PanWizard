@@ -54,7 +54,7 @@ Each cycle is complete when: scan → plan → exec → commit succeeds, OR a sa
 
 ## FIRST ACTION — Category Selection (if no --category argument)
 
-If `$ARGUMENTS` does NOT contain `--category`, you MUST ask the user before doing anything else.
+If `$ARGUMENTS` contains neither `--category` nor `--status`, `--stop`, `--continue` or `--source backlog`, you MUST ask the user before doing anything else.
 
 **Display this text menu and STOP — wait for the user to reply:**
 
@@ -107,7 +107,7 @@ Wait for the user's reply before proceeding. Do not guess or pick a default cate
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--source` | `scan` | Work selection. `scan` = category-scoped code scan (below). `backlog` = rank actionable items from `roadmap.md` / `requirements.md` (ADR-0031). |
-| `--category` | null (all) | cleanup, tests, stability, features, docs, optimize, prompts, security, distill. Applies to `--source scan`. |
+| `--category` | asked | cleanup, tests, stability, features, docs, optimize, prompts, security, distill. Applies to `--source scan`. |
 | `--mode` | category-dependent | bugfix, balanced, features, full |
 | `--budget` | category-dependent | Points per cycle (5-100) |
 | `--max-cycles` | 10 | Maximum iterations (1-50) |
@@ -173,9 +173,9 @@ The proven shape is **parallel read-only research → exactly ONE serial impleme
    - Run `pan-tools focus auto --continue` to resume
    - Read the restored state to get category, mode, budget, etc.
    - Skip to Phase 2 (Main Loop)
-4. If no `--category` was provided, you already displayed the menu in FIRST ACTION above. Use SELECTED_CATEGORY from the user's reply.
+4. If no `--category` was provided (and the source is `scan`), you already displayed the menu in FIRST ACTION above. Use SELECTED_CATEGORY from the user's reply.
 5. Initialize new run using the category from step 4:
-   - Run `pan-tools focus auto --category <SELECTED_CATEGORY> [--source scan|backlog] [--mode MODE] [--budget N] [--max-cycles N] [--total-budget N] [--enforce-budget] [--verify-reserve F] [--deep-review] [--parallel-research] [--parallel-verify] [--clean-seal] [--dry-run]`,
+   - Run `pan-tools focus auto --category <SELECTED_CATEGORY> (left out for a backlog run without one) [--source scan|backlog] [--mode MODE] [--budget N] [--max-cycles N] [--total-budget N] [--enforce-budget] [--verify-reserve F] [--deep-review] [--parallel-research] [--parallel-verify] [--clean-seal] [--dry-run]`,
      passing on every one of these flags the user gave: the tooling reads each of them, and a flag left off here never takes effect
    - If `--dry-run`: display the plan, STOP
    - Record the run state
@@ -327,8 +327,8 @@ It registers the cycle as a quick task (`.planning/quick/<n>-focus-exec-<date>/`
 7. Pass = DONE | Fail = investigate (15 min max), then revert, mark FAILED
 
 **Error Recovery Classification:**
-- RECOVERABLE (retry up to 3 times): test failure after code change, build syntax error, file not found (search for moved path)
-- UNRECOVERABLE (mark FAILED, move to next item): same failure after 3 retries, permission errors, state corruption, unrelated test regression
+- RECOVERABLE (retry up to 3 times, once for a MICRO item): test failure after code change, build syntax error, file not found (search for moved path)
+- UNRECOVERABLE (mark FAILED, move to next item): same failure after the last retry, permission errors, state corruption, unrelated test regression
 A failed item never blocks subsequent items.
 
 **After all items in the batch:**
@@ -464,7 +464,7 @@ Then continue immediately to the next cycle (back to Step 2.1).
 3. **One Change, One Test** — Test after every code change. MICRO: specific test. STANDARD/FULL: full suite.
 4. **Follow the Plan** — Implement exactly what the batch says. No scope creep.
 5. **Cross-Platform** — Use platform-agnostic path APIs. Follow the project's module format conventions.
-6. **Revert Fast** — 5 min limit on debugging a single failure, then revert and mark FAILED.
+6. **Revert Fast** — 5 min limit (15 for a FULL item) on debugging a single failure, then revert and mark FAILED.
 7. **Verify Understanding** — State understanding for M+ items before coding.
 8. **Preserve Tests** — Never change test expectations to match broken code.
 9. **Accurate Commits** — Only claim verified items in commit messages. Include actual test counts.
@@ -516,14 +516,14 @@ Alternative format — checklist style:
 2. Find the first uncompleted prompt (unchecked `- [ ]`)
 3. Execute that prompt's instructions — implement the code changes described
 4. Run the project's test suite (or the prompt-specific test if given)
-5. If tests pass: mark the prompt as complete (`- [x]`), commit, move to next prompt
+5. If tests pass: mark the prompt as complete (`- [x]`), move to next prompt; the cycle's close commits both
 6. If tests fail: one fix attempt, then revert and mark prompt as FAILED, move to next prompt
 7. Each prompt = one batch item. Budget: 1 prompt per cycle unless prompt is trivial (XS)
 8. Record the count with `--prompts-remaining N` on the cycle's `focus auto --update` — at 0, `prompts_complete` fires; without the flag the count is null and it never fires
 
 **Key rules:**
 - Execute prompts in document order — NEVER skip ahead or reorder
-- Each prompt is atomic — commit after each successful prompt
+- Each prompt is atomic — it is committed by its cycle's close, or reverted
 - A failed prompt does NOT block subsequent prompts (mark failed, continue)
 - The prompt document is the plan — do not re-plan or expand scope beyond what each prompt says
 
@@ -552,7 +552,7 @@ When a specification document is found that doesn't have a matching micro-prompt
 - Include a "Prompt 0: Project setup" if the spec requires new dependencies or scaffolding
 - Include a final "Prompt N: Integration test" that verifies the full feature end-to-end
 
-**After generation:** The document is written and committed. The next cycle will detect it in execute mode and begin executing prompts sequentially.
+**After generation:** The document is written, and the cycle's close commits it. The next cycle will detect it in execute mode and begin executing prompts sequentially.
 
 ## Security Category — Execution Details
 
@@ -610,9 +610,9 @@ Treat each security item as a STANDARD or FULL item regardless of effort estimat
 
 ### Stop condition
 
-`security_complete` fires when a security cycle records zero completed items — `--update` cannot see the scan, so this is how an empty scan ends the run. A cycle whose items all failed reports it too: for this category it replaces `zero_completed`. P2 items (medium) the scan still finds are worked like any other, so they keep the campaign running.
+`security_complete` fires when a security cycle records zero completed items — `--update` cannot see the scan, so this is how an empty scan ends the run. For this category it replaces `zero_completed`. A cycle whose items all failed stops as `cycle_failed` or `all_failed` instead, resumable. P2 items (medium) the scan still finds are worked like any other, so they keep the campaign running.
 
-A security campaign that ends with `security_complete` had a cycle that completed nothing: if its scan was empty, no critical or high OWASP violations were found in the scanned files; if its items failed, they are still open. Medium/low items can be addressed in subsequent targeted passes or documented as accepted risk.
+A security campaign that ends with `security_complete` found no critical, high or medium OWASP violations in the scanned files. Low items can be addressed in subsequent targeted passes or documented as accepted risk.
 
 ---
 
@@ -652,7 +652,7 @@ Default threshold: **2.0x**. If a cycle's ratio exceeds threshold, the bloat bud
 
 ### Stop condition
 
-`distill_complete` fires when a distill cycle records zero completed items — how an empty scan ends the run, and also what a cycle whose items all failed reports, since for this category it replaces `zero_completed`. After an empty scan the codebase is fully distilled for the patterns the deterministic + AST + graph passes detect; after a cycle whose items all failed, those findings are still open.
+`distill_complete` fires when a distill cycle records zero completed items — how an empty scan ends the run; for this category it replaces `zero_completed`. The codebase is then fully distilled for the patterns the deterministic + AST + graph passes detect. A cycle whose items all failed stops as `cycle_failed` or `all_failed` instead, its findings still open.
 
 ### CLI
 
@@ -715,7 +715,7 @@ This prevents the campaign from burning budget on items that will predictably fa
 - Test after every code change
 - Record every cycle via `pan-tools focus auto --update`
 - Stop on ANY safety harness trigger
-- Revert fast when stuck (5 min limit)
+- Revert fast when stuck (5 min limit, 15 for a FULL item)
 - Display one-line cycle summary between cycles
 - Display campaign summary table at end
 - Commit once per cycle through `focus close --files`, whose message names only the done items

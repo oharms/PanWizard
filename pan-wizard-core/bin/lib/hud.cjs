@@ -58,7 +58,7 @@ function sectionFirstLine(content, heading) {
 /** Extract a `**Field:** value` line from state.md content. */
 function stateField(content, label) {
   if (!content) return null;
-  const re = new RegExp('\\*\\*' + escapeRegex(label) + ':\\*\\*\\s*(.+)', 'i');
+  const re = new RegExp('\\*\\*' + escapeRegex(label) + ':\\*\\*[ \\t]*(.+)', 'i');
   const m = content.match(re);
   return m ? m[1].trim() : null;
 }
@@ -324,10 +324,11 @@ function collectHudData(cwd, opts = {}) {
   }
 
   // safety harness
+  const abortFile = fs.existsSync(path.join(planningPath(cwd), 'orchestration', 'abort')); // the conductor's kill switch
   const paused = !!safeReadFile(path.join(planningPath(cwd), PAUSE_FILE));
   const harness = {
     merge_gate: (config.build && config.build.merge_gate) || 'always-ask',
-    abort: paused ? 'paused' : 'clear',
+    abort: abortFile ? 'abort' : paused ? 'paused' : 'clear',
     active_worktrees: trees.length,
     daily_budget: schedule ? schedule.daily_budget : null,
     spent_today: schedule ? due.spent_today : null,

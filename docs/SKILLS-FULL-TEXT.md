@@ -237,7 +237,7 @@ PAN is not a daemon — it cannot wake itself while the session is closed. `--sc
 - **Arm:** `/pan:army "<goal>" --schedule daily --daily-budget 200` writes `.planning/orchestration/schedule.json` (cadence, daily budget, next-due) instead of running once.
 - **The trigger (you wire one):** a host scheduler (Claude Code routines / cron / scheduled-tasks) or a `/loop` runs `pan-tools campaign due` and, when it reports due, invokes `/pan:army --continue`. Nothing surfaces a due campaign on its own: PAN does not wake itself, so without a trigger the campaign waits until you run `/pan:army --continue` (`pan-tools campaign due` says whether one is due).
 - **Resume (`--continue`):** read the schedule + `.planning/orchestration/` + focus-auto state. If `campaign due` is true and the day's `--daily-budget` isn't spent, run the next mission(s), then `campaign record-run` (advances next-due, accrues the day's spend). If not due or budget-spent, report next-due and STOP.
-- **Bounded spend:** point budgets (`--total-budget`, `--daily-budget`) are **advisory indicators by default** — they're tracked and surfaced, not hard stops. `--enforce-budget` (or config `budget.enforce`) makes `--total-budget` a hard stop; a scheduled campaign's `--daily-budget` pauses the day's run only when the schedule was armed with `--enforce-budget` (`campaign schedule --enforce-budget`; `--advisory-budget` turns it back off). The real bounds are `--max-cycles`, the conductor caps, the abort file, and the human merge gate at every integrate. A scheduled campaign runs the backlog down to staged, reviewed, green PRs over days.
+- **Bounded spend:** point budgets (`--total-budget`, `--daily-budget`) are **advisory indicators by default** — they're tracked and surfaced, not hard stops. `--enforce-budget` (or config `budget.enforce`) makes `--total-budget` a hard stop; a scheduled campaign's `--daily-budget` pauses the day's run only when the schedule was armed with `--enforce-budget` (`campaign schedule --enforce-budget`; `--advisory-budget` turns it back off). The real bounds are `--max-cycles`, the conductor caps, the abort file, and the human merge gate at every integrate. A scheduled campaign runs the backlog down to staged, reviewed, green merge requests over days.
 - **Verify reserve:** a fraction of `--total-budget` (`--verify-reserve`, default 0.15) is held back so the closing Quality re-review isn't starved. Surfaced always via `campaign status` / `focus auto --status` (`into_verify_reserve`, `new_work_budget_remaining`); under `--enforce-budget` the run stops taking on new missions early (`budget_reserve_reached`) and spends the reserve on the final `--clean-seal` verification before the last INTEGRATE.
 
 Manage it: `pan-tools campaign status` (active/paused, spent today, next-due), `campaign schedule --pause` / `--resume` / `--disable`, and `--enforce-budget` / `--advisory-budget` for the daily budget.
@@ -275,7 +275,7 @@ The context monitor's notes are not a stop condition: they give no figure and as
 
 ---
 
-### /pan:assumptions (82 lines)
+### /pan:assumptions (83 lines)
 
 ````markdown
 ---
@@ -285,6 +285,7 @@ description: Surface Claude's assumptions about a phase approach before planning
 argument-hint: "<phase>"
 allowed-tools:
   - Read
+  - Write
   - Bash
   - Grep
   - Glob
@@ -294,7 +295,7 @@ allowed-tools:
 Analyze a phase and present Claude's assumptions about technical approach, implementation order, scope boundaries, risk areas, and dependencies.
 
 Purpose: Help users see what Claude thinks BEFORE planning begins - enabling course correction early when assumptions are wrong.
-Output: Conversational output only (no file creation) - ends with "What do you think?" prompt
+Output: the assumptions in the conversation, ending with a "What do you think?" prompt; then `{phase_num}-assumptions.md` with the assumptions and your corrections, which discuss-phase and plan-phase read
 </objective>
 
 <execution_context>
@@ -350,7 +351,7 @@ GOOD: "Assumption: The project uses Express for routing — Evidence: require('e
    - Surface assumptions about: technical approach, implementation order, scope, risks, dependencies
    - Present assumptions clearly with file:line references where applicable
    - Prompt "What do you think?"
-6. Gather feedback and offer next steps
+6. Gather feedback, save the assumptions and corrections, and offer next steps
 </process>
 
 <success_criteria>
@@ -935,7 +936,7 @@ ELSE (default):
    - If it PASSES → done.
    - If it finds gaps (iteration 1) → `pan-designer` revises (address genuine gaps only), re-check.
    - If it finds gaps (iteration 2) → final revision, record remaining gaps as caveats.
-   - **Max 2 revision iterations** (design → check → revise → check → final revision, not re-checked). `plan-phase` also caps its loop at 2 revisions, but checks a third time after the second.
+   - **Max 2 revision iterations** (design → check → revise → check → final revision, not re-checked). `plan-phase` in `full` mode also caps its loop at 2 revisions, but checks a third time after the second (`auto` mode: one revision, two checks).
    - **Record each check.** Save the checker's returned text verbatim to `{phase_dir}/{padded_phase}-design-check.md` with the Write tool. Record it and branch on the verdict it prints (`PASS` or `GAPS`):
      ```bash
      node ~/.claude/pan-wizard-core/bin/pan-tools.cjs findings record --phase "{phase}" --agent pan-design-checker --file "{phase_dir}/{padded_phase}-design-check.md" --raw
@@ -1137,10 +1138,10 @@ Each execution stage has a restricted set of appropriate actions. Using the wron
 
 | Stage | Read | Grep/Glob | Edit/Write | Bash (tests) | Bash (git) | Agent |
 |-------|------|-----------|------------|--------------|------------|-------|
-| Discovery (find plans) | YES | YES | NO | NO | NO | NO |
+| Discovery (find plans) | YES | YES | NO | baseline only | NO | NO |
 | Wave execution | YES | YES | YES | YES | NO | YES |
-| Wave verification | YES | YES | NO | YES | NO | NO |
-| Final verification | YES | YES | NO | YES | NO | NO |
+| Wave verification | YES | YES | NO | YES | `git log` only | NO |
+| Final verification | YES | YES | NO | YES | NO | YES (the verifier) |
 | State update | YES | NO | YES | NO | YES | NO |
 
 **Key constraints:**
@@ -1550,7 +1551,7 @@ Each cycle is complete when: scan → plan → exec → commit succeeds, OR a sa
 
 ## FIRST ACTION — Category Selection (if no --category argument)
 
-If `$ARGUMENTS` does NOT contain `--category`, you MUST ask the user before doing anything else.
+If `$ARGUMENTS` contains neither `--category` nor `--status`, `--stop`, `--continue` or `--source backlog`, you MUST ask the user before doing anything else.
 
 **Display this text menu and STOP — wait for the user to reply:**
 
@@ -1603,7 +1604,7 @@ Wait for the user's reply before proceeding. Do not guess or pick a default cate
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--source` | `scan` | Work selection. `scan` = category-scoped code scan (below). `backlog` = rank actionable items from `roadmap.md` / `requirements.md` (ADR-0031). |
-| `--category` | null (all) | cleanup, tests, stability, features, docs, optimize, prompts, security, distill. Applies to `--source scan`. |
+| `--category` | asked | cleanup, tests, stability, features, docs, optimize, prompts, security, distill. Applies to `--source scan`. |
 | `--mode` | category-dependent | bugfix, balanced, features, full |
 | `--budget` | category-dependent | Points per cycle (5-100) |
 | `--max-cycles` | 10 | Maximum iterations (1-50) |
@@ -1669,9 +1670,9 @@ The proven shape is **parallel read-only research → exactly ONE serial impleme
    - Run `pan-tools focus auto --continue` to resume
    - Read the restored state to get category, mode, budget, etc.
    - Skip to Phase 2 (Main Loop)
-4. If no `--category` was provided, you already displayed the menu in FIRST ACTION above. Use SELECTED_CATEGORY from the user's reply.
+4. If no `--category` was provided (and the source is `scan`), you already displayed the menu in FIRST ACTION above. Use SELECTED_CATEGORY from the user's reply.
 5. Initialize new run using the category from step 4:
-   - Run `pan-tools focus auto --category <SELECTED_CATEGORY> [--source scan|backlog] [--mode MODE] [--budget N] [--max-cycles N] [--total-budget N] [--enforce-budget] [--verify-reserve F] [--deep-review] [--parallel-research] [--parallel-verify] [--clean-seal] [--dry-run]`,
+   - Run `pan-tools focus auto --category <SELECTED_CATEGORY> (left out for a backlog run without one) [--source scan|backlog] [--mode MODE] [--budget N] [--max-cycles N] [--total-budget N] [--enforce-budget] [--verify-reserve F] [--deep-review] [--parallel-research] [--parallel-verify] [--clean-seal] [--dry-run]`,
      passing on every one of these flags the user gave: the tooling reads each of them, and a flag left off here never takes effect
    - If `--dry-run`: display the plan, STOP
    - Record the run state
@@ -1823,8 +1824,8 @@ It registers the cycle as a quick task (`.planning/quick/<n>-focus-exec-<date>/`
 7. Pass = DONE | Fail = investigate (15 min max), then revert, mark FAILED
 
 **Error Recovery Classification:**
-- RECOVERABLE (retry up to 3 times): test failure after code change, build syntax error, file not found (search for moved path)
-- UNRECOVERABLE (mark FAILED, move to next item): same failure after 3 retries, permission errors, state corruption, unrelated test regression
+- RECOVERABLE (retry up to 3 times, once for a MICRO item): test failure after code change, build syntax error, file not found (search for moved path)
+- UNRECOVERABLE (mark FAILED, move to next item): same failure after the last retry, permission errors, state corruption, unrelated test regression
 A failed item never blocks subsequent items.
 
 **After all items in the batch:**
@@ -1960,7 +1961,7 @@ Then continue immediately to the next cycle (back to Step 2.1).
 3. **One Change, One Test** — Test after every code change. MICRO: specific test. STANDARD/FULL: full suite.
 4. **Follow the Plan** — Implement exactly what the batch says. No scope creep.
 5. **Cross-Platform** — Use platform-agnostic path APIs. Follow the project's module format conventions.
-6. **Revert Fast** — 5 min limit on debugging a single failure, then revert and mark FAILED.
+6. **Revert Fast** — 5 min limit (15 for a FULL item) on debugging a single failure, then revert and mark FAILED.
 7. **Verify Understanding** — State understanding for M+ items before coding.
 8. **Preserve Tests** — Never change test expectations to match broken code.
 9. **Accurate Commits** — Only claim verified items in commit messages. Include actual test counts.
@@ -2012,14 +2013,14 @@ Alternative format — checklist style:
 2. Find the first uncompleted prompt (unchecked `- [ ]`)
 3. Execute that prompt's instructions — implement the code changes described
 4. Run the project's test suite (or the prompt-specific test if given)
-5. If tests pass: mark the prompt as complete (`- [x]`), commit, move to next prompt
+5. If tests pass: mark the prompt as complete (`- [x]`), move to next prompt; the cycle's close commits both
 6. If tests fail: one fix attempt, then revert and mark prompt as FAILED, move to next prompt
 7. Each prompt = one batch item. Budget: 1 prompt per cycle unless prompt is trivial (XS)
 8. Record the count with `--prompts-remaining N` on the cycle's `focus auto --update` — at 0, `prompts_complete` fires; without the flag the count is null and it never fires
 
 **Key rules:**
 - Execute prompts in document order — NEVER skip ahead or reorder
-- Each prompt is atomic — commit after each successful prompt
+- Each prompt is atomic — it is committed by its cycle's close, or reverted
 - A failed prompt does NOT block subsequent prompts (mark failed, continue)
 - The prompt document is the plan — do not re-plan or expand scope beyond what each prompt says
 
@@ -2048,7 +2049,7 @@ When a specification document is found that doesn't have a matching micro-prompt
 - Include a "Prompt 0: Project setup" if the spec requires new dependencies or scaffolding
 - Include a final "Prompt N: Integration test" that verifies the full feature end-to-end
 
-**After generation:** The document is written and committed. The next cycle will detect it in execute mode and begin executing prompts sequentially.
+**After generation:** The document is written, and the cycle's close commits it. The next cycle will detect it in execute mode and begin executing prompts sequentially.
 
 ## Security Category — Execution Details
 
@@ -2106,9 +2107,9 @@ Treat each security item as a STANDARD or FULL item regardless of effort estimat
 
 ### Stop condition
 
-`security_complete` fires when a security cycle records zero completed items — `--update` cannot see the scan, so this is how an empty scan ends the run. A cycle whose items all failed reports it too: for this category it replaces `zero_completed`. P2 items (medium) the scan still finds are worked like any other, so they keep the campaign running.
+`security_complete` fires when a security cycle records zero completed items — `--update` cannot see the scan, so this is how an empty scan ends the run. For this category it replaces `zero_completed`. A cycle whose items all failed stops as `cycle_failed` or `all_failed` instead, resumable. P2 items (medium) the scan still finds are worked like any other, so they keep the campaign running.
 
-A security campaign that ends with `security_complete` had a cycle that completed nothing: if its scan was empty, no critical or high OWASP violations were found in the scanned files; if its items failed, they are still open. Medium/low items can be addressed in subsequent targeted passes or documented as accepted risk.
+A security campaign that ends with `security_complete` found no critical, high or medium OWASP violations in the scanned files. Low items can be addressed in subsequent targeted passes or documented as accepted risk.
 
 ---
 
@@ -2148,7 +2149,7 @@ Default threshold: **2.0x**. If a cycle's ratio exceeds threshold, the bloat bud
 
 ### Stop condition
 
-`distill_complete` fires when a distill cycle records zero completed items — how an empty scan ends the run, and also what a cycle whose items all failed reports, since for this category it replaces `zero_completed`. After an empty scan the codebase is fully distilled for the patterns the deterministic + AST + graph passes detect; after a cycle whose items all failed, those findings are still open.
+`distill_complete` fires when a distill cycle records zero completed items — how an empty scan ends the run; for this category it replaces `zero_completed`. The codebase is then fully distilled for the patterns the deterministic + AST + graph passes detect. A cycle whose items all failed stops as `cycle_failed` or `all_failed` instead, its findings still open.
 
 ### CLI
 
@@ -2211,7 +2212,7 @@ This prevents the campaign from burning budget on items that will predictably fa
 - Test after every code change
 - Record every cycle via `pan-tools focus auto --update`
 - Stop on ANY safety harness trigger
-- Revert fast when stuck (5 min limit)
+- Revert fast when stuck (5 min limit, 15 for a FULL item)
 - Display one-line cycle summary between cycles
 - Display campaign summary table at end
 - Commit once per cycle through `focus close --files`, whose message names only the done items
@@ -2336,7 +2337,7 @@ This self-generated strategy adapts to the specific feature rather than followin
 
 ## Complete All Phases For Selected Mode
 
-When `/pan:focus-design` is invoked, execute all phases for the selected mode automatically. Do not stop to ask questions between phases or skip phases beyond what the mode specifies. Complete the full investigation and produce all output artifacts. The only permitted pause is the Strategy Gate in Phase 3 (if the user passed `--gate`).
+When `/pan:focus-design` is invoked, execute all phases for the selected mode automatically. Do not stop to ask questions between phases or skip phases beyond what the mode specifies. Complete the full investigation and produce all output artifacts. The only permitted pauses are the Phase 1.5 questions (`--full`), the Strategy Gate in Phase 3 (if the user passed `--gate`) and the hand-off question in 10.4.
 
 **Modes (mutually exclusive — pick one, default `--full`):**
 
@@ -3367,7 +3368,7 @@ These rules and ALWAYS DO below apply to the phases your mode actually runs. Any
 ---
 name: focus-docs
 group: Focus
-description: Documentation audit and sync — accuracy, freshness, links, cross-consistency and structure; --sync updates stale docs after changes
+description: Documentation audit and sync — accuracy, freshness, links, cross-consistency and structure; --sync finds stale docs after changes (with --all, fixes them)
 argument-hint: "[file|directory] [--deep] [--links] [--fix] [--all] [--score-only] [--min-score N] [--format markdown|json|checklist] | --sync [--readme | --docs | --arch | --all]"
 allowed-tools:
   - Read
@@ -3385,7 +3386,7 @@ allowed-tools:
 One command for a project's documentation. $ARGUMENTS
 
 - **Default: audit.** Score documents for accuracy, freshness, links, cross-consistency and structure, and fix what `--fix` allows: follow @~/.claude/pan-wizard-core/workflows/focus-doc-audit.md.
-- **`--sync`: synchronise after changes.** Check staleness and update counts and references in README, docs and architecture: follow @~/.claude/pan-wizard-core/workflows/focus-sync.md with the rest of the arguments.
+- **`--sync`: synchronise after changes.** Report stale counts and references in README, docs and architecture; only `--all` edits files: follow @~/.claude/pan-wizard-core/workflows/focus-sync.md with the rest of the arguments.
 
 The old `focus-doc-audit` and `focus-sync` names run this command as aliases.
 ```
@@ -3649,7 +3650,7 @@ Validate `.planning/` directory integrity and report actionable issues. Checks f
 
 <process>
 Execute the health workflow from @~/.claude/pan-wizard-core/workflows/health.md end-to-end.
-Pass the arguments to the workflow, which forwards `--repair`, `--standards`, `--full`, `--drift` and `--links` to `validate health`.
+Pass the arguments to the workflow, which forwards `--standards`, `--full`, `--drift` and `--links` to `validate health`, and `--repair` once the user has accepted each repair class.
 </process>
 ```
 
@@ -3687,7 +3688,7 @@ Display the reference content directly — no additions or modifications.
 
 ---
 
-### /pan:hud (90 lines)
+### /pan:hud (91 lines)
 
 ````markdown
 ---
@@ -3743,6 +3744,7 @@ Panels render only when they have data — a plain (non-army) project still gets
 | **Command stack** *(army)* | Mission Control over the four squads with per-squad agent drill-down (active / idle, calls, tokens) | squad registry + cost ledger |
 | **Campaign** *(army)* | Cadence, next-due, daily-budget bar, last run, run history | `schedule.json` |
 | **Safety harness** *(army)* | Merge gate, abort switch (pause), active worktrees, daily budget, concurrency | config + pause file + worktrees + schedule |
+| **Focus** | The focus-auto run (status, cycles, items done) and any open cycle | `auto-run.json`, `.planning/quick/` |
 | **Worktrees** *(army)* | Active `army/*` branches and their paths | `git worktree list` |
 | **Roadmap** | Every phase with status + completion | phases on disk |
 | **Planning activity** *(fallback)* | Document count by `.planning/` folder + most-recently-updated docs — for projects with no phase/roadmap layout | `.planning/**/*.md` |
@@ -3785,7 +3787,7 @@ The aggregator and renderer are pure, zero-dependency, runtime-agnostic CommonJS
 
 ---
 
-### /pan:hygiene (95 lines)
+### /pan:hygiene (96 lines)
 
 ````markdown
 ---
@@ -3810,6 +3812,7 @@ Keep a PAN-managed project aligned with the latest PAN version and free of accum
 - Claude Code memory notes that describe doing PAN's work another way, such as editing `.planning/` by hand or skipping the plan (`host-memory-routing`). Reported by file and rule, not by text; PAN never edits them.
 - PAN hooks in `.codex/hooks.json` that Codex has not been told to trust (`codex-hook-trust`). Codex skips an untrusted hook silently; the user trusts them with `/hooks` in Codex, and PAN leaves Codex's `config.toml` alone.
 - every open phase (not ticked in the roadmap) the phase gate would refuse, with the one command that moves it on (`phase-state`): no plans → `/pan:plan-phase N` or `/pan:remove-phase N`; plans without summaries → `/pan:exec-phase N`; no verification → `/pan:verify-phase N`; a stale verification → `pan-tools verify refresh N --reason "…"` when only comments changed, else `/pan:verify-phase N`. Report-only: hygiene never plans, removes or re-verifies a phase.
+- work left unfinished (report-only): a focus run that stopped recording (`focus-stale-run`), a quick task or focus cycle with no summary (`open-task-stale`), a phase plan started and abandoned (`journal-abandoned`), a pause still waiting for an answer (`pause-open-stale`).
 </objective>
 
 <process>
@@ -4190,7 +4193,7 @@ Validate the doc-code link graph. Walks `docs/`, `commands/`, `agents/` and `pan
 ```
 
 **Flags:**
-- `--strict` — fail (exit 1) on warnings, not only errors. Default is advisory: warnings do not flip status.
+- `--strict` — fail (exit 1) on warnings (all but the informational B-002), not only errors. Default is advisory: warnings do not flip status.
 - `--doc-root <path>` — override default doc roots. Repeatable.
 - `--source-root <path>` — override default source roots. Repeatable.
 - `--raw` — human-readable output instead of JSON.
@@ -4225,7 +4228,7 @@ Anchors cluster at the top of a file under a single banner; comment leader must 
 **Exit codes:**
 
 - `0` — pass
-- `1` — fail (errors present, or warnings present under `--strict`)
+- `1` — fail (errors present, or warnings other than B-002 present under `--strict`)
 
 **Output (JSON):**
 
@@ -4558,7 +4561,7 @@ Two gates are non-negotiable because they guard against auditing the wrong thing
 
 ---
 
-### /pan:milestone-done (154 lines)
+### /pan:milestone-done (155 lines)
 
 ````markdown
 ---
@@ -4571,6 +4574,7 @@ allowed-tools:
   - Read
   - Write
   - Bash
+  - AskUserQuestion
 ---
 <routes>
 These flags select another mode of this command. Each was a separate command, and its old name still runs this one as an alias. When one is present, follow the named workflow instead of the steps below, with the rest of the arguments as its `$ARGUMENTS`, and stop when it ends.
@@ -4794,7 +4798,7 @@ allowed-tools:
 <context>
 **Flags:**
 - `--auto` — Automatic mode. Asks no questions: applies the auto-mode defaults (idea.md frontmatter can override them), then runs requirements → roadmap without interaction (research only when asked for). Needs an idea document — an @ reference, or the idea pasted after the flag.
-- `--research` — Research is off by default. With this flag the workflow lists at most 5 open questions that block building and one researcher answers them, each with a source or a recorded assumption; findings settle decisions and never add v1 scope. A precise brief skips research anyway.
+- `--research` — Research is off by default. With this flag the workflow lists at most 5 open questions that block building and one researcher answers them, each with a source or a recorded assumption; findings settle decisions and never add v1 scope. It runs for a precise brief too, when a question blocks building.
 - `--research market` — Research, plus a comparison of at most 5 comparable products; what the brief does not cover becomes v2 candidates for you to accept.
 </context>
 
@@ -4829,7 +4833,7 @@ Load context in layers — do NOT read everything upfront. Each layer builds on 
 - README.md first 50 lines — what the project claims to be
 
 **Layer 2: Structure (load during questioning)**
-- Directory tree (Glob top-level patterns) — understand project shape
+- Directory tree (top level) — understand project shape
 - Entry points — main files, index files, server files
 - Test infrastructure — test framework, test directory
 
@@ -4857,7 +4861,7 @@ IF .planning/ already exists AND contains project.md:
 ELSE IF --auto flag AND an idea document provided (@ reference or pasted text):
   → ASK nothing: apply the auto-mode defaults (workflow step 2a; idea.md frontmatter can override them)
   → SKIP interactive questioning (use the document as project context)
-  → RESEARCH only with --research or frontmatter research_enabled: true (never for a precise brief)
+  → RESEARCH only with --research or frontmatter research_enabled: true (then also for a precise brief)
   → GENERATE requirements from the document (research settles decisions, never adds v1 scope)
   → GENERATE roadmap from requirements
   → No further interaction until complete
@@ -4894,7 +4898,7 @@ Preserve all workflow gates (validation, approvals, commits, routing).
 
 ---
 
-### /pan:patches (117 lines)
+### /pan:patches (112 lines)
 
 ````markdown
 ---
@@ -4977,14 +4981,9 @@ For each file in `backup-meta.json`:
    - `Skipped` — modification already in upstream
    - `Conflict` — user chose resolution
 
-## Step 4: Update manifest
+## Step 4: Leave the manifest alone
 
-After reapplying, regenerate the file manifest so future updates correctly detect these as user modifications:
-
-```bash
-# The manifest will be regenerated on next /pan:update
-# For now, just note which files were modified
-```
+Do not edit `pan-file-manifest.json`: it holds the shipped files' hashes, which is how the next update sees the merged files as user modifications. Just note which files were modified.
 
 ## Step 5: Cleanup option
 
@@ -5186,7 +5185,7 @@ Preserve all workflow gates (classification approval, test plan approval, RED-GR
 
 ---
 
-### /pan:plan-phase (140 lines)
+### /pan:plan-phase (141 lines)
 
 ````markdown
 ---
@@ -5203,6 +5202,7 @@ allowed-tools:
   - Glob
   - Grep
   - Task
+  - AskUserQuestion
   - WebFetch
   - mcp__context7__*
 ---
@@ -5233,7 +5233,7 @@ Phase number: $ARGUMENTS (optional — auto-detects next unplanned phase if omit
 **Flags:**
 - `--research` — Research this phase (off by default): write at most 5 blocking questions, one researcher answers them, `pan-tools research check` verifies; re-researches even if research.md exists
 - `--skip-research` — Skip research, go straight to planning
-- `--gaps` — Gap closure mode (reads verification.md, skips research)
+- `--gaps` — Gap closure mode (reads verification.md and a diagnosed uat.md, skips research)
 - `--skip-verify` — Skip verification loop
 - `--prd <file>` — Use a PRD/acceptance criteria file instead of discuss-phase. Parses requirements into context.md automatically. Skips discuss-phase entirely.
 - `--auto` — Autonomous mode: sets `workflow.auto_advance` and asks nothing (with no context.md it plans from the project-level research, requirements and idea.md); after planning it runs `/pan:exec-phase N --auto --no-transition` and, once the phase completes, prints `Next: /pan:discuss-phase <next phase> --auto` and stops.
@@ -5283,15 +5283,15 @@ Use this decision tree to select the correct path. Evaluate conditions top-to-bo
 
 ```
 IF --gaps flag is set:
-  → SKIP research (gap closure uses verification.md instead)
-  → READ verification.md for the phase
+  → SKIP research (gap closure uses verification.md and uat.md instead)
+  → READ verification.md, and uat.md when it is diagnosed, for the phase
   → PLAN with gap context
   → VERIFY (unless --skip-verify)
 
 ELSE IF --prd <file> flag is set:
   → SKIP discuss-phase entirely
   → PARSE PRD file into context.md
-  → RUN research as usual (step 3.5 writes context.md from the PRD, then continues to step 5)
+  → RESEARCH only when asked for, as in the default path (step 3.5 writes context.md from the PRD, then continues to step 5)
   → PLAN from parsed requirements
   → VERIFY (unless --skip-verify)
 
@@ -5306,8 +5306,8 @@ ELSE IF research.md already exists AND --research NOT set:
   → VERIFY (unless --skip-verify)
 
 ELSE (default path):
-  → RUN research (spawn pan-phase-researcher)
-  → PLAN from research results
+  → RESEARCH only with --research or `workflow.research: true` (spawn pan-phase-researcher when a question blocks building); otherwise skip it
+  → PLAN from the requirements, context.md and any research results
   → VERIFY (unless --skip-verify)
 ```
 
@@ -5319,8 +5319,8 @@ IF --skip-verify:
 ELSE:
   → Spawn pan-plan-checker
   → IF checker PASSES: done
-  → IF checker finds gaps (check 1 or 2): revise plan, re-check
-  → IF checker finds gaps (check 3): stop revising; the user chooses force proceed (open issues recorded as deferred), guidance and retry, or abandon
+  → IF checker finds gaps before the last check: revise plan, re-check
+  → IF checker finds gaps at the last check: stop revising; the user chooses force proceed (open issues recorded as deferred), guidance and retry, or abandon
   → One revision by default (two checks), two under the full ceremony (three checks)
 ```
 </routing_decision_tree>
@@ -5490,7 +5490,7 @@ Preserve all routing logic (Routes A through F) and edge case handling.
 
 ---
 
-### /pan:quick (58 lines)
+### /pan:quick (60 lines)
 
 ```markdown
 ---
@@ -5513,13 +5513,15 @@ allowed-tools:
 Execute small, ad-hoc tasks with PAN guarantees (atomic commits, state.md tracking).
 
 Quick mode is the same system with a shorter path:
-- Spawns pan-planner (quick mode) + pan-executor(s)
+- Spawns pan-planner (quick mode) + pan-executor(s); without `--full`, the engine writes the plan and no planner runs when the description already says precisely what to build
 - Quick tasks live in `.planning/quick/` separate from planned phases
 - Updates state.md "Quick Tasks Completed" table (NOT roadmap.md)
 
 **Default:** Skips research, plan-checker, verifier. Use when you know exactly what to do.
 
 **`--full` flag:** Enables plan-checking (max 2 iterations) and post-execution verification. Use when you want quality guarantees without full milestone ceremony.
+
+**`--quality` flag:** The full ceremony for this run: the planner runs even for a precise description.
 </objective>
 
 <execution_context>
@@ -5671,7 +5673,7 @@ pan-tools report all        [--open]
 
 ---
 
-### /pan:resume (100 lines)
+### /pan:resume (104 lines)
 
 ````markdown
 ---
@@ -5694,7 +5696,7 @@ Routes to the resume-project workflow which handles:
 
 - state.md loading (or reconstruction if missing)
 - Checkpoint detection (.continue-here files)
-- Incomplete work detection (PLAN without SUMMARY)
+- Incomplete work detection (open questions, PLAN without SUMMARY, focus cycles, quick tasks, debug sessions)
 - Status presentation
 - Context-aware next action routing
   </objective>
@@ -5738,6 +5740,10 @@ ELSE IF .continue-here.md exists:
   → PARSE handoff file using <handoff_consumption> protocol
   → PRESENT: position, blockers, next action
   → ROUTE to the command that was paused (exec-phase, plan-phase, etc.)
+
+ELSE IF `pan-tools next-action` returns `answer_pause` or `focus`:
+  → `answer_pause`: SHOW the open question and offer to answer it, then go on down this tree
+  → `focus`: SHOW the open focus cycle or stale run (`reason`, `detail`) and OFFER its `command` before any phase route
 
 ELSE IF state.md exists (its Status is free text — Ready to plan, Ready to execute, In progress, Phase complete, Milestone complete and the like; none says "blocked"):
   → IF state.md's `### Blockers/Concerns` lists a blocker:
@@ -5992,7 +5998,7 @@ Interactive configuration of PAN workflow agents and model profile via multi-que
 Routes to the settings workflow which handles:
 - Config existence ensuring
 - Current settings reading and parsing
-- Interactive multi-question prompt (model profile, research, plan_check, verifier, auto_advance, nyquist_validation, branching strategy, routing strategy)
+- Interactive multi-question prompt (model profile, research, plan_check, verifier, auto_advance, nyquist_validation, branching strategy, plain-request routing, phase budget)
 - Config merging and writing
 - Confirmation display with quick command references
 </objective>
@@ -6182,7 +6188,7 @@ The workflow handles all logic including:
 
 ---
 
-### /pan:verify-phase (85 lines)
+### /pan:verify-phase (86 lines)
 
 ````markdown
 ---
@@ -6199,6 +6205,7 @@ allowed-tools:
   - Edit
   - Write
   - Task
+  - AskUserQuestion
 ---
 <objective>
 Verify that the phase delivered what it promised, not just that its tasks completed.
@@ -6331,7 +6338,7 @@ The CLI:
 3. Creates a git worktree at `<parent-of-cwd>/pan-whatif-<phase>-<slug>-<ts>` on a fresh branch `pan-whatif/<phase>-<slug>-<ts>`.
 4. Returns `{phase, phase_name, scenario, slug, plans, summaries, has_executed, worktree: {worktree_path, branch, base}}`.
 
-If worktree creation fails (not a git repo, dirty tree blocking, etc.), abort with a clear error.
+If worktree creation fails (not a git repo, no commit yet, etc.), abort with a clear error.
 
 ### Stage 2 — Spawn pan-counterfactual
 

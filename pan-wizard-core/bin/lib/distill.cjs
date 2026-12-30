@@ -287,7 +287,7 @@ function findUnreferencedExports(filesContent) {
 // ─── File scanning ────────────────────────────────────────────────────────────
 
 function gatherFiles(cwd, opts) {
-  const ignore = (opts && opts.ignore) || ['node_modules', '.git', 'dist', 'build', '.planning', '.claude', '.codex', '.gemini', '.opencode', '.pi', '.github'];
+  const ignore = (opts && opts.ignore) || ['node_modules', '.git', 'dist', 'build', '.planning', '.claude', '.codex', '.gemini', '.opencode', '.pi', '.github', '.agents'];
   const files = [];
   function walk(dir) {
     let entries;

@@ -14,7 +14,7 @@ PAN Wizard was derived from **Get Shit Done (GSD)**, an earlier workflow automat
 | 11 core modules (`commands`, `config`, `core`, `frontmatter`, `init`, `milestone`, `phase`, `roadmap`, `state`, `template`, `verify`) | An expanded core module set (by v3.4.0) | Added `constants`, `context-budget`, `focus`, `utils`, `codebase`, `memory`, `bus`, `cost`, `preview`, `review-deep`, `knowledge`, `whatif`, `bridge` |
 | 11 `gsd-*` agents | More `pan-*` agents (by v3.4.0) | Added specialized agents for verification, review, research, previewing, hardening, knowledge, counterfactual exploration, and hierarchical orchestration |
 | 32 `/gsd:*` slash commands | More `/pan:*` slash commands (by v3.4.0) | Added focus commands, standards, settings, Spec B v2 commands (cost, preview, review-deep, knowledge, what-if, mcp-bridge) |
-| Claude Code only | 5 runtimes | Added OpenCode, Gemini, Codex, Copilot CLI |
+| Claude Code only | 6 runtimes | Added OpenCode, Gemini, Codex, Copilot CLI, Pi (with oppi) |
 | Single install target | Per-runtime converters | TOML (Gemini), skills (Codex/Copilot), tool name mapping |
 
 GSD's core design decisions — phase-scoped fresh context windows, the command/agent/core layered architecture, state persistence via markdown files, and the research-plan-verify loop — all carry forward into PAN Wizard.
@@ -25,7 +25,7 @@ GSD's core design decisions — phase-scoped fresh context windows, the command/
 
 | Methodology | Origin | Used In | Purpose |
 |------------|--------|---------|---------|
-| Blue Ocean Strategy | W. Chan Kim & Renee Mauborgne (2004) | [focus-design.md](commands/pan/focus-design.md) Phase 3.1 | Four Actions Framework for competitive differentiation |
+| Blue Ocean Strategy | W. Chan Kim & Renée Mauborgne (article 2004, book 2005) | [focus-design.md](commands/pan/focus-design.md) Phase 3.1 | Four Actions Framework for competitive differentiation |
 | Wardley Mapping | Simon Wardley (2005) | [focus-design.md](commands/pan/focus-design.md) Phase 3.2 | Value chain evolution assessment for feature positioning |
 | STRIDE Threat Modeling | Microsoft — Loren Kohnfelder & Praerit Garg (1999) | [focus-design.md](commands/pan/focus-design.md) Phase 7 | Lightweight security threat identification |
 | TOGAF ADM | The Open Group | [ADR-0008](docs/decisions/ADR-0008-map-codebase-mermaid-togaf.md), map-codebase templates | Architecture domain alignment (Business, Application, Data, Technology) |
@@ -60,10 +60,10 @@ Detailed comparison in [COMPARISON.md](docs/COMPARISON.md). Competitive analysis
 | Tool | What We Learned | Referenced In |
 |------|----------------|---------------|
 | Aider | Auto-commit per edit, repo map context strategy | [COMPARISON.md](docs/COMPARISON.md), [focus-design.md](commands/pan/focus-design.md) Phase 2 |
-| Cursor | Embeddings-based indexing, .cursorrules, multi-agent (8 parallel) | [COMPARISON.md](docs/COMPARISON.md), [industry comparison spec](docs/specs/industry_comparison_and_feature_gaps_featureai.md) |
+| Cursor (renamed Grok Build in 2026) | Embeddings-based indexing, .cursorrules, multi-agent (8 parallel) | [COMPARISON.md](docs/COMPARISON.md), [industry comparison spec](docs/specs/industry_comparison_and_feature_gaps_featureai.md) |
 | Continue.dev | IDE extension model, context providers, slash commands | [COMPARISON.md](docs/COMPARISON.md), [focus-design.md](commands/pan/focus-design.md) Phase 2 |
 | Cline | Separate plan/act modes with different model configs — inspired PAN's tier-based execution (MICRO/STANDARD/FULL) | [COMPARISON.md](docs/COMPARISON.md), [focus-commands spec](docs/specs/pan_focus_commands_featureai.md) |
-| Windsurf | RAG + AST indexing, Wave multi-agent execution | [COMPARISON.md](docs/COMPARISON.md), [industry comparison spec](docs/specs/industry_comparison_and_feature_gaps_featureai.md) |
+| Windsurf (now Devin Desktop) | RAG + AST indexing, Wave multi-agent execution | [COMPARISON.md](docs/COMPARISON.md), [industry comparison spec](docs/specs/industry_comparison_and_feature_gaps_featureai.md) |
 | GitHub Copilot Workspace | Task decomposition, plan-execute-verify pattern | [COMPARISON.md](docs/COMPARISON.md), [focus-design.md](commands/pan/focus-design.md) Phase 2 |
 | Devin | Cloud IDE with sandbox execution, parallel agents | [COMPARISON.md](docs/COMPARISON.md) |
 | Taskmaster AI | Task breakdown, prioritization (high/medium/low), dependency tracking, `next` command — same problem space as focus-scan | [focus-commands spec](docs/specs/pan_focus_commands_featureai.md) |
@@ -107,7 +107,7 @@ Referenced in the standards integration research. PAN does not embed these tools
 | Finding | Sources | Referenced In |
 |---------|---------|---------------|
 | 24.7-45% of AI-generated code has security flaws | Multiple 2025-2026 academic studies | [standards spec](docs/specs/standards_integration_featureai.md) |
-| 2.74x more vulnerabilities in AI-assisted PRs | 2025-2026 research | [standards spec](docs/specs/standards_integration_featureai.md) |
+| Security issues up to 2.74x more common in AI-assisted PRs | [CodeRabbit report](https://www.coderabbit.ai/blog/state-of-ai-vs-human-code-generation-report) (2025) | [standards spec](docs/specs/standards_integration_featureai.md) |
 | "Vibe coding" security consensus: treat AI code as untrusted | Black Duck, Palo Alto Networks, Dark Reading | [standards spec](docs/specs/standards_integration_featureai.md) |
 
 ## Visualization Standards
@@ -137,8 +137,8 @@ Ideas that originated within PAN Wizard (not borrowed from external sources):
 | Innovation | What | Status |
 |-----------|------|--------|
 | Wave-based parallel agent execution | Multi-agent orchestration with dependency-aware parallelization | Present since PAN's first release (0.1.0); Cursor 2.0 and Windsurf Wave 13 already had parallel agents then ([ADR-0001](docs/decisions/ADR-0001-strategic-feature-prioritization.md)), so it is not a differentiator — see [COMPARISON.md](docs/COMPARISON.md) |
-| 5-runtime installer | Single `npx` command installs to Claude Code, OpenCode, Gemini, Codex, Copilot CLI | Spec-driven peers also install into many runtimes — see [COMPARISON.md](docs/COMPARISON.md) |
-| Zero runtime dependencies | Entire system runs on Node.js built-ins only | Architectural constraint, not found in competitors |
+| 6-runtime installer | Single `npx` command installs to Claude Code, OpenCode, Gemini, Codex, Copilot CLI, Pi | Spec-driven peers also install into many runtimes — see [COMPARISON.md](docs/COMPARISON.md) |
+| Zero runtime dependencies | Entire system runs on Node.js built-ins only | Architectural constraint; not unique (Superpowers' package has none either, while gsd-core's has two) |
 | Reality Score prioritization | Mathematical scoring formula for work item prioritization (UV, TC, RR, JS) | `/pan:focus-auto --step scan` (formerly `/pan:focus-scan`) |
 | Budget point system | Token-agnostic capacity planning (XS=1, S=2, M=4, L=10, XL=20) | [ADR-0003](docs/decisions/ADR-0003-smart-execution.md) |
 | Advisory standards compliance | 12-standard catalog that advises without blocking | [ADR-0010](docs/decisions/ADR-0010-standards-integration.md) |

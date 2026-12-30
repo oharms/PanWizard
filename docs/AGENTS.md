@@ -60,7 +60,7 @@ PAN uses specialized agents, each running as a subagent in a fresh context windo
 |-------|---------|-----------|-------|-------|
 | `pan-previewer` | Foresight — blast radius / dependency graph / milestone ETA in one agent (3 modes); a phase preview carries a `## Cost` section (p50 and p10–p90 per phase and per plan) taken only from the cost forecast, which reports `insufficient` below five past runs | `/pan:preview` | Read, Bash, Glob, Grep, Write | cyan |
 | `pan-hardener` | OWASP Top 10 + STRIDE security audit on files changed in a phase; reports every security finding, since the findings ledger never suppresses one | `/pan:review-deep` (also `--deep-review` on exec-phase and `/pan:focus-auto --step exec`), `/pan:focus-auto` Pass 3, native `/pan-review-pipeline` script (Claude Code) | Read, Grep, Glob, Bash, Write | red |
-| `pan-meta-reviewer` | Reviews the reviewer + hardener output; flags missed issues, disputes overstated severities | `/pan:review-deep` (also `--deep-review` on exec-phase and `/pan:focus-auto --step exec`, where it reviews the hardener's report alone), native `/pan-review-pipeline` script (Claude Code) | Read, Grep, Glob, Bash, Write | pink |
+| `pan-meta-reviewer` | Reviews the reviewer + hardener output; flags missed issues, disputes overstated severities, and tries to prove each critical or high finding with a test that passes at the phase's base and fails at HEAD (`pan-tools findings prove`) | `/pan:review-deep` (also `--deep-review` on exec-phase and `/pan:focus-auto --step exec`, where it reviews the hardener's report alone), native `/pan-review-pipeline` script (Claude Code) | Read, Grep, Glob, Bash, Write | pink |
 | `pan-knowledge` | Grounded Q&A / multi-turn discussion / playbook generation (3 modes) | `/pan:knowledge` | Read, Grep, Glob, Bash, Write | cyan |
 | `pan-counterfactual` | Explores alternative phase approaches in isolated git worktree | `/pan:what-if` | Read, Write, Edit, Bash, Grep, Glob | purple |
 | `pan-conductor` | Top-level orchestrator for hierarchical exec — decomposes a phase, spawns sub-agents in waves, enforces safety harness | `/pan:exec-phase --hierarchical`, `/pan:army` | Read, Write, Bash, Glob, Grep, Task | orange |
@@ -204,7 +204,7 @@ Agents are ordered by workflow stage: project init → brownfield → phase plan
 **Inputs:**
 - `project.md` — Project vision and constraints
 - `requirements.md` — Scoped requirements with REQ-IDs
-- `.planning/research/research-summary.md` — Research findings and phase suggestions
+- `.planning/research/research-summary.md` (only when research was asked for) — the answered questions and the v2 ideas; an idea does not enter v1 by itself
 
 **Outputs:**
 | File | Contents |
@@ -312,6 +312,7 @@ files_modified: []
 autonomous: true
 requirements: [REQ-01, REQ-02]   # must not be empty
 user_setup: []
+planned_commit: <sha>            # git rev-parse HEAD when the plan was written
 must_haves:
   truths: []       # derived from goal-backward analysis
   artifacts: []
@@ -426,6 +427,7 @@ Each plan contains 2-3 XML-structured tasks with: `<name>`, `<files>`, `<action>
 - Documents all deviations in summary.md (what changed, why, and its cost if wrong: low / medium / high)
 - Lists what it finished but is unsure of under the summary's `## Concerns` (each with a cost if wrong), and then returns `## DONE_WITH_CONCERNS` instead of `## PLAN COMPLETE`
 - Authentication gates recognized as normal flow, not failures
+- Local offload (`local_executor` in config.json, off by default): when it is on and its model answers, the executor writes a spec for each ordinary `auto` task, hands it to the local model with `pan-tools delegate run`, reviews the diff, runs the verification and commits; checkpoints, TDD RED steps and security-sensitive tasks stay with the executor
 - Never edits a test to make it pass: when a test and the task cannot both hold, it stops and returns `## BLOCKED_SPEC_CONFLICT`
 
 **Return statuses:** `## PLAN COMPLETE`, `## DONE_WITH_CONCERNS` (complete, with concerns listed), `## CHECKPOINT REACHED` (checkpoint or auth gate, with its type) and `## BLOCKED_SPEC_CONFLICT` (a test conflicts with the task).
@@ -534,6 +536,7 @@ Each plan contains 2-3 XML-structured tasks with: `<name>`, `<files>`, `<action>
 - Structured report returned to milestone auditor (not a file on disk)
 - Wiring status: connected exports, orphaned exports, missing connections
 - Flow status: complete flows, broken flows with specific break points
+- API routes with no caller, and sensitive pages or routes that never check who is signed in
 
 **E2E Flow Verification:**
 - **Auth Flow:** form → API → session/token → redirect

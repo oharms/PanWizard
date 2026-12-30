@@ -19,5 +19,5 @@ Validate `.planning/` directory integrity and report actionable issues. Checks f
 
 <process>
 Execute the health workflow from @~/.claude/pan-wizard-core/workflows/health.md end-to-end.
-Pass the arguments to the workflow, which forwards `--repair`, `--standards`, `--full`, `--drift` and `--links` to `validate health`.
+Pass the arguments to the workflow, which forwards `--standards`, `--full`, `--drift` and `--links` to `validate health`, and `--repair` once the user has accepted each repair class.
 </process>

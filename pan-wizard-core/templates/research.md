@@ -1,6 +1,6 @@
 # Research Template
 
-Template for `.planning/phases/XX-name/{phase_num}-research.md` - comprehensive ecosystem research before planning.
+Template for `.planning/phases/XX-name/{phase_num}-research.md` - comprehensive ecosystem research before planning, written by hand. `pan-phase-researcher` does not use it: it writes a shorter file that answers at most five questions.
 
 **Purpose:** Document what Claude needs to know to implement a phase well - not just "which library" but "how do experts build this."
 

@@ -35,17 +35,17 @@ Research is off by default; toggle off `plan_check` or `verifier` for familiar d
 
 ### How do I estimate token costs for a phase?
 
-Each phase goes through several agent stages. The figures below are rough guides, not measurements of your project; `/pan:cost` reports what your phases used:
+Ask PAN, once your project has some history: `/pan:preview phase <N>` forecasts a planned phase in dollars (p10, p50 and p90, from at least five past runs in your own cost ledger), and `/pan:cost` reports what your phases used. What a phase spends depends on which agents run:
 
-| Stage | Agents spawned | Approximate tokens | Skippable? |
-|-------|---------------|-------------------|------------|
-| Research (new-project) | 1 project researcher, at most 5 questions | small, bounded | Off by default: runs only with `--research` (or `--research market`), idea frontmatter `research_enabled: true`, or when you choose it at new-project's research question |
-| Research (plan-phase) | 1 phase researcher, at most 5 questions | small, bounded | Off by default: runs only with `--research` or `workflow.research: true` |
-| Planning | 1 planner + 1 plan-checker (2 checks on the sized ceremony, 3 under `quality`); a precisely specified small phase is planned and checked by the engine, with neither | 20-40K | Checker skippable (`plan_check: false`) |
-| Execution | 1 executor per plan (fresh context each) | 20-80K per plan | No |
-| Verification | 1 verifier | 10-20K | Yes (`verifier: false`) |
+| Stage | Agents spawned | Skippable? |
+|-------|---------------|------------|
+| Research (new-project) | 1 project researcher, at most 5 questions | Off by default: runs only with `--research` (or `--research market`), idea frontmatter `research_enabled: true`, or when you choose it at new-project's research question |
+| Research (plan-phase) | 1 phase researcher, at most 5 questions | Off by default: runs only with `--research` or `workflow.research: true` |
+| Planning | 1 planner + 1 plan-checker (2 checks on the sized ceremony, 3 under `quality`); a precisely specified small phase is planned and checked by the engine, with neither | Checker skippable (`plan_check: false`) |
+| Execution | 1 executor per plan (fresh context each) | No |
+| Verification | 1 verifier | Yes (`verifier: false`) |
 
-**Profile multiplier:** the numbers above assume the default `balanced` profile, where planning, design, orchestration and the final review agents are on the reasoning tier and inherit the model you launched with (the review agents also pin their own), while every other agent — the executor, the researchers, the debugger, the verifier and the routine checkers — runs on the mid tier and the ceremony is sized. `quality` keeps every agent on the reasoning tier and runs the full ceremony on everything. `budget` is the only profile that down-tiers the rest: mid for the planning, orchestration and code-writing agents, fast for research, review, verification and the utility agents. On PAN's relative cost scale (`pan-tools estimate-cost`, reasoning = 15×, mid = 3×, fast = 1×) that puts `quality` at ~15× baseline, `balanced` at ~6×, and `budget` at ~1.6×.
+**Profile multiplier:** under the default `balanced` profile, planning, design, orchestration and the final review agents are on the reasoning tier and inherit the model you launched with (the review agents also pin their own), while every other agent — the executor, the researchers, the debugger, the verifier and the routine checkers — runs on the mid tier and the ceremony is sized. `quality` keeps every agent on the reasoning tier and runs the full ceremony on everything. `budget` is the only profile that down-tiers the rest: mid for the planning, orchestration and code-writing agents, fast for research, review, verification and the utility agents. On PAN's relative cost scale (`pan-tools estimate-cost`, reasoning = 15×, mid = 3×, fast = 1×) that puts `quality` at ~15× baseline, `balanced` at ~6×, and `budget` at ~1.6×.
 
 **Optimization tips:**
 - Leave research off for familiar domains (it is off by default; `/pan:plan-phase N --research` turns it on for one phase)
@@ -94,7 +94,7 @@ npx pan-wizard --copilot --local --uninstall
 npx pan-wizard --pi --local --uninstall
 ```
 
-This removes all PAN commands, agents, hooks, and settings while preserving your other configurations. Two things stay for you to remove: backups of PAN files you edited (`<runtime dir>/pan-local-patches/`, no longer git-ignored), and an MCP entry you added by hand (`[mcp_servers.pan]` in Codex's `config.toml`, or `claude mcp remove pan --scope user` after a global Claude install).
+This removes all PAN commands, agents, hooks, and settings while preserving your other configurations. Two things stay for you to remove: backups of PAN files you edited (`<runtime dir>/pan-local-patches/`, no longer git-ignored), and an MCP entry you added by hand (`[mcp_servers.pan]` in Codex's `config.toml`, or `claude mcp remove pan --scope user` after a global Claude install). Your project's `.planning/` and PAN's settings in `~/.pan-wizard/` are kept too. An install made with `--config-dir <path>` needs the same flag to uninstall.
 
 ## Workflow
 
@@ -121,7 +121,7 @@ The note carries no countdown and asks the agent to keep working at full quality
 Yes. The full workflow is `discuss → plan → execute → verify`, but:
 - Skip `discuss-phase` if you're fine with Claude's defaults
 - Skip `/pan:verify-phase` unless you want a re-check: `/pan:exec-phase` already runs the verifier (turn it off with `workflow.verifier: false`)
-- Use `/pan:quick` for one-off tasks that don't need full planning
+- Use `/pan:quick` for one-off tasks that don't need full planning (the project still needs a roadmap, which `/pan:new-project` writes)
 - Research is off by default; `/pan:plan-phase N --research` adds it for one phase, and `--skip-research` leaves it out when `workflow.research` is `true`
 
 ### Why won't PAN mark my phase complete?
@@ -152,7 +152,7 @@ Yes. Add granular permissions to `.claude/settings.json`:
 }
 ```
 
-Note: you'll be prompted to approve agent spawning and other operations, which can slow down automated workflows.
+Note: you can still be prompted to approve agent spawning and other operations, which can slow down automated workflows. The list does not cover `node`, which runs every `pan-tools` call, or your project's own test command.
 
 ## Spec B v2 and Later Features
 
@@ -176,7 +176,7 @@ Only when the phase has ≥4 autonomous plans that genuinely parallelize and the
 
 ### Can the army run on a schedule / unattended?
 
-Within a run, yes — it self-drives the loop. Across days, `/pan:army --schedule daily --daily-budget 200` arms a self-resuming campaign. PAN isn't a daemon, so it doesn't wake itself: it writes a schedule descriptor and you point an external trigger at it — a host scheduler (Claude Code routines / cron / scheduled tasks) or a `/loop` — which polls `pan-tools campaign due` and runs `/pan:army --continue` when due. Each day's spend is tracked against `--daily-budget` (advisory — `campaign due` reports `budget_exhausted_today` only when the schedule is armed with `pan-tools campaign schedule --enforce-budget`, which `/pan:army --schedule … --enforce-budget` does for you; `--advisory-budget` turns it back off. Otherwise only the `/pan:army --continue` prompt tells the conductor to stop once the day's spend is used up) and the campaign resumes the next day; `pan-tools campaign status` shows where it stands. Crucially, scheduling changes nothing about safety: the merge to a protected branch is still an `always-ask` human gate, so a scheduled campaign burns the backlog down to staged, reviewed, green PRs and waits for you at every merge.
+Within a run, yes — it self-drives the loop. Across days, `/pan:army --schedule daily --daily-budget 200` arms a self-resuming campaign. PAN isn't a daemon, so it doesn't wake itself: it writes a schedule descriptor and you point an external trigger at it — a host scheduler (Claude Code routines / cron / scheduled tasks) or a `/loop` — which polls `pan-tools campaign due` and runs `/pan:army --continue` when due. Each day's spend is tracked against `--daily-budget`, which counts PAN's effort points, not dollars (advisory — `campaign due` reports `budget_exhausted_today` only when the schedule is armed with `pan-tools campaign schedule --enforce-budget`, which `/pan:army --schedule … --enforce-budget` does for you; `--advisory-budget` turns it back off. Otherwise only the `/pan:army --continue` prompt tells the conductor to stop once the day's spend is used up) and the campaign resumes the next day; `pan-tools campaign status` shows where it stands. Crucially, scheduling changes nothing about safety: the merge to a protected branch is still an `always-ask` human gate, so a scheduled campaign burns the backlog down to staged, reviewed, green merge requests (local records, not GitHub pull requests) and waits for you at every merge.
 
 ### Is `/pan:army` safe to let loose on my repo?
 

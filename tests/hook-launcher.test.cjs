@@ -80,6 +80,34 @@ describe('buildLocalHookCommand', () => {
 describe('an upgrade repoints the hooks an older install registered', () => {
   const commandsOf = (hooks) => Object.values(hooks).flat().flatMap((g) => g.hooks.map((h) => h.command));
 
+  test('the statusline: PAN\'s old command is replaced, a user\'s own stays', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-launcher-sl-'));
+    try {
+      installInto(dir, ['--claude']);
+      const file = path.join(dir, '.claude', 'settings.json');
+      const settings = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const wanted = lib.buildLocalHookCommand('.claude', 'pan-statusline.js');
+      for (const [before, after] of [['node .claude/hooks/pan-statusline.js', wanted], ['node my-line.js', 'node my-line.js']]) {
+        settings.statusLine = { type: 'command', command: before };
+        fs.writeFileSync(file, JSON.stringify(settings));
+        installInto(dir, ['--claude']);
+        assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).statusLine.command, after);
+      }
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test('codex: a hooks.json that is not strict JSON is left as it is', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-launcher-cx-'));
+    try {
+      const file = path.join(dir, '.codex', 'hooks.json');
+      const mine = '{\n  // my own hook\n  "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "node mine.js" }] }] }\n}\n';
+      fs.mkdirSync(path.dirname(file));
+      fs.writeFileSync(file, mine);
+      installInto(dir, ['--codex']);
+      assert.equal(fs.readFileSync(file, 'utf8'), mine);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+
   test('claude and codex: PAN\'s old commands are replaced, an edited one and a foreign one stay', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pan-launcher-up-'));
     try {

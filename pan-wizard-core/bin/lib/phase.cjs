@@ -922,39 +922,39 @@ function updateStateAfterPhaseComplete(cwd, { phaseNum, totalPhases: _totalPhase
 
   // Update Current Phase
   stateContent = stateContent.replace(
-    /(\*\*Current Phase:\*\*\s*).*/,
+    /(\*\*Current Phase:\*\*[ \t]*).*/,
     `$1${nextPhaseNum || phaseNum}`
   );
 
   // Update Current Phase Name
   if (nextPhaseName) {
     stateContent = stateContent.replace(
-      /(\*\*Current Phase Name:\*\*\s*).*/,
+      /(\*\*Current Phase Name:\*\*[ \t]*).*/,
       `$1${nextPhaseName.replace(/-/g, ' ')}`
     );
   }
 
   // Update Status
   stateContent = stateContent.replace(
-    /(\*\*Status:\*\*\s*).*/,
+    /(\*\*Status:\*\*[ \t]*).*/,
     `$1${isLastPhase ? 'Milestone complete' : 'Ready to plan'}`
   );
 
   // Update Current Plan
   stateContent = stateContent.replace(
-    /(\*\*Current Plan:\*\*\s*).*/,
+    /(\*\*Current Plan:\*\*[ \t]*).*/,
     '$1Not started'
   );
 
   // Update Last Activity
   stateContent = stateContent.replace(
-    /(\*\*Last Activity:\*\*\s*).*/,
+    /(\*\*Last Activity:\*\*[ \t]*).*/,
     `$1${today}`
   );
 
   // Update Last Activity Description
   stateContent = stateContent.replace(
-    /(\*\*Last Activity Description:\*\*\s*).*/,
+    /(\*\*Last Activity Description:\*\*[ \t]*).*/,
     `$1Phase ${phaseNum} complete${nextPhaseNum ? `, transitioned to Phase ${nextPhaseNum}` : ''}`
   );
 

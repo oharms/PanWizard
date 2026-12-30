@@ -51,7 +51,7 @@ The CLI:
 3. Creates a git worktree at `<parent-of-cwd>/pan-whatif-<phase>-<slug>-<ts>` on a fresh branch `pan-whatif/<phase>-<slug>-<ts>`.
 4. Returns `{phase, phase_name, scenario, slug, plans, summaries, has_executed, worktree: {worktree_path, branch, base}}`.
 
-If worktree creation fails (not a git repo, dirty tree blocking, etc.), abort with a clear error.
+If worktree creation fails (not a git repo, no commit yet, etc.), abort with a clear error.
 
 ### Stage 2 — Spawn pan-counterfactual
 

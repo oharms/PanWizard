@@ -12,6 +12,7 @@ allowed-tools:
   - Edit
   - Write
   - Task
+  - AskUserQuestion
 ---
 <objective>
 Verify that the phase delivered what it promised, not just that its tasks completed.

@@ -149,7 +149,7 @@ Test cadence by tier:
 - **STANDARD (M):** The item's own tests after each item; the full test suite once, at the batch end.
 - **FULL (L/XL):** The project's build step (if it has one) + the item's own tests after each item; the full test suite once, at the batch end.
 
-When the batch-end suite fails, find the item that broke it before Rule 6 reverts anything: run the failing tests against each item's change in turn (the items' commits make this a `git stash`/checkout away), then fix or revert that item alone. Do not run the suite again when no file has changed since its last run, and keep its output short (the summary reporter, or the last lines).
+When the batch-end suite fails, find the item that broke it before Rule 6 reverts anything: run the failing tests against each item's change in turn (nothing is committed before Stage 6, so take the other items' edits out while you test one), then fix or revert that item alone. Do not run the suite again when no file has changed since its last run, and keep its output short (the summary reporter, or the last lines).
 
 ### Rule 4: Don't Invent — Follow the Plan
 Implement exactly what the batch says. Do not:
@@ -165,7 +165,7 @@ Implement exactly what the batch says. Do not:
 - Use file-based input for shell-sensitive content when needed
 
 ### Rule 6: Revert Fast, Don't Dig Deep
-If a fix doesn't work within 5 minutes, revert and move on. Failed items carry forward.
+If a fix doesn't work within 5 minutes (15 for a FULL item), revert and move on. Failed items carry forward.
 
 ### Rule 7: Verify Understanding Before Coding
 For M/L/XL items, state your understanding before writing code:
@@ -271,7 +271,7 @@ Display the execution batch to user, then continue automatically.
 2. READ target files + test files
 3. STATE INTENT — "I will modify [files], adding [what], to achieve [goal]"
 4. IMPLEMENT across necessary files
-5. TEST — full test suite
+5. TEST — the item's own tests (the full suite runs once, at the batch end: Rule 3)
 6. CONFIRM — pass -> DONE | regresses -> REVERT -> FAILED
 ```
 
@@ -283,7 +283,7 @@ Display the execution batch to user, then continue automatically.
 4. STATE INTENT — "I will modify [files]. Risk: [what could break]"
 5. IMPLEMENT in logical chunks
 6. BUILD — run the project's build step if the item changed what it builds
-7. TEST — full test suite
+7. TEST — the item's own tests (the full suite runs once, at the batch end: Rule 3)
 8. CONFIRM — all pass -> DONE | fail -> investigate (15 min max) -> REVERT -> FAILED
 ```
 
@@ -291,14 +291,14 @@ Display the execution batch to user, then continue automatically.
 
 Classify every error before acting. The classification determines the recovery protocol.
 
-**RECOVERABLE (retry with analysis, max 3 attempts):**
+**RECOVERABLE (retry with analysis, max 3 attempts; one for a MICRO item):**
 - Test failure after code change — read the error output, fix the root cause, re-test
 - File not found — search for moved/renamed paths via Grep/Glob
 - Build failure from syntax error — fix the typo, rebuild
 - Merge conflict in a non-critical file — attempt auto-resolution
 
 **UNRECOVERABLE (halt the item, mark FAILED, move to next):**
-- Same test failure persists after 3 fix attempts — revert all changes for this item
+- Same test failure persists after the last allowed fix attempt — revert all changes for this item
 - Permission or auth error on a critical path — cannot proceed without user action
 - State corruption (malformed JSON in planning files) — stop, report to user
 - Persistent build failure unrelated to current item — stop execution, report
@@ -433,7 +433,7 @@ Run `/pan:focus-auto --step scan` to regenerate the scan.
 - Batch implement without testing between items — a silent failure in item 2 corrupts items 3-5 before you detect it (Rule 3)
 - Expand scope beyond the batch item — unplanned changes bypass the budget system and risk compounding failures (Rule 4)
 - Ignore cross-platform path issues — hardcoded separators break on Windows or vice versa (Rule 5)
-- Spend more than 5 minutes debugging a single failure — diminishing returns; revert preserves budget for remaining items (Rule 6)
+- Spend more than 5 minutes (15 for a FULL item) debugging a single failure — diminishing returns; revert preserves budget for remaining items (Rule 6)
 - Start coding without stating understanding for M+ items — misunderstanding the problem wastes the entire implementation (Rule 7)
 - Change test expectations to match broken code — this hides bugs instead of fixing them (Rule 8)
 - Claim items are fixed without running tests — unverified claims erode the entire verification pipeline (Rule 9)

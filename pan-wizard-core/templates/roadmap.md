@@ -128,8 +128,10 @@ Phases execute in numeric order: 2 → 2.1 → 2.2 → 3 → 3.1 → 4
 
 <status_values>
 - `Not started` - Haven't begun
-- `In progress` - Currently working
-- `Complete` - Done (add completion date)
+- `Planned` - Plans written, none executed
+- `In Progress` - Some plans executed
+- `Executed` - Every plan has a summary, phase not yet verified
+- `Complete` - Verified and done (add completion date)
 - `Deferred` - Pushed to later (with reason)
 </status_values>
 

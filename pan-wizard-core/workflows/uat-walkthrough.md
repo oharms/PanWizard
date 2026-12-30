@@ -12,7 +12,7 @@ The user is the oracle here. You present what they should be able to observe, th
 ```bash
 INIT=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs init phase-op "${PHASE_ARG}")
 ```
-Take `phase_dir`, `phase_number` and `phase_name` from the JSON. Look for an existing session:
+Take `phase_dir`, `phase_number`, `padded_phase` and `phase_name` from the JSON. Look for an existing session:
 
 ```bash
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs uat status "${PHASE_NUMBER}"
@@ -108,7 +108,7 @@ UAT found {issues} issue(s), diagnosed in {phase_num}-uat.md.
 Next: /pan:plan-phase {phase_num} --gaps
 ```
 
-Without gaps: "UAT passed. Continue with `/pan:exec-phase {phase_num}` (transition) or the next phase."
+Without gaps: "UAT passed. Continue with `/pan:progress`, which names the next step."
 </step>
 
 </process>

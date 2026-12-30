@@ -340,8 +340,9 @@ async function runGate(g, o, env, logDir) {
   // Its own temp directory: tests that use a fixed name under os.tmpdir() must not meet
   // another gate's run of the same test.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `pan-lci-${g.id}-`));
-  // The host suite runs at most HOST_TEST_CONCURRENCY files at once (scripts/run-tests.cjs).
-  const cap = /^host-/.test(g.id) ? { PAN_TEST_CONCURRENCY: env.PAN_TEST_CONCURRENCY || String(HOST_TEST_CONCURRENCY) } : {};
+  // The host suite runs, the coverage gate's included, take at most HOST_TEST_CONCURRENCY
+  // files at once (scripts/run-tests.cjs, scripts/coverage-gate.cjs).
+  const cap = /^(host-|coverage$)/.test(g.id) ? { PAN_TEST_CONCURRENCY: env.PAN_TEST_CONCURRENCY || String(HOST_TEST_CONCURRENCY) } : {};
   const opts = { cwd: o.root, env: { ...env, ...cap, TEMP: tmp, TMP: tmp, TMPDIR: tmp }, ...(g.opts || {}) };
   stream.write(`$ ${[g.cmd, ...g.args].join(' ')}\n\n`);
   let r = await runOne(g.cmd, g.args, opts, stream);

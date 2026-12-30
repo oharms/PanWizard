@@ -98,9 +98,9 @@ Template placeholders (see `debug-subagent-prompt.md`):
 - `{timeline}`: "Discovered during UAT"
 - `{true_or_false}`: `true` (symptoms are prefilled from the UAT gap)
 - `{goal}`: `find_root_cause_only` (UAT flow - plan-phase --gaps handles fixes)
+- `{slug}`: Generated from the issue summary
 
 Each gap gets its own reproduction, one per requirement or UAT truth it breaks (the debugger records `requirement:` beside the command). That command is the gap's closing check: the fix plan from `/pan:plan-phase --gaps` is done only when `node ~/.claude/pan-wizard-core/bin/pan-tools.cjs debug repro <slug>` turns green.
-- `{slug}`: Generated from the issue summary
 </step>
 
 <step name="collect_results">
@@ -187,7 +187,7 @@ Debug sessions: ${DEBUG_DIR}/
 Next: /pan:plan-phase {phase_num} --gaps
 ```
 
-No command runs this workflow as a sub-step, so end by giving the user the next step: `/pan:plan-phase {phase_num} --gaps` (it reads the diagnosed uat.md).
+The UAT walkthrough (`/pan:verify-phase {phase_num} --uat`) runs this workflow; end by giving the user the next step: `/pan:plan-phase {phase_num} --gaps` (it reads the diagnosed uat.md).
 </step>
 
 </process>

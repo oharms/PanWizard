@@ -94,6 +94,24 @@ function planningDirName() {
   return '.planning';
 }
 
+/**
+ * The project folder a session is in: the nearest folder up from `cwd` that holds the planning
+ * tree, no further than the repository root, and never the home folder or one that every user
+ * of the computer can write to (`/tmp`): what is in there may not be this project's.
+ * A host sends the folder the session is in at that moment, so after a `cd` the tree is above
+ * it. `cwd` when there is none.
+ */
+function projectRoot(cwd) {
+  const home = require('os').homedir();
+  for (let d = path.resolve(cwd), below = ''; d !== below; below = d, d = path.dirname(d)) {
+    if (!path.relative(home, d)) break;
+    if (below && process.platform !== 'win32' && (fs.statSync(d, { throwIfNoEntry: false })?.mode & 0o002)) break;
+    if (fs.existsSync(path.join(d, planningDirName()))) return d;
+    if (fs.existsSync(path.join(d, '.git'))) break;
+  }
+  return cwd;
+}
+
 /** Absolute path inside the active planning tree. */
 function planningPath(cwd, ...segments) {
   return path.join(cwd, ...planningDirName().split('/'), ...segments);
@@ -369,10 +387,10 @@ function readCurrentPhase(cwd) {
     const content = fs.readFileSync(planningPath(cwd, 'state.md'), 'utf-8');
     const fm = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
     if (fm) {
-      const m = fm[1].match(/^\s*current_phase\s*:\s*["']?([^"'\r\n]+)["']?\s*$/mi);
+      const m = fm[1].match(/^[ \t]*current_phase[ \t]*:[ \t]*["']?([^"'\r\n]+)["']?\s*$/mi);
       if (m && m[1].trim() && m[1].trim() !== 'null') return m[1].trim();
     }
-    const body = content.match(/\*\*Current Phase:\*\*\s*(.+)/i);
+    const body = content.match(/\*\*Current Phase:\*\*[ \t]*(.+)/i);
     if (body && body[1].trim()) return body[1].trim();
     return null;
   } catch {
@@ -1219,7 +1237,7 @@ if (require.main === module) {
       // Prefer cwd from the event (Claude Code sends it in most hook payloads);
       // fall back to process.cwd() which is the project root when Claude Code
       // invokes the hook.
-      const cwd = data.cwd || data.workspace?.current_dir || process.cwd();
+      const cwd = projectRoot(data.cwd || data.workspace?.current_dir || process.cwd());
       if (deferToClaudeRegistration(cwd)) return;
       // M62: a global-install hook fires in every repo; don't pollute non-PAN
       // projects with .planning/ metrics artifacts. The tree must already exist —

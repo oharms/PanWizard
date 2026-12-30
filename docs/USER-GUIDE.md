@@ -63,7 +63,7 @@ PAN asks you questions about your project — what you're building, who it's for
 /pan:plan-phase 1
 ```
 
-PAN creates detailed execution plans for Phase 1 with specific tasks and validates them through a quality checker (with `--research`, or `workflow.research: true`, a researcher first answers the open questions that block building). Each plan targets a single concern with 2-3 atomic tasks, and carries a `## Review Focus` section: at most five untested inputs or failure modes, each tied to a task and a test (or `None — <reason>`). Before the checker runs, code checks send a broken plan set straight back to the planner: `verify plan-set`, `verify review-focus` and `verify decisions` (plans cite only the `DD-N` design decisions the design records, and every recorded one is cited). When the checker runs, `research lint` runs before it but never blocks: claims in the research's `## Claims` table with no source or checked date, and stale ones, go to the checker.
+PAN creates detailed execution plans for Phase 1 with specific tasks and validates them through a quality checker (with `--research`, or `workflow.research: true`, a researcher first answers the open questions that block building). Each plan targets a single concern with 2-3 atomic tasks, and carries a `## Review Focus` section: at most five untested inputs or failure modes, each tied to a task and a test (or `None — <reason>`). Before the checker runs, code checks send a broken plan set straight back to the planner: `verify plan-set`, `verify review-focus` and `verify decisions` (plans cite only the `DD-N` design decisions the design records, and every recorded one is cited). When the checker runs, `research lint` runs before it but never blocks: claims in the research's `## Claims` table with no source or checked date, and stale ones, go to the checker. A small phase whose requirements already say precisely what to build is lighter by default: PAN's engine writes and checks its plan (one task per requirement, up to `workflow.lean_max_requirements` in a plan) with no planner or checker agent, unless you pass `--quality`.
 
 **What gets created:**
 - `.planning/phases/01-{name}/01-01-plan.md` — First execution plan
@@ -375,7 +375,7 @@ Some commands were folded into flags of another command. The old names keep work
 | Command | Purpose | When to Use |
 |---------|---------|-------------|
 | `/pan:map-codebase` | Analyze existing codebase (one agent for small repos, several in parallel above the size threshold) | Before `/pan:new-project` on existing code |
-| `/pan:quick` | Ad-hoc task with PAN guarantees | Bug fixes, small features, config changes |
+| `/pan:quick [--full] [--quality]` | Ad-hoc task with PAN guarantees; `--full` adds a plan check and verification, `--quality` keeps the planner for a task PAN would otherwise plan without one | Bug fixes, small features, config changes |
 | `/pan:debug [desc]` | Systematic debugging with persistent state | When something breaks |
 | `/pan:todo-add [desc]` | Capture an idea for later | Think of something during a session |
 | `/pan:todo-check` | List pending todos | Review captured ideas |
@@ -434,13 +434,13 @@ pan-tools learnings list --raw   # Review what's been learned
 
 | Command | Purpose | When to Use |
 |---------|---------|-------------|
-| `/pan:focus-auto` | Continuous scan→plan→exec loop with a layered safety harness; `--step scan\|plan\|exec\|drift` runs one stage (classify work items, budget a batch, execute it, or repair doc-code drift) | Hands-off batch work across categories, or one stage at a time |
+| `/pan:focus-auto` | Continuous scan→plan→exec loop with a layered safety harness; `--step scan\|plan\|exec\|drift` runs one stage (classify work items, budget a batch, execute it, or audit doc-code drift, which it fixes only with `--repair`) | Hands-off batch work across categories, or one stage at a time |
 | `/pan:focus-design` | Multi-phase strategic feature investigation; writes the spec and ADR where `pan-tools design paths` says (`docs/specs/` and `docs/decisions/` when the project has both, else `.planning/designs/<slug>/`), then hands the design off with `design handoff` as a roadmap phase or a focus plan | Before building a new feature |
 | `/pan:focus-docs` | Multi-dimensional document audit with weighted quality scoring; `--sync` detects stale documentation counts | Quality assurance: "how trustworthy are my docs?", or after changes to check docs match code |
 
-**Focus workflow:** `/pan:focus-auto --step scan` → `--step plan` → `--step exec`, then `/pan:focus-docs --sync`. Scan collects work from phases, todos, and error patterns. Plan budgets items using one of 4 modes (bugfix/balanced/features/full). Exec provides the execution pipeline. Sync verifies documentation stays current. Or use `focus-auto` to run continuous scan→plan→exec cycles across the supported categories (cleanup, tests, stability, features, docs, optimize, prompts, security, distill). Use `/pan:focus-auto --step drift` to detect and repair documentation-code drift across all directories. Use `/pan:focus-docs` for deep quality audits with per-file scoring. The `security` category targets OWASP Top 10 + STRIDE issues; the `distill` category targets AI-generated code bloat with a 5-pass deterministic→AST→graph→LLM→memory pipeline.
+**Focus workflow:** `/pan:focus-auto --step scan` → `--step plan` → `--step exec`, then `/pan:focus-docs --sync`. Scan collects test failures, TODO/FIXME comments, missing test coverage, incomplete commands, features the roadmap or README promises, documentation gaps, and error patterns. Plan budgets items using one of 4 modes (bugfix/balanced/features/full). Exec provides the execution pipeline. Sync verifies documentation stays current. Or use `focus-auto` to run continuous scan→plan→exec cycles across the supported categories (cleanup, tests, stability, features, docs, optimize, prompts, security, distill). Use `/pan:focus-auto --step drift` to detect documentation-code drift across all directories; it only reports unless you add `--repair` (fix drifted docs) or `--create` (write missing ones). Use `/pan:focus-docs` for deep quality audits with per-file scoring. The `security` category targets OWASP Top 10 + STRIDE issues; the `distill` category targets AI-generated code bloat with a 5-pass deterministic→AST→graph→LLM→memory pipeline.
 
-**Phases and focus are one system.** Phases carry roadmap work; focus runs upkeep campaigns, and both write the same state. Before a cycle works a batch, `pan-tools focus route` hands each item that belongs to a roadmap phase (a phase, a plan inside one, or a requirement the traceability table maps to a phase) to `/pan:plan-phase` or `/pan:exec-phase` instead of doing it; focus executes only what it owns (unmapped requirements, todos, error patterns, debt). `next-action` (what `/pan:progress` and `/pan:resume` follow) puts an open focus cycle or a stale focus run first. `/pan:autodev` will not start while a focus run or an open focus cycle is live, and `focus auto` will not run beside a live autodev run.
+**Phases and focus are one system.** Phases carry roadmap work; focus runs upkeep campaigns, and both write the same state. Before a cycle works a batch, `pan-tools focus route` hands each item that belongs to a roadmap phase (a phase, a plan inside one, or a requirement the traceability table maps to a phase) to `/pan:plan-phase` or `/pan:exec-phase` instead of doing it; focus executes only what it owns (unmapped requirements, todos, error patterns, debt). `next-action` (what `/pan:progress` and `/pan:resume` follow) puts an open focus cycle or a stale focus run ahead of phase work; only a question still waiting for your answer comes before it. `/pan:autodev` will not start while a focus run or an open focus cycle is live, and `focus auto` will not run beside a live autodev run.
 
 **Focus work is recorded like any other task.** Every focus run that edits files (each `focus-auto` cycle, `--step exec`, and `focus-docs` with `--fix`, `--sync --all`, or drift `--create`/`--repair`) opens a cycle with `pan-tools focus open` before its first edit and closes it with `pan-tools focus close --files <changed files>`, which commits those files and then records the cycle. The cycle is a quick task, `.planning/quick/<n>-focus-<kind>-<date>/`, numbered alongside `/pan:quick`: state.md's Quick Tasks table gets one row per cycle (`focus: <category> — X of Y items`, the commit, the status), `/pan:resume` sees an open one, and under exclusive routing the guard counts it as PAN work. The test counts the campaign's regression breaker compares are measured by `focus open` and `focus close`, not reported by the session; each item's result goes into the batch file under `results`, and finished todos move to `todos/completed/`. That commit runs the same safety checks as `pan-tools commit`: it refuses a staged file named like a secret store or holding a credential, and unstages only what it staged itself. `/pan:focus-auto --stop` closes a cycle left open as failed.
 
@@ -751,7 +751,7 @@ The table shows the core agents. Under `balanced`, the other agents that stay on
 - **balanced** (default) -- Planning, design, orchestration and final review (planner, designer, conductor, reviewer, hardener, meta-reviewer) run on `inherit`; execution, research, debugging and the routine checkers run on the mid tier. This is the shape published middle profiles share: plan on the top model, execute on the mid tier. No `balanced` agent runs on the fast tier, and a fix round after a failed verification climbs the executor back to `inherit`. A few review agents also pin their own model; see the note below.
 - **budget** -- The opt-in cheap mode: mid for code-writing agents, fast for research and verification. Choose it explicitly for high-volume or less-critical work. Cheapness is opt-in, not the default.
 
-> Model tiering takes effect where a PAN workflow passes the resolved tier as a Task spawn's `model` (from `init` or `resolve-model`), and it is what `pan-tools estimate-cost` (shown by `/pan:settings --profile`) prices — `/pan:cost` does not use it, since the hooks take each record's tier from the model id they record; a spawn that passes no model uses the agent file's static `model:` — unset means `inherit`. A few security-review agents deliberately pin `model: opus` in their own frontmatter; `grep -l '^model: opus' .claude/agents/*.md` lists them (`~/.claude/agents/` in a global install). On Pi tiering has no effect, because every tier is the session's model.
+> Model tiering takes effect where a PAN workflow passes the resolved tier as a Task spawn's `model` (from `init` or `resolve-model`), and it is what `pan-tools estimate-cost` (shown by `/pan:settings --profile`) prices — `/pan:cost` does not use it, since the hooks take each record's tier from the model id they record; a spawn that passes no model uses the agent file's static `model:` — unset means `inherit`. A few review agents deliberately pin `model: opus` in their own frontmatter; `grep -l '^model: opus' .claude/agents/*.md` lists them (`~/.claude/agents/` in a global install). On Pi tiering has no effect, because every tier is the session's model.
 
 ### Routing Strategies
 
@@ -830,7 +830,7 @@ claude --dangerously-skip-permissions
 
 If a session ended in the middle of a plan, `/pan:resume` says which tasks are done and where the plan resumes. The executor starts the trailer block of each task's commit message with a `PAN-Step: <plan>/task-N` line (other trailers such as `Co-Authored-By` follow it), so the commit itself records the task, and a task counts as done only while its commit is still in the branch's history and not reverted: a commit lost in the crash is redone rather than skipped, and a rebase does not lose the record.
 
-A question PAN asked you and never got answered (a checkpoint, a decision, an autodev run that stopped for a person) is kept too. `/pan:progress` and `/pan:resume` ask it again before anything else, and accept only the answers it allows.
+A question PAN asked you and never got answered (a checkpoint, a decision, an autodev run that stopped for a person) is kept too. `/pan:progress` and `/pan:resume` show it again with the answers it suggests. You can answer in your own words, and it does not stop you from doing something else first.
 
 ### Preparing for Release
 
@@ -905,7 +905,7 @@ The ledger is committed with the planning docs, so the record travels with the p
 
 ### Self-Improvement Loop
 
-PAN Wizard ships a **cross-project meta-learning loop** that lets PAN itself get smarter every release. Run experiments against fresh ideas in isolated folders, harvest the resulting telemetry back to the source repo, promote generalizable findings into shipped artifacts that future installs read automatically.
+PAN Wizard ships a **cross-project meta-learning loop** that lets PAN itself get smarter every release. Run experiments against fresh ideas in isolated folders, harvest the resulting telemetry back to the source repo, promote generalizable findings into shipped artifacts that future installs read automatically. It is a tool for developing PAN: run it from a PAN source checkout. The `pan-tools` of an installed copy scaffolds the experiment folder but cannot install PAN into it (it reports `installer_skipped`).
 
 **The loop:**
 
@@ -998,11 +998,11 @@ Each coding tool loads a project instructions file at the start of every session
 
 | Tool | How it reads PAN's section |
 |---|---|
-| Claude Code | `CLAUDE.md` imports `AGENTS.md` (PAN adds the `@AGENTS.md` line) |
+| Claude Code | `CLAUDE.md` imports `AGENTS.md` (PAN adds a marked block there with the `@AGENTS.md` line and short instructions on what to keep when the session is compacted) |
 | Codex, OpenCode, Copilot CLI, Pi, oppi | `AGENTS.md` directly |
 | Gemini CLI | `AGENTS.md`, named in `context.fileName` in `.gemini/settings.json` (PAN adds it, and takes it out on uninstall). PAN writes no `GEMINI.md`, which Copilot would also load |
 
-With `instructions.routing: off` (the default since 3.42.2) the section says the project uses PAN and how its commands are named, and nothing more: a plain request such as "fix this bug" is handled the tool's own way, and PAN runs when you call a command. Opt in to more with `/pan:settings` or `pan-tools config-set instructions.routing <mode>`:
+With `instructions.routing: off` (the default since 3.42.2) the section says the project uses PAN, that `.planning/` changes through PAN commands, how those commands are named and where `pan-tools` lives, and nothing more: a plain request such as "fix this bug" is handled the tool's own way, and PAN runs when you call a command. Opt in to more with `/pan:settings` or `pan-tools config-set instructions.routing <mode>`:
 
 - `advisory` adds a short table: fix a bug → `debug`, small change → `quick`, plan → `plan-phase`, build → `exec-phase`, check → `verify-phase`, and so on, so a request in plain words reaches the PAN command. Before 3.42.2 this was the default, and it sent even a one-line fix through a PAN command.
 - `exclusive` adds that the project does this work only through PAN; with `hooks.guard: enforce` the guard then refuses a source edit made while no PAN task is in flight.
@@ -1116,7 +1116,7 @@ Inspect the roster any time with `pan-tools squad list` and `pan-tools squad sho
 
 A finished campaign should leave `pan-tools worktree list` empty. If it doesn't, run the sweep — leftover `pan-army-*` directories are a defect, not a souvenir.
 
-**The loop.** Each cycle runs plan → delegate → execute → review → integrate → learn. Quality must return green before integration; the Release agent (`pan-release`) then prepares the squash-merge, runs your configured `verification` command, and surfaces an `always-ask` approval — a human merges to the protected branch, not a bot. Recovery is always `git revert` or redeploying the previous tag. Between missions, the campaign's learn step runs `/pan:retro` (and `/pan:learn` when traces exist) and names the recurring patterns in the plan for the next mission. Agent memory does not carry them, because PAN does not load it into agents.
+**The loop.** Each cycle runs plan → delegate → execute → review → integrate → learn. Quality must return green before integration; the Release agent (`pan-release`) then prepares the squash-merge, runs your configured `verification` command, and surfaces an `always-ask` approval. You approve by running `pan-tools merge confirm <branch>` in your own terminal, which squash-merges it into the branch you have checked out; it refuses to run without an interactive terminal, so an agent cannot approve its own merge. Recovery is always `git revert` or redeploying the previous tag. Between missions, the campaign's learn step runs `/pan:retro` (and `/pan:learn` when traces exist) and names the recurring patterns in the plan for the next mission. Agent memory does not carry them, because PAN does not load it into agents.
 
 **Running it:**
 
@@ -1136,9 +1136,9 @@ The same caps that bound hierarchical exec bound the campaign — delegation-dep
 /pan:army "burn down the v1 backlog" --schedule daily --daily-budget 200
 ```
 
-This writes a schedule descriptor (`.planning/orchestration/schedule.json`) — PAN does **not** run itself in the background (it's not a daemon). You wire an external trigger that polls `pan-tools campaign due` and runs `/pan:army --continue` when it reports due: a host scheduler (Claude Code routines / cron / scheduled tasks) or a `/loop`. Nothing surfaces a due campaign when you next open the project (ADR-0034's session-open nudge is not built), so without a trigger it waits until you run `/pan:army --continue`. The `--daily-budget` is advisory (it surfaces the day's spend) unless the schedule is armed with `--enforce-budget` (`/pan:army --schedule … --enforce-budget`, or `pan-tools campaign schedule --enforce-budget`), which pauses a due run once the day's spend is used up; `--advisory-budget` turns that back off. Manage it with `pan-tools campaign status` (active/paused, spent today, next-due) and `campaign schedule --pause | --resume | --disable` (`--resume` undoes either).
+This writes a schedule descriptor (`.planning/orchestration/schedule.json`) — PAN does **not** run itself in the background (it's not a daemon). You wire an external trigger that polls `pan-tools campaign due` and runs `/pan:army --continue` when it reports due: a host scheduler (Claude Code routines / cron / scheduled tasks) or a `/loop`. Nothing surfaces a due campaign when you next open the project (ADR-0034's session-open nudge is not built), so without a trigger it waits until you run `/pan:army --continue`. The `--daily-budget` counts PAN's effort points, not dollars. It is advisory (it surfaces the day's spend) unless the schedule is armed with `--enforce-budget` (`/pan:army --schedule … --enforce-budget`, or `pan-tools campaign schedule --enforce-budget`), which pauses a due run once the day's spend is used up; `--advisory-budget` turns that back off. Manage it with `pan-tools campaign status` (active/paused, spent today, next-due) and `campaign schedule --pause | --resume | --disable` (`--resume` undoes either).
 
-**The one thing scheduling never changes:** the merge to a protected branch stays an `always-ask` human gate. A scheduled campaign runs the backlog down to staged, reviewed, green PRs unattended — and waits for you at every merge. Autonomy runs up to the irreversible step, a human at the step.
+**The one thing scheduling never changes:** the merge to a protected branch stays an `always-ask` human gate. A scheduled campaign runs the backlog down to staged, reviewed, green merge requests unattended (local records you approve with `pan-tools merge confirm`, not GitHub pull requests) — and waits for you at every merge. Autonomy runs up to the irreversible step, a human at the step.
 
 ### Army & project dashboard (`/pan:hud`)
 
@@ -1151,9 +1151,9 @@ This writes a schedule descriptor (`.planning/orchestration/schedule.json`) — 
 /pan:hud --stdout > dashboard.html   # print HTML instead of writing a file
 ```
 
-**What you see:** a mission banner (project, status, version/milestone, and metric cards for progress, current phase, requirements, and spend), what is being built now (the current phase and its pipeline stage), the full roadmap with per-phase status, telemetry (spend, tokens, cache-hit rate, by-squad breakdown), requirements-and-quality with the latest verification artifacts, and recent commits.
+**What you see:** a mission banner (project, status, version/milestone, and metric cards for progress, current phase, requirements, and spend), what is being built now (the current phase and its pipeline stage), the full roadmap with per-phase status, telemetry (spend, tokens, cache-hit rate, by-squad breakdown), requirements-and-quality with the latest verification artifacts, and recent commits. A focus panel appears when a focus run or an open focus cycle exists, and a project without a roadmap gets a planning-activity panel in its place.
 
-**On an army project**, four extra panels appear: a command stack showing Mission Control over the four squads with per-squad agent drill-down, the campaign panel (cadence, next-due, daily-budget bar, run history), the safety harness (merge gate, abort switch, active worktrees, budget, concurrency), and the active `army/*` worktrees. These army panels self-hide on a plain (non-army) project, so you always get a complete, useful page (graceful degradation per [ADR-0035](decisions/ADR-0035-army-hud-dashboard.md)).
+**On an army project**, up to four extra panels appear: a command stack showing Mission Control over the four squads with per-squad agent drill-down, the campaign panel (cadence, next-due, daily-budget bar, run history; only when a schedule is set), the safety harness (merge gate, abort switch, active worktrees, nesting depth, concurrency), and the active `army/*` worktrees. These army panels self-hide on a plain (non-army) project, so you always get a complete, useful page (graceful degradation per [ADR-0035](decisions/ADR-0035-army-hud-dashboard.md)).
 
 The file is fully self-contained — send `.planning/hud.html` to anyone and it opens with no dependencies. During a campaign, re-run after each cycle to watch squads, budget, worktrees, and committed output evolve.
 
@@ -1426,6 +1426,10 @@ worth knowing about:
 | OpenCode | `.opencode/opencode.json` (merged alongside permissions) | `mcp` |
 | Codex | *nothing* — a copy-pasteable TOML snippet is printed instead | — |
 
+These are the files of a local install. A `--global` install writes the same key in the
+runtime's global directory: `~/.copilot/mcp-config.json` for Copilot CLI, and the file of
+the same name for Pi, Gemini CLI and OpenCode.
+
 The merge is non-destructive: any MCP servers you already had are preserved, and a config
 file PAN cannot parse is **left untouched** and reported rather than rewritten. Uninstall
 removes only PAN's `pan` entry, deleting the file only if PAN was its sole occupant.
@@ -1473,7 +1477,9 @@ Codex and Copilot CLI use a "skills" format rather than slash commands. Each com
 | All agents | Yes | Yes | Yes | Yes | Yes | Yes (PAN's extension runs them) |
 | Hooks: update check, context monitor, cost + trace loggers | Yes | No | Update check only (Gemini has no context metric or subagent event for the others) | Update check and loggers (no context monitor: it cannot measure on Codex) | Update check and loggers (no context monitor: it cannot measure on Copilot) | Update check and loggers, through PAN's extension (no context monitor) |
 | Statusline (the context bridge the monitor reads) | Yes | No | No (Gemini CLI has no statusline command) | No | Yes (the monitor does not read it there) | No |
+| Pre-tool guard (`hooks.guard`) | Yes | No | Yes | Yes | Yes | Yes |
 | Stop guard (auto-advance boundary) | Yes | No | Yes | Yes | Yes | Yes |
+| Failed tool calls inside subagents recorded for `/pan:learn` | Yes | No | No | No | No | Yes |
 | State re-injection after context compaction | Yes | Yes (a plugin adds PAN's position to the compaction prompt) | Yes (two steps: `PreCompress` marks, `AfterTool` injects) | Yes | Yes (two steps: `preCompact` marks, `postToolUse` injects) | Yes |
 | Model profiles | Yes | Yes | Yes | Yes | Yes | No (agents run on the session's model unless `model_overrides` names one) |
 | Wave-based parallel execution | Yes | Depends on runtime | Depends on runtime | Yes | Yes | Yes |
@@ -1483,7 +1489,7 @@ Codex and Copilot CLI use a "skills" format rather than slash commands. Each com
 
 Hooks are supported by Claude Code, Gemini CLI, Codex (since June 2026, via `.codex/hooks.json` with Claude-compatible event names), and Copilot CLI. OpenCode runs no command hooks; instead PAN installs one OpenCode plugin, `.opencode/plugins/pan-wizard.js`, which adds PAN's position to the compaction prompt. Pi runs none either, and PAN's extension there, `.pi/extensions/pan-wizard.js`, runs the hook scripts itself. On Gemini CLI PAN registers the update check (`SessionStart`), the pre-tool guard (`BeforeTool`), the stop guard (`AfterAgent`, Gemini's end-of-turn event) and the state re-injection's two steps (`PreCompress` and `AfterTool`). Gemini exposes no context-window usage to hooks and has no subagent-completion event, so the context monitor and the cost and trace loggers do not run there. Two trust gates can keep registered hooks from running: headless Copilot (`copilot -p`) loads repository hooks only in a trusted folder (see [Troubleshooting](TROUBLESHOOTING.md#pans-hooks-do-not-run-under-copilot--p)), and Codex skips a new or changed hook until you trust it in `/hooks` — repeat that after a PAN upgrade that changes the hooks.
 
-**Copilot CLI interaction handling:** Copilot CLI has no structured input controls (no checkboxes, radio buttons, or multi-select). PAN Wizard's install-time converter automatically rewrites `AskUserQuestion` blocks into numbered text menus with clear selection instructions. Single-select questions show "Type a number or label to choose", multi-select shows "Type the numbers you want, separated by commas (e.g., 1,3)". This runs transparently during installation — no user configuration needed.
+**Copilot CLI interaction handling:** Copilot CLI has its own question form (`ask_user`), which PAN does not use yet. PAN Wizard's install-time converter automatically rewrites `AskUserQuestion` blocks into numbered text menus with clear selection instructions. Single-select questions show "Type a number or label to choose", multi-select shows "Type the numbers you want, separated by commas (e.g., 1,3)". This runs transparently during installation — no user configuration needed.
 
 ---
 
@@ -1522,7 +1528,7 @@ For reference, here is what PAN creates in your project:
   reviews/                # /pan:review-deep reports, one folder per phase
   findings.jsonl          # The judges' verdicts and findings (see The Evidence Loop)
   guard.jsonl             # What the pre-tool guard logged
-  metrics/                # tokens.jsonl, the cost ledger behind /pan:cost
+  metrics/                # tokens.jsonl, the cost ledger behind /pan:cost, and commands.jsonl, the PAN commands run (pan-tools usage)
   optimization/           # Trace sessions and /pan:learn reports
   pauses/                 # Questions waiting for your answer
   focus/                  # Focus scans, batches and run state
@@ -1534,6 +1540,7 @@ For reference, here is what PAN creates in your project:
     XX-phase-name/
       XX-YY-plan.md       # Atomic execution plans
       XX-YY-summary.md    # Execution outcomes and decisions
+      XX-YY-journal.jsonl # Which tasks of the plan are done, so an interrupted run resumes
       XX-context.md       # Your implementation preferences
       XX-research.md      # Answers to the phase's open questions (only with --research)
       XX-roadmap-slice.md # This phase's roadmap and requirements lines, read by phase agents

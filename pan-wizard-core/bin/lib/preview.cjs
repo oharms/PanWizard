@@ -395,7 +395,7 @@ function buildMilestoneETA(cwd) {
 
   // Current milestone from state.md.
   const stateContent = safeReadFile(path.join(planningPath(cwd), STATE_FILE)) || '';
-  const msMatch = stateContent.match(/\*\*Current Milestone:\*\*\s*(\S+)/) || stateContent.match(/^milestone:[ \t]*["']?([^\s"']+)/m);
+  const msMatch = stateContent.match(/\*\*Current Milestone:\*\*[ \t]*(\S+)/) || stateContent.match(/^milestone:[ \t]*["']?([^\s"']+)/m);
   const currentMilestone = msMatch ? msMatch[1] : null;
 
   return {

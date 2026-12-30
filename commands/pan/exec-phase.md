@@ -71,10 +71,10 @@ Each execution stage has a restricted set of appropriate actions. Using the wron
 
 | Stage | Read | Grep/Glob | Edit/Write | Bash (tests) | Bash (git) | Agent |
 |-------|------|-----------|------------|--------------|------------|-------|
-| Discovery (find plans) | YES | YES | NO | NO | NO | NO |
+| Discovery (find plans) | YES | YES | NO | baseline only | NO | NO |
 | Wave execution | YES | YES | YES | YES | NO | YES |
-| Wave verification | YES | YES | NO | YES | NO | NO |
-| Final verification | YES | YES | NO | YES | NO | NO |
+| Wave verification | YES | YES | NO | YES | `git log` only | NO |
+| Final verification | YES | YES | NO | YES | NO | YES (the verifier) |
 | State update | YES | NO | YES | NO | YES | NO |
 
 **Key constraints:**

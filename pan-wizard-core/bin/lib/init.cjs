@@ -920,7 +920,7 @@ function cmdInitProgress(cwd, raw) {
   let pausedAt = null;
   try {
     const stateContent = fs.readFileSync(path.join(planningPath(cwd), STATE_FILE), 'utf-8');
-    const pauseMatch = stateContent.match(/\*\*Paused At:\*\*\s*(.+)/);
+    const pauseMatch = stateContent.match(/\*\*Paused At:\*\*[ \t]*(.+)/);
     if (pauseMatch) pausedAt = pauseMatch[1].trim();
   } catch {
     // state.md does not exist yet -- no paused state

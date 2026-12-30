@@ -210,7 +210,9 @@ everything from scratch. Tests are written to match your existing test style.
 
 ## Example 3: Quick Bug Fix
 
-A user reports that dates are displayed in UTC instead of local time.
+A user reports that dates are displayed in UTC instead of local time. The project
+already has a roadmap from `/pan:new-project`; without one `/pan:quick` stops and asks
+you to run that first.
 
 ```text
 /pan:quick
@@ -549,6 +551,7 @@ artifacts directly (research only with `--research` or idea frontmatter `researc
 | Config         | `.planning/config.json`     |
 | Requirements   | `.planning/requirements.md` |
 | Roadmap        | `.planning/roadmap.md`      |
+| Standards      | `.planning/standards.md`    |
 
 **3 phases** | **17 requirements** | Ready to build ✓
 

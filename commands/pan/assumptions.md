@@ -5,6 +5,7 @@ description: Surface Claude's assumptions about a phase approach before planning
 argument-hint: "<phase>"
 allowed-tools:
   - Read
+  - Write
   - Bash
   - Grep
   - Glob
@@ -14,7 +15,7 @@ allowed-tools:
 Analyze a phase and present Claude's assumptions about technical approach, implementation order, scope boundaries, risk areas, and dependencies.
 
 Purpose: Help users see what Claude thinks BEFORE planning begins - enabling course correction early when assumptions are wrong.
-Output: Conversational output only (no file creation) - ends with "What do you think?" prompt
+Output: the assumptions in the conversation, ending with a "What do you think?" prompt; then `{phase_num}-assumptions.md` with the assumptions and your corrections, which discuss-phase and plan-phase read
 </objective>
 
 <execution_context>
@@ -70,7 +71,7 @@ GOOD: "Assumption: The project uses Express for routing — Evidence: require('e
    - Surface assumptions about: technical approach, implementation order, scope, risks, dependencies
    - Present assumptions clearly with file:line references where applicable
    - Prompt "What do you think?"
-6. Gather feedback and offer next steps
+6. Gather feedback, save the assumptions and corrections, and offer next steps
 </process>
 
 <success_criteria>

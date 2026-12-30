@@ -40,12 +40,12 @@ In scope:
   - Execute arbitrary code on a user's machine.
   - Expose secrets, credentials, or session tokens.
   - Tamper with generated plans, code, or commits.
-  - Escalate privileges from the runtime sandbox (Claude Code, Codex, Gemini, OpenCode, Copilot).
+  - Escalate privileges from the runtime sandbox (Claude Code, Codex, Gemini, OpenCode, Copilot, Pi).
 - The npm package `pan-wizard` published from this repo.
 
 Out of scope:
 
-- Vulnerabilities in third-party AI runtimes (report to Anthropic / OpenAI / Google / GitHub directly).
+- Vulnerabilities in third-party AI runtimes (report to the runtime's own maintainers, such as Anthropic, OpenAI, Google or GitHub).
 - Issues that require the attacker to already control the user's local filesystem or shell.
 - Issues in `experiments/` — these are research artifacts, not shipped code.
 

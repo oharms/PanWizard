@@ -192,7 +192,7 @@ function cmdContextBudget(cwd, raw) {
   let phaseDir = null;
 
   if (stateContent) {
-    const phaseMatch = stateContent.match(/\*\*Current Phase:\*\*\s*(\S+)/);
+    const phaseMatch = stateContent.match(/\*\*Current Phase:\*\*[ \t]*(\S+)/);
     if (phaseMatch) {
       currentPhase = phaseMatch[1];
       const phaseInfo = findPhaseInternal(cwd, currentPhase);

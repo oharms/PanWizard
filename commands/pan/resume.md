@@ -18,7 +18,7 @@ Routes to the resume-project workflow which handles:
 
 - state.md loading (or reconstruction if missing)
 - Checkpoint detection (.continue-here files)
-- Incomplete work detection (PLAN without SUMMARY)
+- Incomplete work detection (open questions, PLAN without SUMMARY, focus cycles, quick tasks, debug sessions)
 - Status presentation
 - Context-aware next action routing
   </objective>
@@ -62,6 +62,10 @@ ELSE IF .continue-here.md exists:
   → PARSE handoff file using <handoff_consumption> protocol
   → PRESENT: position, blockers, next action
   → ROUTE to the command that was paused (exec-phase, plan-phase, etc.)
+
+ELSE IF `pan-tools next-action` returns `answer_pause` or `focus`:
+  → `answer_pause`: SHOW the open question and offer to answer it, then go on down this tree
+  → `focus`: SHOW the open focus cycle or stale run (`reason`, `detail`) and OFFER its `command` before any phase route
 
 ELSE IF state.md exists (its Status is free text — Ready to plan, Ready to execute, In progress, Phase complete, Milestone complete and the like; none says "blocked"):
   → IF state.md's `### Blockers/Concerns` lists a blocker:

@@ -15,10 +15,10 @@ The git log should read like a changelog of what shipped, not a diary of plannin
 | ----------------------- | ------- | ------------------------------------------------ |
 | project.md + roadmap.md created | YES     | Project initialization                           |
 | plan.md created         | YES     | pan-planner: `docs({phase}): create phase plan`  |
-| research.md created     | OPTIONAL | phase researcher: `docs({phase}): research phase domain` |
+| research.md created     | OPTIONAL | phase researcher: `docs({phase}): answer phase research questions` |
 | discovery.md created    | NO      | Intermediate                                     |
 | **Task completed**      | YES     | Atomic unit of work (1 commit per task)         |
-| **Plan completed**      | YES     | Metadata commit (SUMMARY + STATE + ROADMAP)     |
+| **Plan completed**      | YES     | Metadata commit (summary, state, roadmap, requirements) |
 | Handoff created         | YES     | WIP state preserved                              |
 
 </commit_points>
@@ -129,7 +129,7 @@ SUMMARY: .planning/phases/XX-name/{phase}-{plan}-summary.md
 What to commit:
 
 ```bash
-node ~/.claude/pan-wizard-core/bin/pan-tools.cjs commit "docs({phase}-{plan}): complete [plan-name] plan" --files .planning/phases/XX-name/{phase}-{plan}-plan.md .planning/phases/XX-name/{phase}-{plan}-summary.md .planning/state.md .planning/roadmap.md
+node ~/.claude/pan-wizard-core/bin/pan-tools.cjs commit "docs({phase}-{plan}): complete [plan-name] plan" --files .planning/phases/XX-name/{phase}-{plan}-summary.md .planning/state.md .planning/roadmap.md .planning/requirements.md
 ```
 
 **Note:** Code files NOT included - already committed per-task.
@@ -149,7 +149,7 @@ Current: [task name]
 What to commit:
 
 ```bash
-node ~/.claude/pan-wizard-core/bin/pan-tools.cjs commit "wip: [phase-name] paused at task [X]/[Y]" --files .planning/
+node ~/.claude/pan-wizard-core/bin/pan-tools.cjs commit "wip: [phase-name] paused at task [X]/[Y]" --files .planning/phases/*/.continue-here.md .planning/state.md
 ```
 
 </format>

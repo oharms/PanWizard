@@ -270,7 +270,7 @@ After TDD detection, classify each task's verification by minimum test tier.
 ### Planning Rules
 
 1. If ANY truth requires T2+, the plan MUST include infrastructure setup as a Wave 0 task
-2. Docker Compose should be proposed in research.md — reference it, don't recreate it
+2. When research.md proposes a Docker Compose setup, reference it, don't recreate it
 3. T3/T4 tests run AFTER T1/T2 in the verification sequence
 4. Each `<verify>` block must specify tier: `<automated tier="T2">docker compose up -d && cargo test --test integration</automated>`
 5. Each plan MUST carry a populated `### Test Tier Strategy` table in its body, in the format of `~/.claude/pan-wizard-core/templates/phase-prompt.md` (its Test Tier Strategy section) — plan-checker rejects plans without it
@@ -909,6 +909,9 @@ wave: 1
 depends_on: []
 files_modified: [...]
 autonomous: true
+# requirements: the IDs of the requirements the gaps leave unmet
+requirements: []
+planned_commit: <sha>
 gap_closure: true
 # must_haves (required): the gap truths this plan makes true
 must_haves:
@@ -1125,14 +1128,14 @@ Use `phase_dir` from init context (already loaded in load_project_state).
 
 ```bash
 cat "$phase_dir"/*-context.md 2>/dev/null   # From /pan:discuss-phase
-cat "$phase_dir"/*-research.md 2>/dev/null   # From /pan:plan-phase --research-only
+cat "$phase_dir"/*-research.md 2>/dev/null   # From /pan:plan-phase --research or --research-only
 cat "$phase_dir"/*discovery.md 2>/dev/null   # From mandatory discovery
 cat "$phase_dir"/*-design.md 2>/dev/null     # From /pan:design-phase (approved design)
 ```
 
 **If context.md exists (has_context=true from init):** Honor user's vision, prioritize essential features, respect boundaries. Locked decisions — do not revisit.
 
-**If research.md exists (has_research=true from init):** Use standard_stack, architecture_patterns, dont_hand_roll, common_pitfalls.
+**If research.md exists (has_research=true from init):** Its Answers table settles the decisions it names: plan on each answer, and on the stated assumption where an answer is `unknown`. `## Ideas (v2 candidates)` are out of scope for these plans.
 </step>
 
 <step name="break_into_tasks">
@@ -1335,7 +1338,7 @@ Execute: `/pan:exec-phase {phase} --gaps-only`
 
 ## Checkpoint Reached / Revision Complete
 
-Follow templates in checkpoints and revision_mode sections respectively.
+Checkpoint: return `## CHECKPOINT REACHED` with what the user must decide. Revision: follow the template in the revision_mode section.
 
 </structured_returns>
 

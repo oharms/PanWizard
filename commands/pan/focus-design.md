@@ -110,7 +110,7 @@ This self-generated strategy adapts to the specific feature rather than followin
 
 ## Complete All Phases For Selected Mode
 
-When `/pan:focus-design` is invoked, execute all phases for the selected mode automatically. Do not stop to ask questions between phases or skip phases beyond what the mode specifies. Complete the full investigation and produce all output artifacts. The only permitted pause is the Strategy Gate in Phase 3 (if the user passed `--gate`).
+When `/pan:focus-design` is invoked, execute all phases for the selected mode automatically. Do not stop to ask questions between phases or skip phases beyond what the mode specifies. Complete the full investigation and produce all output artifacts. The only permitted pauses are the Phase 1.5 questions (`--full`), the Strategy Gate in Phase 3 (if the user passed `--gate`) and the hand-off question in 10.4.
 
 **Modes (mutually exclusive — pick one, default `--full`):**
 

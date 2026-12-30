@@ -201,7 +201,8 @@ function main() {
   }
 
   // Copilot also runs the Claude registration of this hook in a two-runtime project.
-  if (deferToClaudeRegistration(cwd)) return;
+  // This copy sits in <project>/.github/hooks, wherever the session is.
+  if (deferToClaudeRegistration(path.resolve(__dirname, '..', '..'))) return;
 
   // Parent mode: run the check in a detached background child so the 10s
   // `npm view` never blocks SessionStart. windowsHide prevents a console flash.

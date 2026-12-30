@@ -316,6 +316,8 @@ See `~/.claude/pan-wizard-core/references/tdd.md` for TDD plan structure.
 
 ## Examples
 
+Frontmatter is shortened here; a real plan carries every required field above.
+
 **Autonomous parallel plan:**
 
 ```markdown
@@ -595,7 +597,7 @@ Every plan MUST include a Test Tier Strategy table classifying each truth by min
 
 **Rules:**
 1. If ANY truth requires T2+, infrastructure setup MUST appear as a Wave 0 or Wave 1 task
-2. Docker Compose should be proposed in research.md — reference it, don't recreate
+2. When research.md proposes a Docker Compose setup, reference it, don't recreate
 3. T3/T4 tests run AFTER T1/T2 in the verification sequence
 4. Each `<verify>` block should specify tier when T2+: `<automated tier="T2">docker compose up -d && cargo test --test integration</automated>`
 

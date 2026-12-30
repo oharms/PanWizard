@@ -133,7 +133,7 @@ This IS the execution instructions. Follow exactly. If plan references context.m
 <step name="previous_phase_check">
 ```bash
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs phases list --type summaries
-# Extract the second-to-last summary from the JSON result's files[] (file names only, in phase order)
+# Take the last summary (this plan has none yet) from the JSON result's files[] (file names only, in phase order)
 ```
 If previous SUMMARY has unresolved "Issues Encountered" or "Next Phase Readiness" blockers: AskUserQuestion(header="Previous Issues", options: "Proceed anyway" | "Address first" | "Review previous").
 </step>

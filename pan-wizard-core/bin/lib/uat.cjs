@@ -43,7 +43,7 @@ function parseUat(raw) {
   for (const block of testsSec.split(/^(?=### \d+\.)/m)) {
     const h = /^### (\d+)\.\s*(.+)$/m.exec(block);
     if (!h) continue;
-    const field = (k) => ((new RegExp(`^${k}:\\s*(.*)$`, 'm').exec(block) || [])[1] || '').trim();
+    const field = (k) => ((new RegExp(`^${k}:[ \\t]*(.*)$`, 'm').exec(block) || [])[1] || '').trim();
     let result = field('result').replace(/^\[|\]$/g, '') || 'pending';
     tests.push({ number: Number(h[1]), name: h[2].trim(), expected: field('expected'), result, reported: unquote(field('reported')) || null, severity: field('severity') || null, reason: field('reason') || null });
   }
@@ -54,8 +54,12 @@ function parseUat(raw) {
     if (!n) continue;
     const extras = {};
     for (const k of KEEP_GAP_FIELDS) {
-      const m = new RegExp(`^\\s+${k}:\\s*(.*)$`, 'm').exec(item);
-      if (m && m[1].trim() && m[1].trim() !== '""' && m[1].trim() !== '[]') extras[k] = m[1].trim();
+      // The value, or the nested YAML list under the key, kept line for line.
+      const m = new RegExp(`^( +)${k}:[ \\t]*(.*)((?:\\n\\1(?: +|- ).*)*)`, 'm').exec(item);
+      if (!m) continue;
+      const value = m[2].trim();
+      if (value && value !== '""' && value !== '[]') extras[k] = value + m[3];
+      else if (!value && m[3]) extras[k] = m[3];
     }
     gapExtras.set(Number(n[1]), extras);
   }
@@ -87,7 +91,7 @@ function gapsOf(tests, gapExtras) {
 function renderGaps(gaps) {
   return gaps.map((g) => {
     const lines = [`- truth: ${quote(g.truth)}`, `  status: ${g.status}`, `  reason: ${quote(g.reason)}`, `  severity: ${g.severity}`, `  test: ${g.test}`];
-    for (const k of KEEP_GAP_FIELDS) if (g[k]) lines.push(`  ${k}: ${g[k]}`);
+    for (const k of KEEP_GAP_FIELDS) if (g[k]) lines.push(`  ${k}:${g[k].startsWith('\n') ? '' : ' '}${g[k]}`);
     return lines.join('\n');
   }).join('\n');
 }

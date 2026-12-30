@@ -20,6 +20,7 @@ Keep a PAN-managed project aligned with the latest PAN version and free of accum
 - Claude Code memory notes that describe doing PAN's work another way, such as editing `.planning/` by hand or skipping the plan (`host-memory-routing`). Reported by file and rule, not by text; PAN never edits them.
 - PAN hooks in `.codex/hooks.json` that Codex has not been told to trust (`codex-hook-trust`). Codex skips an untrusted hook silently; the user trusts them with `/hooks` in Codex, and PAN leaves Codex's `config.toml` alone.
 - every open phase (not ticked in the roadmap) the phase gate would refuse, with the one command that moves it on (`phase-state`): no plans → `/pan:plan-phase N` or `/pan:remove-phase N`; plans without summaries → `/pan:exec-phase N`; no verification → `/pan:verify-phase N`; a stale verification → `pan-tools verify refresh N --reason "…"` when only comments changed, else `/pan:verify-phase N`. Report-only: hygiene never plans, removes or re-verifies a phase.
+- work left unfinished (report-only): a focus run that stopped recording (`focus-stale-run`), a quick task or focus cycle with no summary (`open-task-stale`), a phase plan started and abandoned (`journal-abandoned`), a pause still waiting for an answer (`pause-open-stale`).
 </objective>
 
 <process>

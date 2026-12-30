@@ -98,7 +98,7 @@ The installer adds `SubagentStop` entries for `pan-cost-logger.js` and `pan-trac
 }
 ```
 
-The hook is non-blocking and is registered on Claude Code, Codex and Copilot CLI; Gemini CLI (no subagent-completion event) and OpenCode (no command hooks; its plugin only adds compaction context) get no cost logger; on Pi, PAN's extension runs it. Today's installer also writes the trace-logger and stop-guard entries described above, an `Interrupt` entry for `pan-trace-logger.js` on Claude Code, a `SessionStart` entry with the `compact` matcher for `pan-state-reinject.js`, and a `PreToolUse` entry for `pan-guard.js`, alongside the status line, `pan-check-update.js` and `pan-context-monitor.js` entries it already wrote.
+The hook is non-blocking and is registered on Claude Code, Codex and Copilot CLI; Gemini CLI (no subagent-completion event) and OpenCode (no command hooks; its plugin only adds compaction context) get no cost logger; on Pi, PAN's extension runs it. Today's installer also writes the trace-logger and stop-guard entries described above, an `Interrupt` entry for `pan-trace-logger.js` on Claude Code, a `SessionStart` entry with the `compact` matcher for `pan-state-reinject.js`, and a `PreToolUse` entry for `pan-guard.js`, alongside the status line, `pan-check-update.js` and `pan-context-monitor.js` entries it already wrote. Since 3.53.1 a project install writes each command as `node -e "<launcher>" .claude/hooks/pan-<name>.js`, so the hook is found from any folder of the project; re-running the installer updates entries in the older form shown above.
 
 ### Shipped hooks
 
@@ -247,7 +247,7 @@ Each release is additive, so installing v3.5.0 directly is fine — you get all 
 
 ### My installer didn't print "Configured cost logger hook". Is that bad?
 
-No. On Claude Code the installer is idempotent: an entry left by a previous install is kept and nothing is printed for it. Codex and Copilot CLI report all their hooks on one `Configured hooks (…)` line, Gemini CLI and OpenCode get no cost logger, and on Pi PAN's extension runs it.
+No. On Claude Code the installer is idempotent: an entry left by a previous install is kept and nothing is printed for it, unless it has the older form that ran only from the project's root, which the installer rewrites (`Updated the cost logger hook: it now runs from any folder of the project`). Codex and Copilot CLI report all their hooks on one `Configured hooks (…)` line, Gemini CLI and OpenCode get no cost logger, and on Pi PAN's extension runs it.
 
 ## Related
 

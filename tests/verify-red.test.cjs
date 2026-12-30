@@ -53,6 +53,16 @@ describe('verify red', () => {
     assert.equal(r.files[0].head_exit, 0);
   });
 
+  test('the tests /pan:phase-tests commits afterwards are checked too', () => {
+    write('src/math.js', 'exports.add = (a, b) => a + b;\nexports.multiply = (a, b) => a * b;\n');
+    commit('feat(02-01): multiply');
+    write('test/sanity.test.js', TEST("test('arithmetic still works', () => assert.strictEqual(1 + 1, 2));"));
+    commit('test(phase-02): add unit and E2E tests from phase-tests command');
+    write('test/other.test.js', TEST("test('another phase', () => assert.strictEqual(2 + 2, 4));"));
+    commit('test(phase-12): add unit and E2E tests from phase-tests command');
+    assert.deepEqual(verdicts(R.checkRed(dir, '2')), { 'test/sanity.test.js': 'not_red' });
+  });
+
   test('only caught tests: ok, and the CLI exits 0 with raw "caught"; a not_red one exits 1', () => {
     write('src/math.js', 'exports.add = (a, b) => a + b;\nexports.multiply = (a, b) => a * b;\n');
     write('test/multiply.test.js', TEST("const { multiply } = require('../src/math.js');\ntest('multiplies', () => assert.strictEqual(multiply(2, 3), 6));"));

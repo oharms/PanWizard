@@ -115,6 +115,7 @@ The tests that check a requirement go in `Test:` sub-bullets as the plans add th
 - In Progress: Phase is active
 - Complete: Requirement verified
 - Blocked: Waiting on external factor
+- `Held: <reason>` / `Reopened: <reason>`: A ruling written by `requirements reopen`
 
 </guidelines>
 

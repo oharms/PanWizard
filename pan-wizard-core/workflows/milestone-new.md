@@ -1,6 +1,6 @@
 <purpose>
 
-Start a new milestone cycle for an existing project. Loads project context, gathers milestone goals (from MILESTONE-context.md or conversation), updates project.md and state.md, optionally runs parallel research, defines scoped requirements with REQ-IDs, spawns the roadmapper to create phased execution plan, and commits all artifacts. Brownfield equivalent of new-project.
+Start a new milestone cycle for an existing project. Loads project context, gathers milestone goals (from MILESTONE-context.md or conversation), updates project.md and state.md, optionally has one researcher answer up to 5 open questions, defines scoped requirements with REQ-IDs, spawns the roadmapper to create phased execution plan, and commits all artifacts. Brownfield equivalent of new-project.
 
 </purpose>
 
@@ -312,7 +312,7 @@ Also: `/pan:plan-phase [N]` — skip discussion, plan directly
 - [ ] project.md updated with Current Milestone section
 - [ ] state.md reset for new milestone
 - [ ] MILESTONE-context.md consumed and deleted (if existed)
-- [ ] Research completed (if selected) — 4 parallel agents, milestone-aware
+- [ ] Research completed (if selected) — one researcher, at most 5 questions, `research check` run
 - [ ] Requirements gathered and scoped per category
 - [ ] requirements.md created with REQ-IDs
 - [ ] pan-roadmapper spawned with phase numbering context

@@ -1260,7 +1260,7 @@ function crossCheckRoadmapDisk(cwd, phasesDirPath, addIssue) {
   let currentPhase = null;
   try {
     const stateContent = fs.readFileSync(path.join(planningPath(cwd), STATE_FILE), 'utf-8');
-    const m = stateContent.match(/\*\*Current Phase:\*\*\s*(\d+[A-Z]?(?:\.\d+)*)/i);
+    const m = stateContent.match(/\*\*Current Phase:\*\*[ \t]*(\d+[A-Z]?(?:\.\d+)*)/i);
     if (m) currentPhase = m[1];
   } catch { /* no state.md -- checkStateFile reports that; stay conservative here */ }
 

@@ -47,6 +47,6 @@ art to mimic, things explicitly to avoid.
 
 ---
 
-> **How this is consumed:** This file is read by `/pan:experiment new <slug>`
+> **How this is consumed:** This file is read by `/pan:experiment new <slug> --idea <path>`
 > and copied to `<experiment-folder>/.planning/idea.md`. The experiment's
 > external AI session reads it as the Phase 0 answer when scaffolding.

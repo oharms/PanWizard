@@ -129,7 +129,7 @@ PAN is designed for unattended runs. On Claude Code the smoothest way is:
 claude --dangerously-skip-permissions
 ```
 
-Stopping to approve `date` and `git commit` dozens of times a phase defeats the purpose. If you prefer not to use that flag, allow the commands PAN runs in your project's `.claude/settings.json`:
+Stopping to approve `date` and `git commit` dozens of times a phase defeats the purpose. If you prefer not to use that flag, allow the everyday shell and git commands PAN runs in your project's `.claude/settings.json`. The list does not cover `node`, which runs every `pan-tools` call, or your project's own test command, so those can still ask:
 
 ```json
 {
@@ -176,7 +176,7 @@ PAN's codebase mapping and analysis commands read files to understand your proje
 }
 ```
 
-This stops Claude reading those files whatever command runs.
+This stops Claude's file tools, and shell commands that name such a file. A command that reads it without naming it (`grep -r` over the folder, a script that opens it) is not stopped.
 
 > [!IMPORTANT]
 > PAN includes built-in protections against committing secrets, but defense in depth is best practice. Deny read access to sensitive files as a first line of defense.
@@ -219,7 +219,7 @@ npx pan-wizard --copilot --local --uninstall
 npx pan-wizard --pi --local --uninstall
 ```
 
-This removes PAN's commands, agents, hooks and settings and keeps your other configuration. Two things stay for you to remove: backups of PAN files you edited (`<runtime dir>/pan-local-patches/`, no longer git-ignored), and an MCP entry you added by hand (`[mcp_servers.pan]` in Codex's `config.toml`, or `claude mcp remove pan --scope user` after a global Claude install).
+This removes PAN's commands, agents, hooks and settings and keeps your other configuration. Two things stay for you to remove: backups of PAN files you edited (`<runtime dir>/pan-local-patches/`, no longer git-ignored), and an MCP entry you added by hand (`[mcp_servers.pan]` in Codex's `config.toml`, or `claude mcp remove pan --scope user` after a global Claude install). Your project's `.planning/` and PAN's settings in `~/.pan-wizard/` are kept too. An install made with `--config-dir <path>` needs the same flag to uninstall; without it the installer looks in the default directory.
 
 ## Development install
 

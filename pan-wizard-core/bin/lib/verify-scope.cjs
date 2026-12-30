@@ -88,28 +88,34 @@ function withCommitLogCache(fn) {
 
 /**
  * Files the phase's plan commits touched, paths relative to `cwd` (git's --relative).
- * @returns {{git: boolean, commits: number, files: Set<string>, hashes: string[]}} hashes newest first
+ * `testFiles` holds what `/pan:phase-tests` committed (`test(phase-03): …`): only `verify red` reads it.
+ * @returns {{git: boolean, commits: number, files: Set<string>, testFiles: Set<string>, hashes: string[]}} hashes newest first
  */
 function committedFiles(cwd, phaseNumber) {
   const r = commitLog(cwd);
-  if (r.exitCode !== 0) return { git: false, commits: 0, files: new Set(), hashes: [] };
+  if (r.exitCode !== 0) return { git: false, commits: 0, files: new Set(), testFiles: new Set(), hashes: [] };
   // `{type}({phase}-{plan}):` with the phase's zero padding optional ("feat(03-01):", "fix(3-02)!:").
   const unpadded = String(phaseNumber).replace(/^0+(?=\d)/, '');
   const subjectRe = new RegExp(`^[a-z]+\\(0*${escapeRegex(unpadded)}-[0-9]+\\)!?:`);
+  const testsRe = new RegExp(`^test\\(phase-0*${escapeRegex(unpadded)}\\):`);
   const files = new Set();
+  const testFiles = new Set();
   const hashes = [];
   let commits = 0;
   let inPhase = false;
+  let inTests = false;
   for (const line of r.stdout.split('\n')) {
     if (line.startsWith('@@')) {
       const subject = line.slice(2).split('\t').slice(1).join('\t');
       inPhase = subjectRe.test(subject);
+      inTests = testsRe.test(subject);
       if (inPhase) { commits++; hashes.push(line.slice(2).split('\t')[0]); }
       continue;
     }
     if (inPhase && line.trim()) files.add(normalisePath(line));
+    if (inTests && line.trim()) testFiles.add(normalisePath(line));
   }
-  return { git: true, commits, files, hashes };
+  return { git: true, commits, files, testFiles, hashes };
 }
 
 /**

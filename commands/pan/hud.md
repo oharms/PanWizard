@@ -51,6 +51,7 @@ Panels render only when they have data — a plain (non-army) project still gets
 | **Command stack** *(army)* | Mission Control over the four squads with per-squad agent drill-down (active / idle, calls, tokens) | squad registry + cost ledger |
 | **Campaign** *(army)* | Cadence, next-due, daily-budget bar, last run, run history | `schedule.json` |
 | **Safety harness** *(army)* | Merge gate, abort switch (pause), active worktrees, daily budget, concurrency | config + pause file + worktrees + schedule |
+| **Focus** | The focus-auto run (status, cycles, items done) and any open cycle | `auto-run.json`, `.planning/quick/` |
 | **Worktrees** *(army)* | Active `army/*` branches and their paths | `git worktree list` |
 | **Roadmap** | Every phase with status + completion | phases on disk |
 | **Planning activity** *(fallback)* | Document count by `.planning/` folder + most-recently-updated docs — for projects with no phase/roadmap layout | `.planning/**/*.md` |

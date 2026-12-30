@@ -101,7 +101,7 @@ function cmdStateGet(cwd, section, raw) {
     const fieldEscaped = escapeRegex(section);
 
     // Check for **field:** value
-    const fieldPattern = new RegExp(`\\*\\*${fieldEscaped}:\\*\\*\\s*(.*)`, 'i');
+    const fieldPattern = new RegExp(`\\*\\*${fieldEscaped}:\\*\\*[ \\t]*(.*)`, 'i');
     const fieldMatch = content.match(fieldPattern);
     if (fieldMatch) {
       output({ [section]: fieldMatch[1].trim() }, raw, fieldMatch[1].trim());
@@ -150,10 +150,10 @@ function cmdStatePatch(cwd, patches, raw) {
 
     for (const [field, value] of Object.entries(patches)) {
       const fieldEscaped = escapeRegex(field);
-      const pattern = new RegExp(`(\\*\\*${fieldEscaped}:\\*\\*\\s*)(.*)`, 'i');
+      const pattern = new RegExp(`(\\*\\*${fieldEscaped}:\\*\\*[ \\t]*)(.*)`, 'i');
 
       if (pattern.test(content)) {
-        content = content.replace(pattern, (_match, prefix) => `${prefix}${value}`);
+        content = content.replace(pattern, (_match, prefix) => `${prefix.trimEnd()} ${value}`);
         results.updated.push(field);
       } else {
         results.failed.push(field);
@@ -187,9 +187,9 @@ function cmdStateUpdate(cwd, field, value) {
   try {
     let content = fs.readFileSync(statePath, 'utf-8');
     const fieldEscaped = escapeRegex(field);
-    const pattern = new RegExp(`(\\*\\*${fieldEscaped}:\\*\\*\\s*)(.*)`, 'i');
+    const pattern = new RegExp(`(\\*\\*${fieldEscaped}:\\*\\*[ \\t]*)(.*)`, 'i');
     if (pattern.test(content)) {
-      content = content.replace(pattern, (_match, prefix) => `${prefix}${value}`);
+      content = content.replace(pattern, (_match, prefix) => `${prefix.trimEnd()} ${value}`);
       writeStateMd(statePath, content, cwd);
       output({ updated: true });
     } else {
@@ -215,7 +215,7 @@ function cmdStateUpdate(cwd, field, value) {
  * @returns {string|null} Trimmed field value or null if not found
  */
 function stateExtractField(content, fieldName) {
-  const pattern = new RegExp(`\\*\\*${fieldName}:\\*\\*\\s*(.+)`, 'i');
+  const pattern = new RegExp(`\\*\\*${fieldName}:\\*\\*[ \\t]*(.+)`, 'i');
   const match = content.match(pattern);
   return match ? match[1].trim() : null;
 }
@@ -229,9 +229,9 @@ function stateExtractField(content, fieldName) {
  */
 function stateReplaceField(content, fieldName, newValue) {
   const escaped = escapeRegex(fieldName);
-  const pattern = new RegExp(`(\\*\\*${escaped}:\\*\\*\\s*)(.*)`, 'i');
+  const pattern = new RegExp(`(\\*\\*${escaped}:\\*\\*[ \\t]*)(.*)`, 'i');
   if (pattern.test(content)) {
-    return content.replace(pattern, (_match, prefix) => `${prefix}${newValue}`);
+    return content.replace(pattern, (_match, prefix) => `${prefix.trimEnd()} ${newValue}`);
   }
   return null;
 }
@@ -335,9 +335,9 @@ function cmdStateUpdateProgress(cwd, raw, opts = {}) {
   const counts = countPlanProgress(cwd);
   const progressStr = calculateProgressBar(counts.completed_plans, counts.total_plans);
 
-  const progressPattern = /(\*\*Progress:\*\*\s*).*/i;
+  const progressPattern = /(\*\*Progress:\*\*[ \t]*).*/i;
   if (progressPattern.test(content)) {
-    content = content.replace(progressPattern, (_match, prefix) => `${prefix}${progressStr}`);
+    content = content.replace(progressPattern, (_match, prefix) => `${prefix.trimEnd()} ${progressStr}`);
     writeStateMd(statePath, content, cwd, { owns: FM_KEYS.position, counts: true, writeCounts: !!opts.writeCounts });
     output({
       updated: true,
@@ -633,9 +633,9 @@ function parseSessionFromState(content) {
   const sessionMatch = content.match(/##\s*Session[^\n]*\n([\s\S]*?)(?=\n##|$)/i);
   if (sessionMatch) {
     const sessionSection = sessionMatch[1];
-    const lastDateMatch = sessionSection.match(/\*\*(?:Last Date|Last session):\*\*\s*(.+)/i);
-    const stoppedAtMatch = sessionSection.match(/\*\*Stopped At:\*\*\s*(.+)/i);
-    const resumeFileMatch = sessionSection.match(/\*\*Resume File:\*\*\s*(.+)/i);
+    const lastDateMatch = sessionSection.match(/\*\*(?:Last Date|Last session):\*\*[ \t]*(.+)/i);
+    const stoppedAtMatch = sessionSection.match(/\*\*Stopped At:\*\*[ \t]*(.+)/i);
+    const resumeFileMatch = sessionSection.match(/\*\*Resume File:\*\*[ \t]*(.+)/i);
 
     if (lastDateMatch) session.last_date = lastDateMatch[1].trim();
     if (stoppedAtMatch) session.stopped_at = stoppedAtMatch[1].trim();
@@ -703,7 +703,7 @@ function cmdStateSnapshot(cwd, raw) {
  */
 function extractFieldsFromState(bodyContent) {
   const extractField = (fieldName) => {
-    const pattern = new RegExp(`\\*\\*${fieldName}:\\*\\*\\s*(.+)`, 'i');
+    const pattern = new RegExp(`\\*\\*${fieldName}:\\*\\*[ \\t]*(.+)`, 'i');
     const match = bodyContent.match(pattern);
     return match ? match[1].trim() : null;
   };

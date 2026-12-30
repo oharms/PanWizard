@@ -171,7 +171,7 @@ PAN creates granular, per-task commits during execution -- not bulk commits per 
 |-------|---------|------|
 | Project initialization (project.md, roadmap.md) | Yes | planning-docs commit (`pan-tools commit`) |
 | Plan creation (plan.md files, roadmap.md) | Yes | `docs({phase}): create phase plan`, by pan-planner |
-| Phase research / discovery creation | Optional | the phase researcher may commit research.md (`docs({phase}): research phase domain`); nothing commits discovery.md |
+| Phase research / discovery creation | Optional | when `commit_docs` is on, the phase researcher commits its questions file and research.md (`docs({phase}): answer phase research questions`); nothing commits discovery.md |
 | Task completion | Yes | `feat/fix/test(phase-plan)` |
 | Plan completion (summary.md metadata) | Yes | `docs(phase-plan)` |
 | Handoff created (`/pan:pause`) | Yes | planning-docs commit (WIP state preserved) |
@@ -281,7 +281,7 @@ Override specific agents in config:
 }
 ```
 
-Values are tiers (`reasoning`, `mid`, `fast`; the legacy names are accepted). Overrides take precedence over profile defaults, per-phase overrides, and routing strategy, and are never escalated on retry.
+Values are tiers (`reasoning`, `mid`, `fast`; the legacy names are accepted); on a Pi install, where every tier is the session's own model, a value names another model as `provider/model`. Overrides take precedence over profile defaults, per-phase overrides, and routing strategy, and are never escalated on retry.
 
 ---
 
@@ -298,11 +298,11 @@ How the executor hands a task's code to a model on your own machine ([ADR-0053](
 
 ### The confinement
 
-The local model has five tools: `list_files`, `read_file`, `write_file` (only the `--allow` files), `run_verify` (only the spec's command) and `finish`. Paths are resolved with `realpath` and must stay inside the project. `.git/` cannot be read, listed or written; a file matching `commit.sensitive_patterns` can be neither read nor written (`--allow` may not name one, and a write inside an allowed directory is refused); `--allow` may not name the planning tree, so `.planning/` cannot be written (the model can read it). There is no shell. Whatever the model reports, `delegate run` ends with its own check of the verification command: the model's last `run_verify` counts as that check when no file was written after it and it did not time out (`verify.reused: true`); otherwise the command runs again. A `run_verify` with no file written since the previous one returns that result without running. A non-loopback endpoint is refused unless `allow_remote` is set.
+The local model has five tools: `list_files`, `read_file`, `write_file` (only the `--allow` files), `run_verify` (only the `--verify` command) and `finish`. Paths are resolved with `realpath` and must stay inside the project. `.git/` cannot be read, listed or written; a file matching `commit.sensitive_patterns` can be neither read nor written (`--allow` may not name one, and a write inside an allowed directory is refused); `--allow` may not name the planning tree, so `.planning/` cannot be written (the model can read it). There is no shell. Whatever the model reports, `delegate run` ends with its own check of the verification command: the model's last `run_verify` counts as that check when no file was written after it and it did not time out (`verify.reused: true`); otherwise the command runs again. A `run_verify` with no file written since the previous one returns that result without running. A non-loopback endpoint is refused unless `allow_remote` is set.
 
 ### The record and the attribution
 
-Each run writes `.planning/delegations/<run_id>.json` (schema 1: the spec, each reply's id, model and SHA-256, every write and the final content of each file) and `<run_id>.transcript.jsonl` (the raw replies). `delegate attribute --staged` (or `--ref <commit>`) takes the substantive lines a commit adds (lines with a letter or digit), matches them in order (longest common subsequence) against the final content of every run that finished before the commit, and prints the trailer the executor commits verbatim: `PAN-Delegated: <model> (<local>/<added> added lines from the local model; run <id>)`, or none when no line matched.
+Each run writes `.planning/delegations/<run_id>.json` (schema 1: the spec's path and SHA-256, each reply's id, model and SHA-256, every write and the final content of each file) and `<run_id>.transcript.jsonl` (the raw replies). `delegate attribute --staged` (or `--ref <commit>`) takes the substantive lines a commit adds (lines with a letter or digit), matches them in order (longest common subsequence) against the final content of every run that finished before the commit, and prints the trailer the executor commits verbatim: `PAN-Delegated: <model> (<local>/<added> added lines from the local model; run <id>)`, or none when no line matched.
 
 ---
 

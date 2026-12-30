@@ -97,7 +97,7 @@ const PHASE_DIR_RE = /^(\d+[A-Z]?(?:\.\d+)*)-?(.*)/i;
 const PHASE_NUM_RE = /^(\d+)([A-Z])?((?:\.\d+)*)/i;
 
 /** Match a bold markdown field: **Field Name:** value */
-const FIELD_VALUE_RE = /\*\*([^:*]+):\*\*\s*(.+)/;
+const FIELD_VALUE_RE = /\*\*([^:*]+):\*\*[ \t]*(.+)/;
 
 /** Match an archive directory: "v0.1.0-phases" */
 const ARCHIVE_DIR_RE = /^v[\d.]+-phases$/;

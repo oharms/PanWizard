@@ -12,6 +12,7 @@ allowed-tools:
   - Glob
   - Grep
   - Task
+  - AskUserQuestion
   - WebFetch
   - mcp__context7__*
 ---
@@ -42,7 +43,7 @@ Phase number: $ARGUMENTS (optional — auto-detects next unplanned phase if omit
 **Flags:**
 - `--research` — Research this phase (off by default): write at most 5 blocking questions, one researcher answers them, `pan-tools research check` verifies; re-researches even if research.md exists
 - `--skip-research` — Skip research, go straight to planning
-- `--gaps` — Gap closure mode (reads verification.md, skips research)
+- `--gaps` — Gap closure mode (reads verification.md and a diagnosed uat.md, skips research)
 - `--skip-verify` — Skip verification loop
 - `--prd <file>` — Use a PRD/acceptance criteria file instead of discuss-phase. Parses requirements into context.md automatically. Skips discuss-phase entirely.
 - `--auto` — Autonomous mode: sets `workflow.auto_advance` and asks nothing (with no context.md it plans from the project-level research, requirements and idea.md); after planning it runs `/pan:exec-phase N --auto --no-transition` and, once the phase completes, prints `Next: /pan:discuss-phase <next phase> --auto` and stops.
@@ -92,15 +93,15 @@ Use this decision tree to select the correct path. Evaluate conditions top-to-bo
 
 ```
 IF --gaps flag is set:
-  → SKIP research (gap closure uses verification.md instead)
-  → READ verification.md for the phase
+  → SKIP research (gap closure uses verification.md and uat.md instead)
+  → READ verification.md, and uat.md when it is diagnosed, for the phase
   → PLAN with gap context
   → VERIFY (unless --skip-verify)
 
 ELSE IF --prd <file> flag is set:
   → SKIP discuss-phase entirely
   → PARSE PRD file into context.md
-  → RUN research as usual (step 3.5 writes context.md from the PRD, then continues to step 5)
+  → RESEARCH only when asked for, as in the default path (step 3.5 writes context.md from the PRD, then continues to step 5)
   → PLAN from parsed requirements
   → VERIFY (unless --skip-verify)
 
@@ -115,8 +116,8 @@ ELSE IF research.md already exists AND --research NOT set:
   → VERIFY (unless --skip-verify)
 
 ELSE (default path):
-  → RUN research (spawn pan-phase-researcher)
-  → PLAN from research results
+  → RESEARCH only with --research or `workflow.research: true` (spawn pan-phase-researcher when a question blocks building); otherwise skip it
+  → PLAN from the requirements, context.md and any research results
   → VERIFY (unless --skip-verify)
 ```
 
@@ -128,8 +129,8 @@ IF --skip-verify:
 ELSE:
   → Spawn pan-plan-checker
   → IF checker PASSES: done
-  → IF checker finds gaps (check 1 or 2): revise plan, re-check
-  → IF checker finds gaps (check 3): stop revising; the user chooses force proceed (open issues recorded as deferred), guidance and retry, or abandon
+  → IF checker finds gaps before the last check: revise plan, re-check
+  → IF checker finds gaps at the last check: stop revising; the user chooses force proceed (open issues recorded as deferred), guidance and retry, or abandon
   → One revision by default (two checks), two under the full ceremony (three checks)
 ```
 </routing_decision_tree>

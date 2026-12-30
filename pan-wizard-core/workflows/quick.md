@@ -85,7 +85,7 @@ mkdir -p "${task_dir}"
 Create the directory for this quick task:
 
 ```bash
-QUICK_DIR=".planning/quick/${next_num}-${slug}"
+QUICK_DIR="${task_dir}"
 mkdir -p "$QUICK_DIR"
 ```
 
@@ -453,7 +453,7 @@ Ready for next task: /pan:quick
 - [ ] Slug generated (lowercase, hyphens, max 40 chars)
 - [ ] Next number taken from init (`next_num`: 1, 2, 3...)
 - [ ] Directory created at init's `task_dir` (`.planning/quick/{next_num}-{slug}/`)
-- [ ] `${next_num}-plan.md` created by planner
+- [ ] `${next_num}-plan.md` created by the planner, or by the engine on the lean path
 - [ ] (--full) Plan checker validates plan, revision loop capped at 2
 - [ ] `${next_num}-summary.md` created by executor
 - [ ] (--full) `${next_num}-verification.md` created by verifier

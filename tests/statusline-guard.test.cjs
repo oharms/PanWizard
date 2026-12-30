@@ -173,7 +173,8 @@ describe('statusline migration: legacy hooks/statusline.js path still migrates',
     {
       label: 'forward-slash legacy path',
       seeded: 'node .claude/hooks/statusline.js',
-      migrated: 'node .claude/hooks/pan-statusline.js',
+      // PAN's own command shape, so it also gets the launcher that runs from any folder
+      migrated: buildLocalHookCommand('.claude', 'pan-statusline.js'),
     },
     {
       label: 'backslash legacy path (Windows settings.json)',
@@ -195,7 +196,7 @@ describe('statusline migration: legacy hooks/statusline.js path still migrates',
 
       after(() => rmTmp(tempDir));
 
-      test('legacy path is rewritten to pan-statusline.js, separators preserved', () => {
+      test('legacy path is rewritten to pan-statusline.js', () => {
         // Pins that tightening the migration regex (hooks/ anchor) never
         // breaks the genuine v1.9.0 rename migration in either slash style.
         const settings = readSettings(tempDir, '.claude');

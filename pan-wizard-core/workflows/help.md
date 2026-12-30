@@ -18,7 +18,7 @@ Phases carry roadmap work; focus runs upkeep campaigns. Both write the same stat
 Best for: new projects, structured milestones, large multi-phase builds.
 
 ```
-/pan:new-project          # 1. Research, requirements, roadmap
+/pan:new-project          # 1. Questions, requirements, roadmap
   /clear
 /pan:plan-phase 1         # 2. Create detailed plan for phase 1
   /clear
@@ -42,7 +42,7 @@ Best for: existing projects, ongoing maintenance, iterative improvement, batch w
   /clear
 /pan:focus-auto --step exec            # 3. EXEC — implement, test, verify, commit
   /clear
-/pan:focus-docs --sync            # 4. SYNC — update docs to match changes
+/pan:focus-docs --sync            # 4. SYNC — report stale docs (add --all to fix)
 ```
 
 **focus-design** investigates and designs a feature, then hands it on:
@@ -81,7 +81,7 @@ Already have a codebase? Here's how to get started:
   /clear
 /pan:focus-auto --step exec       # 3. Implement, test, commit
   /clear
-/pan:focus-docs --sync       # 4. Update docs to match
+/pan:focus-docs --sync       # 4. Report stale docs (add --all to fix)
 ```
 
 **Design-first path — new feature on existing codebase:**
@@ -178,7 +178,7 @@ The Focus workflow is a **scan → plan → exec → sync** pipeline. Each step 
 
 ### Step 4: `/pan:focus-docs --sync`
 
-**What it does:** Checks all documentation for staleness and fixes it. Compares actual command counts, module counts, test counts against what docs claim.
+**What it does:** Checks all documentation for staleness and reports it; only `--all` edits files. Compares actual command counts, module counts, test counts against what docs claim.
 
 **Checks:** README, USER-GUIDE, ARCHITECTURE, CLI-REFERENCE, CHANGELOG, command files, agent files.
 
@@ -264,7 +264,7 @@ Every shipped command, by group. This list is generated from each command's own 
 |---------|-------------|
 | `/pan:focus-auto` | Continuous scan-plan-exec loop with purpose-driven categories and a layered safety harness |
 | `/pan:focus-design` | Strategic 10-phase feature investigation, design, and specification pipeline |
-| `/pan:focus-docs` | Documentation audit and sync — accuracy, freshness, links, cross-consistency and structure; --sync updates stale docs after changes |
+| `/pan:focus-docs` | Documentation audit and sync — accuracy, freshness, links, cross-consistency and structure; --sync finds stale docs after changes (with --all, fixes them) |
 
 ### Foresight
 | Command | Description |
@@ -375,15 +375,15 @@ Every shipped command, by group. This list is generated from each command's own 
 
 ## Phase Lifecycle — Detail
 
-**`/pan:new-project`** — One command: deep questioning → optional domain research (4 parallel agents) → requirements → roadmap. Creates `.planning/` with project.md, roadmap.md, state.md, config.json, requirements.md.
+**`/pan:new-project`** — One command: deep questioning → optional research (`--research`: one researcher, at most 5 open questions) → requirements → roadmap. Creates `.planning/` with project.md, roadmap.md, state.md, config.json, requirements.md.
 
 **`/pan:map-codebase`** — Analyze existing codebase before `/pan:new-project`. Creates `.planning/codebase/` with its codebase documents (stack, architecture, structure, conventions, testing, integrations, concerns, relationships, best-practices).
 
 **`/pan:discuss-phase <N>`** — Capture your vision for a phase before planning. Creates context.md.
 
-**`/pan:plan-phase --research-only <N>`** — Deep ecosystem research for specialized domains (3D, ML, audio, etc.). Creates research.md.
+**`/pan:plan-phase --research-only <N>`** — Answer the open questions that block planning a phase (at most 5), without planning it. Creates research.md.
 
-**`/pan:assumptions <N>`** — See Claude's intended approach before it starts. Conversational only, no files created.
+**`/pan:assumptions <N>`** — See Claude's intended approach before it starts. Saves the assumptions and your corrections to `{phase}-assumptions.md` in the phase directory.
 
 **`/pan:plan-phase <N>`** — Create execution plan. Generates `XX-YY-plan.md` with concrete tasks. Pass `--prd path/to/requirements.md` to skip discuss-phase.
 

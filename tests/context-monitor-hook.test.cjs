@@ -187,7 +187,9 @@ describe('pan-context-monitor — measured against where the host compacts (O7)'
     assert.equal(compactTrigger({ modelWindow: 1000000, used: 500000 }), 967000, 'the full window, measured as before, once past it');
     const trigger = compactTrigger({ modelWindow: 1000000, settings: [{ autoCompactWindow: 100000 }] });
     assert.ok(trigger > 54371 && trigger <= 67032, `the measured bracket holds the trigger (${trigger})`);
-    assert.equal(compactTrigger({ modelWindow: 1000000, env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '99' } }), 367000, 'a percentage above the margin leaves it');
+    assert.equal(compactTrigger({ modelWindow: 1000000, env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '99' } }), 967000, 'the percentage makes the default window 1M; above the margin it lowers nothing');
+    assert.equal(compactTrigger({ modelWindow: 1000000, env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50' } }), 500000);
+    assert.equal(compactTrigger({ modelWindow: 1000000, env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50', CLAUDE_CODE_REMOTE: 'true' } }), 200000, 'a cloud session keeps the 400K default');
   });
 
   test('a session half through its model window but near its compaction point gets the critical note', () => {

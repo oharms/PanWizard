@@ -99,8 +99,8 @@ AskUserQuestion([
     header: "Nyquist",
     multiSelect: false,
     options: [
-      { label: "Yes (Recommended)", description: "Research automated test coverage during plan-phase. Adds validation requirements to plans. Blocks approval if tasks lack automated verify." },
-      { label: "No", description: "Skip validation research. Good for rapid prototyping or no-test phases." }
+      { label: "Yes", description: "Research automated test coverage during plan-phase. Adds validation requirements to plans. Blocks approval if tasks lack automated verify." },
+      { label: "No (default)", description: "Skip validation research. Good for rapid prototyping or no-test phases." }
     ]
   },
   {
@@ -233,7 +233,7 @@ Display:
 | Nyquist Validation   | {On/Off} |
 | Git Branching        | {None/Per Phase/Per Milestone} |
 | Routing Strategy     | {Static/Complexity} |
-| Phase Budget         | {$N per phase (warn only)/Off} |
+| Phase Budget         | {Automatic/$N per phase (warn only)/Off} |
 | Request Routing      | {Advisory/Exclusive/Off} |
 | Local Coding Model   | {<model> (this computer / this project) / Off} |
 | Saved as Defaults    | {Yes/No} |
@@ -255,7 +255,7 @@ Quick commands:
 
 <success_criteria>
 - [ ] Current config read
-- [ ] User presented with the settings above (model profile, workflow toggles, git branching, routing strategy)
+- [ ] User presented with the settings above (model profile, workflow toggles, git branching, plain-request routing, phase budget)
 - [ ] Config updated with model_profile, workflow, branching_strategy and routing
 - [ ] User offered to save as global defaults (~/.pan-wizard/defaults.json)
 - [ ] Changes confirmed to user

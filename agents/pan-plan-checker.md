@@ -564,7 +564,7 @@ INIT=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs init phase-op "${PHASE_A
 
 Extract from init JSON: `phase_dir`, `phase_number`, `has_plans`, `plan_count`. In the steps below, `$PHASE_DIR` is that `phase_dir`, `$PHASE` is `phase_number`, and `$PLAN_PATH` is each `*-plan.md` in it, one at a time.
 
-Orchestrator provides context.md content in the verification prompt. If provided, parse for locked decisions, discretion areas, deferred ideas.
+The verification prompt lists context.md in `<files_to_read>` when the phase has one. Then parse it for locked decisions, discretion areas, deferred ideas.
 
 ```bash
 ls "$PHASE_DIR" 2>/dev/null | grep -iE -- '-plan\.md$'   # any case: an older layout wrote -PLAN.md
@@ -785,7 +785,7 @@ issue:
 - Missing requirement coverage
 - Missing required task fields
 - Circular dependencies
-- Scope > 5 tasks per plan
+- Scope 5+ tasks per plan
 
 **warning** - Should fix, execution may work
 - Scope 4 tasks (borderline)

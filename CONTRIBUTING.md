@@ -8,7 +8,7 @@ Thank you for your interest in contributing to PAN Wizard!
 
 1. Check existing issues first
 2. Provide clear reproduction steps
-3. Include: OS, runtime (Claude Code/OpenCode/Gemini/Codex/Copilot CLI), PAN version
+3. Include: OS, runtime (Claude Code/OpenCode/Gemini/Codex/Copilot CLI/Pi or oppi), PAN version
 4. Share relevant logs or error messages
 
 ### Suggesting Enhancements
@@ -25,7 +25,7 @@ Thank you for your interest in contributing to PAN Wizard!
 3. Make your changes
 4. Add tests if applicable
 5. Update documentation
-6. Run the whole suite: `npm run test:all` (and `npm run release:check` before a release PR)
+6. Run the whole suite: `npm run test:all` (and `npm run release:check` before a release)
 7. Commit with clear messages
 8. Push and create PR
 

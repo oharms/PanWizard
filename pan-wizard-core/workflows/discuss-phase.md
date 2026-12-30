@@ -143,7 +143,7 @@ AUTO_CFG=$(node ~/.claude/pan-wizard-core/bin/pan-tools.cjs config-get workflow.
 
 **If `HAS_AUTO_FLAG` > 0 OR `AUTO_CFG` is `true`:**
 
-Skip the interactive flow. Generate `context.md` from the roadmap goal + idea.md (if present) + project.md + requirements.md, then jump to `write_context` with the synthesized content. Specifically:
+Skip the interactive flow. Generate `context.md` from the roadmap goal + idea.md (if present) + project.md + requirements.md, write it, then skip to `auto_advance`. Specifically:
 
 1. Display banner:
 ```

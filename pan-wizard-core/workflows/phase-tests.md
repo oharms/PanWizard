@@ -48,7 +48,7 @@ Exit.
 Read the phase artifacts (in order of priority):
 1. `${phase_dir}/*-summary.md` — what was implemented, files changed
 2. `${phase_dir}/*-context.md` — acceptance criteria, decisions
-3. `${phase_dir}/*-verification.md` — user-verified scenarios (if UAT was done)
+3. `${phase_dir}/*-verification.md` — verified behaviours and gaps; `${phase_dir}/*-uat.md` — user-verified scenarios (if UAT was done)
 
 Check the phase is executed with `node ~/.claude/pan-wizard-core/bin/pan-tools.cjs find-phase "${PHASE_ARG}"`: if `plans` is empty or `incomplete_plans` is not, stop (do not decide this from whether summary files exist):
 ```
@@ -377,7 +377,7 @@ Prove the tests you wrote test what the phase built. Each changed test file runs
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs verify red "${PHASE_ARG}"
 ```
 
-A `not_red` test passes without the phase's code: rewrite it to assert the new behaviour, or drop it. Report the result with the test plan.
+A `not_red` test passes without the phase's code: rewrite it to assert the new behaviour, or drop it, and commit the change. Report the result with the test plan.
 </step>
 
 </process>

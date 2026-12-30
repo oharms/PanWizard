@@ -465,9 +465,9 @@ function cmdMilestoneComplete(cwd, version, options, raw) {
   // Update state.md with milestone completion info
   try {
     let stateContent = fs.readFileSync(statePath, 'utf-8');
-    stateContent = stateContent.replace(/(\*\*Status:\*\*\s*).*/, `$1${version} milestone complete`);
-    stateContent = stateContent.replace(/(\*\*Last Activity:\*\*\s*).*/, `$1${today}`);
-    stateContent = stateContent.replace(/(\*\*Last Activity Description:\*\*\s*).*/, `$1${version} milestone completed and archived`);
+    stateContent = stateContent.replace(/(\*\*Status:\*\*[ \t]*).*/, `$1${version} milestone complete`);
+    stateContent = stateContent.replace(/(\*\*Last Activity:\*\*[ \t]*).*/, `$1${today}`);
+    stateContent = stateContent.replace(/(\*\*Last Activity Description:\*\*[ \t]*).*/, `$1${version} milestone completed and archived`);
     // The one writer that records the milestone (DD-3): generic state writes leave it alone.
     const { FM_KEYS } = require('./state.cjs');
     writeStateMd(statePath, stateContent, cwd, { owns: [...FM_KEYS.position, ...FM_KEYS.milestone], set: { milestone: version, milestone_name: milestoneName } });

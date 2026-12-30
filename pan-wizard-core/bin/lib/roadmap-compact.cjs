@@ -83,7 +83,7 @@ function shippedPhases(lines) {
 /** The current phase named in state.md, or null. */
 function currentPhase(stateText) {
   const t = toLf(stateText || '');
-  const m = t.match(/\*\*Current Phase:\*\*\s*([0-9]+[A-Z]?(?:\.[0-9]+)*)/i) || t.match(/^current_phase:\s*"?([0-9]+[A-Z]?(?:\.[0-9]+)*)/m);
+  const m = t.match(/\*\*Current Phase:\*\*[ \t]*([0-9]+[A-Z]?(?:\.[0-9]+)*)/i) || t.match(/^current_phase:\s*"?([0-9]+[A-Z]?(?:\.[0-9]+)*)/m);
   return m ? unpad(m[1]) : null;
 }
 

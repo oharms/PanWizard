@@ -126,11 +126,11 @@ Reopen each REQ-ID assigned to a gap closure phase with the engine, not by hand.
 node ~/.claude/pan-wizard-core/bin/pan-tools.cjs requirements reopen {REQ-ID} --phase {gap phase} --reason "milestone audit: {one-line gap}"
 ```
 
-A requirement the user rules must stay open whatever completes takes `--hold` instead of `--phase`; only `requirements mark-complete {REQ-ID} --release` ticks it after that. Then update the coverage count at the top of requirements.md.
+A requirement the user rules must stay open whatever completes takes `--hold` instead of `--phase`; only `requirements mark-complete {REQ-ID} --release` ticks it after that. Then update the `**Coverage:**` counts under the traceability table.
 
 ```bash
 # Verify traceability table reflects gap closure assignments
-grep -c "Pending" .planning/requirements.md
+grep -c "Reopened" .planning/requirements.md
 ```
 
 ## 8. Create Phase Directories

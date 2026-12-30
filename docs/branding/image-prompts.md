@@ -39,7 +39,7 @@ Hand any of these to Nano Banana. Every prompt locks the brand palette so output
 ---
 
 ### Where each image goes
-- **#1** → repo `assets/pan-readme-hero.png`, referenced at the top of `README.md`
+- **#1** → repo `assets/pan-readme-hero.png` (the top of `README.md` now shows `assets/pan-banner.svg` instead)
 - **#3** → npm/GitHub avatar, CLI icon, favicon
 - **#6** → `og:image` / Twitter card meta
 - **#2, #4, #5** → landing page + docs site

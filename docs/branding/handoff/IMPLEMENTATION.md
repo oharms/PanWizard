@@ -5,7 +5,7 @@ copy-paste prompt for Claude Code, run from the repo root. Do them in order; eac
 self-contained and safe to commit on its own.
 
 > **Status (checked `2026-11-01`):** Steps 1–4 have landed. The assets are in the
-> repo's `assets/`; `README.md` uses `assets/pan-readme-hero.png` (not `pan-hero.png`) and
+> repo's `assets/`; `README.md` shows `assets/pan-banner.svg` at the top and
 > has the Brand section; `hud.cjs` carries the light `:root` palette, `pipelineStage()`,
 > `renderNowBuilding()` and the `now-building` section, with a test in `tests/hud.test.cjs`.
 > The HUD now colours squads by brand colour rather than by model tier, so the

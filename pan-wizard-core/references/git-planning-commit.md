@@ -24,8 +24,8 @@ node ~/.claude/pan-wizard-core/bin/pan-tools.cjs commit "" --files .planning/cod
 
 | Command | Scope | Example |
 |---------|-------|---------|
-| plan-phase | phase | `docs(phase-03): create authentication plans` |
-| execute-phase | phase | `docs(phase-03): complete authentication phase` |
+| plan-phase | phase | `docs(03): create phase plan` |
+| execute-phase | phase | `docs(phase-03): complete phase execution` |
 | new-milestone | milestone | `docs: start milestone v1.1` |
 | remove-phase | chore | `chore: remove phase 17 (dashboard)` |
 | insert-phase | — | no commit (the user decides when to commit) |

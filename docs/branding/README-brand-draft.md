@@ -7,15 +7,15 @@
 # PanWizard
 
 **Project Automation Navigator** — a lightweight workflow-automation and
-context-engineering system for Claude Code, OpenCode, Gemini CLI, Codex and
-Copilot CLI.
+context-engineering system for Claude Code, OpenCode, Gemini CLI, Codex,
+Copilot CLI and Pi.
 
 *Solves context rot — the quality degradation that happens as the model fills its
 context window.*
 
 [![npm version](https://img.shields.io/npm/v/pan-wizard?style=for-the-badge&color=FF5A3C&labelColor=211E18)](https://www.npmjs.com/package/pan-wizard)
 [![downloads](https://img.shields.io/npm/dm/pan-wizard?style=for-the-badge&color=5B4BE6&labelColor=211E18)](https://www.npmjs.com/package/pan-wizard)
-[![license](https://img.shields.io/badge/license-MIT-1E8E5A?style=for-the-badge&labelColor=211E18)](LICENSE)
+[![license](https://img.shields.io/badge/license-MIT-1E8E5A?style=for-the-badge&labelColor=211E18)](../../LICENSE)
 
 ```bash
 npx pan-wizard@latest
@@ -89,7 +89,7 @@ Seven-stage loop: **Muster → Plan → Delegate → Execute → Review → Inte
 ## Quick start
 
 ```bash
-npx pan-wizard@latest          # choose runtime + global/local
+npx pan-wizard@latest          # choose runtime; installs into this project
 /pan:new-project               # questions → requirements → roadmap (research opt-in)
 /pan:plan-phase 1              # atomic plans → plan check
 /pan:exec-phase 1              # executor → reviewer → verifier → phase gate
